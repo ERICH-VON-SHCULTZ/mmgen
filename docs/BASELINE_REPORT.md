@@ -406,3 +406,12 @@ Against A / B at seed 42 (Instruments 0.1131 / 0.1120, Arts 0.0931 / 0.0949 HR@1
 0.003–0.010 lower, and against C's own multi-task single lists (Instruments 0.1271 / 0.1271, Arts
 0.1189 / 0.1235) they are 0.019–0.031 lower. C's lead over TIGER comes from the multi-task training,
 not its tokenizer. The MD side of this question is in `docs/MDRQVAE_REPORT.md` §5.2.
+
+## 12. Learning-rate check of the baselines (added 2026-11-30)
+
+When our main method moved to a higher learning rate (P1a at lr 2e-3, `docs/MFD_REPORT.md` §24.7), the baselines were tuned on the
+same rule so the comparison stays fair: C (MQL4GRec) at lr 3e-4 / 1e-3 / 2e-3, D (MACRec paper setting) at lr 2e-3 and at lr 1e-3 with
+a 256 × 4 batch, TIGER-text at lr 1e-3 / 2e-3, everything else at each baseline's own settings, Arts + Instruments seed 42,
+selection on pooled validation HR@10. **C and D are best at their own settings** (the numbers in this report), TIGER-text gains a
+little at lr 1e-3. No run diverged. Full grid, gates and paired tests: `docs/MFD_REPORT.md` §24.4 and §24.5; tuned runs in
+`mmgen_runs/baselines_tuned/<D>/<baseline>_<TAG>/seed42/` (the `baselines/` tree is unchanged).

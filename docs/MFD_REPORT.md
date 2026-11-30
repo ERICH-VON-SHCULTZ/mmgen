@@ -3347,6 +3347,8 @@ steps before every pack). Job IDs: `mmgen_runs/logs/round24_jobs.txt`.
 > **Main method from 2026-11-29: P1a at lr 2e-3 (§24.7; §19 = previous, lr 5e-4).** 3 × 3 pooled test vs **D** (paired, new):
 > HR@10 **+0.0014 [+0.0002, +0.0025]**, NDCG@10 **+0.0013 [+0.0006, +0.0020]**, so M beats both C and D on test; validation ties both.
 > **§24.8 4a:** 1c on M adds nothing on test HR@10 (−0.0001 [−0.0006, +0.0004]; NDCG +0.0003, CI > 0); the main method stays plain.
+> §24.5 done: C at lr 3e-4 is below C's own lr, so C stays at its own settings (no change to any comparison). Latency: P1a-opt on the
+> lr 2e-3 checkpoint 13.73 / 2.48 ms/user (batch 1 / 64) vs 13.71 / 2.47 on P1a's, so §23 carries over.
 > §24.8 4b (A01 / C033 / E9k4 at lr 2e-3) and §24.6 on Games are running.
 >
 > **§24.6 done (2026-11-29):** only full P1a gains from lr 2e-3 (+0.0060 test HR@10). P1a without codebook init (−0.0057), V2-MFD (−0.0183)
@@ -3722,17 +3724,36 @@ number for every run.
 | C own | 0.1262 / 0.0898 | 0.1310 / 0.1006 | 0.1007 / 0.0537 |
 | D own | 0.1255 / 0.0892 | 0.1310 / 0.1011 | 0.1020 / 0.0539 |
 
-### 24.5 Symmetric baseline grid: C at lr 3e-4 (user, 2026-11-26; Arts done, Instruments eval re-running)
+### 24.5 Symmetric baseline grid: C at lr 3e-4 (user, 2026-11-26; done 2026-11-30)
 
 P1a was tested at lr 3e-4 (§24.1.1); C so far only upward. C (mql) at lr 3e-4, Arts + Instruments seed 42, everything else C's own settings,
 same gate (`TAG=lr3e4`, dry-run diff + 5 real steps), evaluation and selection rule (`tools/r24_baselines.py`: C's configuration with the best
 pooled validation HR@10). Below the seed 43 / 44 chain in priority (`--nice=500`). Jobs: `round24_jobs.txt`, wave 4 (`sbatch/r24/r24_wave4.sh`).
 
-**Results so far (2026-11-29).** Both runs trained (gate 24738032, pack 24738034; no non-finite values). **Arts, C lr 3e-4: valid HR@10 0.1386 /
-NDCG@10 0.0977, test 0.1201 / 0.0856** (138 epochs), below C's own lr 5e-4 (valid 0.1457 / 0.1026, test 0.1267 / 0.0897). The Instruments
-evaluation (24738036) failed at start-up on a port collision (`EADDRINUSE` in the torchrun rendezvous on a shared node; nothing ran) and was
-resubmitted (25141070), followed by `tools/r24_baselines.py` (25141071). C's selection can only change if Instruments lr 3e-4 makes up Arts'
-−0.0071 on pooled validation; until then the selected C stays C's own settings.
+**Results (final 2026-11-30; comparison 25141071, `geo/r24_baselines.json`).** Both runs trained without non-finite values (gate 24738032,
+pack 24738034; the first Instruments evaluation 24738036 failed at start-up on a port collision, `EADDRINUSE` in the torchrun
+rendezvous on a shared node, and was rerun as 25141070). **C at lr 3e-4 is below C's own lr 5e-4 on both datasets**, so C's selected
+configuration stays its own settings and nothing in §24.1–24.7 changes.
+
+**Full learning-rate grid of the baselines** (Arts + Instruments seed 42, HR@10 / NDCG@10; per-dataset HR@10; best epoch / epochs run;
+no run had a non-finite loss; selection = best pooled validation HR@10):
+
+| baseline | lr (batch) | pooled valid | pooled test | Arts valid / test | Instruments valid / test | best ep. Arts / Instr. |
+|---|---|---|---|---|---|---|
+| C (MQL4GRec) | 3e-4 | 0.1455 / 0.1065 | 0.1216 / 0.0902 | 0.1386 / 0.1201 | 0.1546 / 0.1237 | 128 / 107 |
+| C | **5e-4 own = selected** | **0.1518 / 0.1104** | 0.1282 / 0.0941 | 0.1457 / 0.1267 | 0.1598 / 0.1301 | 110 / 92 |
+| C | 1e-3 | 0.1342 / 0.0971 | 0.1104 / 0.0796 | 0.1234 / 0.1036 | 0.1483 / 0.1191 | 195 / 166 |
+| C | 2e-3 | 0.1075 / 0.0721 | 0.0851 / 0.0557 | 0.0860 / 0.0670 | 0.1354 / 0.1085 | 196 / 194 |
+| D (MACRec) | **1e-3, 1024 × 4 own = selected** | **0.1522 / 0.1113** | 0.1296 / 0.0960 | 0.1470 / 0.1277 | 0.1589 / 0.1321 | 101 / 96 |
+| D | 1e-3, 256 × 4 | 0.1364 / 0.0981 | 0.1113 / 0.0808 | 0.1267 / 0.1056 | 0.1490 / 0.1186 | 178 / 165 |
+| D | 2e-3, 1024 × 4 | 0.1254 / 0.0886 | 0.0993 / 0.0696 | 0.1110 / 0.0882 | 0.1441 / 0.1137 | 187 / 163 |
+| TIGER-text | 5e-4 own | 0.1271 / 0.0912 | 0.1018 / 0.0725 | 0.1156 / 0.0931 | 0.1419 / 0.1131 | 97 / 107 |
+| TIGER-text | **1e-3 = selected** | **0.1296 / 0.0888** | 0.1041 / 0.0710 | 0.1208 / 0.0968 | 0.1409 / 0.1135 | 143 / 188 |
+| TIGER-text | 2e-3 | 0.1096 / 0.0681 | 0.0843 / 0.0502 | 0.0953 / 0.0757 | 0.1282 / 0.0954 | 194 / 199 |
+
+**Selected:** C = its own lr 5e-4 (checked on both sides: 3e-4 and 1e-3 are lower), D = its own lr 1e-3 at 1,024 × 4 (2e-3 and the 256 × 4
+batch are lower; D's grid has no point below 1e-3), TIGER-text = lr 1e-3. Selection is per pooled validation and agrees per dataset.
+C and D enter §24.7's comparison tables at these settings (all their seeds 42 / 43 / 44 are own-setting runs).
 
 ### 24.6 Is the learning-rate gain specific to full P1a? (user, 2026-11-26; done 2026-11-29)
 
@@ -3931,7 +3952,17 @@ the 3 seeds):
 
 **Latency.** The learning rate does not change the model, only its weights, so inference cost is §23's P1a at K_f 50. Check
 (Arts, H200): P1a-opt on the lr 2e-3 checkpoint, same harness and job as on P1a's (jobs 25143528 / 25143531,
-`timing/r23/Arts/time_r24_main.json`): *pending*. The plain evaluator's ms/user is the same as P1a's (Arts 10.0–10.2 vs §19.7's
+`timing/r23/Arts/time_r24_main.json`): first, P1a-opt equals the reference evaluation on 4,096 test users of the lr 2e-3 checkpoint
+(same f selection, candidates and target ranks for every user, top-10 match 1.0, max score difference 1.3e-5; job 25143528). Then the
+timing, ms/user, 3 repeats, same job and GPU:
+
+| checkpoint | batch 1 | batch 64 | test HR@10 recomputed (batch 64) |
+|---|---|---|---|
+| P1a (lr 5e-4) | 13.71 ± 0.02 | 2.473 | 0.1227 (= reported) |
+| **M (lr 2e-3)** | **13.73 ± 0.01** | **2.482** | 0.1307 (= reported) |
+
+The same within 0.4%, so **§23's latency results carry over unchanged to the main method** (P1a-opt K_f 50 vs C-fast: 7.3–8.5×
+faster at batch 1, 21–26× at batch 64). The plain evaluator's ms/user is the same as P1a's (Arts 10.0–10.2 vs §19.7's
 10.1, Instruments 8.0–8.1 vs 8.0, Games 10.2–10.3 vs 10.2).
 
 ### 24.8 Earlier P1a extensions re-tested at lr 2e-3 (2026-11-29)
