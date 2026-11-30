@@ -1,8 +1,10 @@
 # MFD: Modality-Factorized Decoding (old implementation)
 
-> **Current main method (2026-11-07): P1a** in `macrec/` (Amazon): MFD two-branch decoder + multi-view history +
-> codebook-initialised code embeddings + item-level encoder input. Reproduction recipe and numbers:
-> `docs/MFD_REPORT.md` §19; ablations §13–§18. This file describes the OLD GRID/Tmall implementation.
+> **Current main method (2026-11-29): P1a at learning rate 2e-3** in `macrec/` (Amazon): MFD two-branch decoder + multi-view
+> history + codebook-initialised code embeddings + item-level encoder input, trained at lr 2e-3, K_f = 50, plain full-view
+> inference. Reproduction recipe and 3 datasets × 3 seeds numbers: `docs/MFD_REPORT.md` §24.7 (it beats C and D on test, pooled).
+> Previous main method (2026-11-07): P1a at lr 5e-4, §19, now an ablation together with §13–§18. This file describes the OLD
+> GRID/Tmall implementation.
 
 What the GRID code does, cited to `legacy/grid/`. All paths are relative to it, and `mfd.py`
 below means `src/models/modules/semantic_id/mfd_generation_model.py`. For the port, see

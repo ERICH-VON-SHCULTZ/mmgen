@@ -4,7 +4,7 @@ Read this first. It is the single entry point for any agent or new contributor w
 **Keep it current: every change that adds or moves a file, changes a setup step, a path, a convention,
 or a result must update this file in the same commit** (see §12).
 
-Last updated: 2026-11-26 (round 24 running, §24: **3 datasets × 3 seeds: P1a lr 2e-3 − C test HR@10 +0.0019 [+0.0007, +0.0030], NDCG@10 +0.0013 [+0.0007, +0.0020], no dataset below C — goal met on test, not significant on validation** (§24.1.4); **§24.6: only full P1a gains from lr 2e-3 (no-init −0.0057, V2-MFD −0.0183, chain −0.0243 test HR@10; all diff-in-gains CI > 0)**; §24.5 C lr 3e-4 below own on Arts, Instruments eval re-running; baseline lr grid done — C / D best at their own settings, so P1a lr 2e-3 > C seed 42 stands (HR@10 and NDCG@10 CI > 0), vs D NDCG only; lr peak 2e-3, A2 / A+B worse, best = lr 2e-3, Games s42 tie; §24.5 C lr 3e-4 and §24.6 lr-specificity (chain / V2-MFD / P1a-noinit at lr 2e-3) queued; round 22 DONE, §22.8–22.11 written: E9k4 beats A01/P1a on pooled valid, ties on test, not promoted; round 23 DONE, §23 written: P1a-opt 7–9× faster than C-fast at batch 1, 21–28× at batch 64/256; round 22 E8/E9/E10 done, E9k4 seeds running; §21.9 3×3 table done; round 22: E1–E7 done, E8 / E9 queued; main method P1a §19 at K_f = 50, §20 Tasks 0–3 + K_f check, Task 2 on Instruments/Games pending (lowest priority), §21 Arts done, regime controls / combos / seeds / gain diagnostics running; codebook-geometry runs §14, disentangling AB2 §15, item-level encoder structure §16, V2-MFD follow-ups §17, top-10 diversity and LR-schedule check §18 in `docs/MFD_REPORT.md`).
+Last updated: 2026-11-29 (**main method = P1a at lr 2e-3 (§24.7; §19 = previous, lr 5e-4)**: 3 × 3 pooled test vs C HR@10 +0.0019 / NDCG@10 +0.0013, vs D +0.0014 / +0.0013, all CI > 0, validation ties; §24.8 4a: 1c adds nothing on test HR@10; §24.8 4b re-tests (A01 / C033 / E9k4 at lr 2e-3) and §24.6 Games running; round 24, §24: **3 datasets × 3 seeds: P1a lr 2e-3 − C test HR@10 +0.0019 [+0.0007, +0.0030], NDCG@10 +0.0013 [+0.0007, +0.0020], no dataset below C — goal met on test, not significant on validation** (§24.1.4); **§24.6: only full P1a gains from lr 2e-3 (no-init −0.0057, V2-MFD −0.0183, chain −0.0243 test HR@10; all diff-in-gains CI > 0)**; §24.5 C lr 3e-4 below own on Arts, Instruments eval re-running; baseline lr grid done — C / D best at their own settings, so P1a lr 2e-3 > C seed 42 stands (HR@10 and NDCG@10 CI > 0), vs D NDCG only; lr peak 2e-3, A2 / A+B worse, best = lr 2e-3, Games s42 tie; §24.5 C lr 3e-4 and §24.6 lr-specificity (chain / V2-MFD / P1a-noinit at lr 2e-3) queued; round 22 DONE, §22.8–22.11 written: E9k4 beats A01/P1a on pooled valid, ties on test, not promoted; round 23 DONE, §23 written: P1a-opt 7–9× faster than C-fast at batch 1, 21–28× at batch 64/256; round 22 E8/E9/E10 done, E9k4 seeds running; §21.9 3×3 table done; round 22: E1–E7 done, E8 / E9 queued; main method P1a §19 at K_f = 50, §20 Tasks 0–3 + K_f check, Task 2 on Instruments/Games pending (lowest priority), §21 Arts done, regime controls / combos / seeds / gain diagnostics running; codebook-geometry runs §14, disentangling AB2 §15, item-level encoder structure §16, V2-MFD follow-ups §17, top-10 diversity and LR-schedule check §18 in `docs/MFD_REPORT.md`).
 
 ---
 
@@ -251,6 +251,12 @@ are reference-only, not part of the main line.
   --item_enc, 200 epochs; default = existing mfd122_mv_geoV2, re-evaluated at K_f 50) and P1a without codebook init (token `noinit`: --geo none
   --item_enc; default run `r24_noinit` new); report `tools/r24_lrspec.py` → `geo/r24_lrspec.json` (gains, per-user difference in gains vs P1a,
   stability). `r24_report.py` skips v2 / noinit runs.
+- **Main method = P1a at lr 2e-3 (2026-11-29), `docs/MFD_REPORT.md` §24.7** (reproduction: commits, hyperparameters, commands, best
+  epochs / steps, 3 datasets × 3 seeds): §19's P1a with `--learning_rate 2e-3` (`run_r24_train.sh VAR=lr2e3`, runs `mfd/<D>/r24_lr2e3/`),
+  K_f = 50, plain full-view inference. Test HR@10 / NDCG@10 mean over seeds: Arts 0.1289 / 0.0937, Instruments 0.1325 / 0.1020, Games
+  0.1023 / 0.0538. Pooled paired bootstrap over 3 × 3 (test): vs C +0.0019 [+0.0007, +0.0030] / +0.0013 [+0.0007, +0.0020]; vs D (new)
+  +0.0014 [+0.0002, +0.0025] / +0.0013 [+0.0006, +0.0020]; vs P1a lr 5e-4 +0.0032 / +0.0013; validation vs C / D not significant.
+  §19 (lr 5e-4) is the previous main method and an ablation. Tables: `tools/r24_main.py` → `geo/r24_main.json`.
 - **§18 (2026-11-07):** our top 10 is not more concentrated than C's (same partition: equal on Arts, more diverse on Instruments);
   losses vs C are ordering across f codes, so the inference-only diversity fix was not run. LR-schedule 2 × 2 on Arts: the
   400-epoch cap changes nothing (V2s = V2-MFD, P1a200 = P1a); the item-level input explains P1a's gain.
@@ -612,7 +618,8 @@ user).** Full tables, controls and cost: `docs/MDRQVAE_REPORT.md` §5, §5.1, §
 | MFD 1+2+2 + C's task mix A / B / C (K_f=100, w=1/.5/.5) | 3 | 0.1227 / 0.0949, 0.1202 / 0.0933, 0.1245 / 0.0962 | — | — |
 | MFD 1+2+2 + multi-view aug, K_f=100, w=1/.5/.5 (Games row new) | 3 | 0.1237 / 0.0959 | 0.1066 / 0.0729 | 0.0908 / 0.0478 |
 | + codebook init + soft f (AB2) / codebook init only (V2) | 3 | 0.1239 / 0.0962, — | 0.1180 / 0.0827, 0.1177 / 0.0833 | 0.0962 / 0.0508, — |
-| **P1a (main method, §19), setting (ii)** | 3 | **0.1291 / 0.1006** | **0.1227 / 0.0904** | **0.1009 / 0.0534** |
+| **P1a lr 2e-3 (main method since 2026-11-29, §24.7), K_f 50, mean of seeds 42/43/44** | 3 | **0.1325 / 0.1020** | **0.1289 / 0.0937** | **0.1023 / 0.0538** |
+| P1a (previous main method, §19), setting (ii) | 3 | 0.1291 / 0.1006 | 0.1227 / 0.0904 | 0.1009 / 0.0534 |
 | V2-MFD at (iii) / P1a at (iii) (§17; **bold** = chosen on valid) | 3 | **0.1269 / 0.0981**, 0.1299 / 0.1013 | 0.1184 / 0.0834, **0.1227 / 0.0904** | 0.0938 / 0.0488, **0.1009 / 0.0534** |
 | C seed 42 + codebook init, merged (§17 Part 3) | 5 | — | 0.1304 / 0.0931 | — |
 | MD 1+2+2 chain + E1 / E2 (item-level encoder, §16) | 6 | 0.1157 / 0.0902, 0.1177 / 0.0929 | 0.1018 / 0.0706, 0.1064 / 0.0772 | — |
@@ -758,7 +765,9 @@ Games image tokenizers collide 25.8% before reassignment (Instruments 164 items,
 | `3f246ff` | §24.1.3 lr peak / A2 / A+B / best / Games s42, §24.4 baseline lr grid results (C / D best at own settings); wave 4: §24.5 C lr 3e-4, §24.6 lr-specificity (model tokens v2 / noinit, finetune_geo assert allows --geo none with --item_enc, chain in r24_baselines, r24_lrspec.py) |
 | `202ac81` | r24 wave 4 resubmit: v2 config-diff whitelist gains model_config.struct_mode; r24_wave4.sh PART=mfd |
 | `5d59d57` | §24.1.4 lr 2e-3 3 datasets × 3 seeds (goal vs C met on test; validation n.s.); §24.6 resubmission note |
-| (this) | §24.6 lr-specificity results (only full P1a gains); §24.5 Arts C lr 3e-4; Instruments C lr 3e-4 eval resubmitted (EADDRINUSE) |
+| `7d425a8` | §24.6 lr-specificity results (only full P1a gains); §24.5 Arts C lr 3e-4; Instruments C lr 3e-4 eval resubmitted (EADDRINUSE) |
+| `ceda62e`, `ac5bba8` | r24_main.py; §24.8 re-test code (r21/r22 `_lr2e3`, retest gate / diff / stage), r24_report vs M, r24_lrspec 3 datasets + grad norms + plot, r24_cont.sh |
+| (this) | §24.7 main method P1a lr 2e-3 (reproduction, 3 × 3 vs C / D / P1a), §19 marked previous; §24.8 4a (1c) results, 4b setup; docs/MFD.md |
 
 ---
 

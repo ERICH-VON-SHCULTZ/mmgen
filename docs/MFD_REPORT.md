@@ -1289,9 +1289,12 @@ on Instruments and Games it was not tested.
    (Superseded as the headline by §19: P1a on all three datasets, chosen on test.)
 4. Codebook init also helps C on Arts (+0.0037 merged HR@10, CI > 0); against C + init the Arts gap is −0.0076.
 
-## 19. Main method: P1a — reproduction
+## 19. Previous main method: P1a (lr 5e-4) — reproduction
 
-**P1a is the main method** (decision 2026-11-07): V2-MFD + item-level encoder input. V2-MFD and the runs of §13–§18 are
+> **Superseded 2026-11-29: the main method is now P1a at lr 2e-3 (§24.7).** This section (lr 5e-4) is the previous main method and
+> an ablation; everything else in it (data, SIDs, model, data per epoch, inference) still describes the main method.
+
+**P1a was the main method** (decision 2026-11-07): V2-MFD + item-level encoder input. V2-MFD and the runs of §13–§18 are
 its ablations. Everything below is for seed 42 on the locked v1 1+2+2 SIDs; seeds 43/44 are §20 Task 3.
 
 ### 19.1 Code
@@ -3341,6 +3344,11 @@ steps before every pack). Job IDs: `mmgen_runs/logs/round24_jobs.txt`.
 > C on any seed (HR@10). On validation the same difference is **not** significant (HR@10 +0.0004 [−0.0009, +0.0017], NDCG@10 +0.0007
 > [−0.0000, +0.0014]); Games validation is below C. Exploratory round: no promotion call.
 >
+> **Main method from 2026-11-29: P1a at lr 2e-3 (§24.7; §19 = previous, lr 5e-4).** 3 × 3 pooled test vs **D** (paired, new):
+> HR@10 **+0.0014 [+0.0002, +0.0025]**, NDCG@10 **+0.0013 [+0.0006, +0.0020]**, so M beats both C and D on test; validation ties both.
+> **§24.8 4a:** 1c on M adds nothing on test HR@10 (−0.0001 [−0.0006, +0.0004]; NDCG +0.0003, CI > 0); the main method stays plain.
+> §24.8 4b (A01 / C033 / E9k4 at lr 2e-3) and §24.6 on Games are running.
+>
 > **§24.6 done (2026-11-29):** only full P1a gains from lr 2e-3 (+0.0060 test HR@10). P1a without codebook init (−0.0057), V2-MFD (−0.0183)
 > and the MD chain decoder (−0.0243) all lose, and every difference in gains vs P1a has CI > 0. §24.5: C lr 3e-4 is below C's own lr on Arts;
 > the Instruments eval is re-running.
@@ -3791,3 +3799,198 @@ Difference in gains, P1a's gain − this model's gain, per user (CI > 0 = P1a be
   1.295 vs 1.352) reach a *lower* best validation loss at lr 2e-3 but lower HR@10. The lr 2e-3 chain runs used their full 200-epoch cosine
   schedule (own setting; the default-lr runs stopped at 186 / 193).
 - **Caveat.** One seed (42), Arts + Instruments; the default-lr no-init run is new, the others are existing runs.
+
+### 24.7 Main method: P1a (lr 2e-3), reproduction (decision 2026-11-29)
+
+**The main method is P1a at learning rate 2e-3** ("M"). Everything else is §19: codebook-initialised code embeddings, item-level
+encoder input, multi-view history, MFD two-branch decoder, dropout 0.1, K_f = 50, plain full-view inference. **§19 (P1a at lr 5e-4)
+is now the previous main method and an ablation.** Basis: over 3 datasets × 3 seeds M beats C on test (§24.1.4), and the lr gain is
+specific to the full design (§24.6). Exploratory status as before: the comparison is on test, and on validation the gap to C is not
+significant (below).
+
+#### 24.7.1 Code
+
+| what | value |
+|---|---|
+| training code | `macrec/finetune_r24.py` (wraps `finetune_geo.py`, P1a's entry; VAR `lr2e3` changes only `--learning_rate`) via `sbatch/r24/run_r24_train.sh VAR=lr2e3`. Commits: seed 42 Arts / Instruments `480faac` (pack 24386742), Games `34ec18c` (pack 24714179), seeds 43 / 44 `3f246ff` (packs 24729600 / 24729609). `git diff 480faac 3f246ff -- macrec/ sbatch/r24/run_r24_train.sh` only relaxes two assertions, adds smoke-run logging fields and new VAR tokens (`lr3e3`, `lr4e3`, `v2`, `noinit`) that `lr2e3` does not use: the training path is identical |
+| config gate | the dry run of `run_r24_train.sh VAR=P1aref` equals round 21's P1a dry run except the base-model path (an identical copy of `config/ckpt`); `lr2e3` differs from it only in the learning rate (`tools/r24_config_diff.py`); 5 real optimizer steps before every pack (`r24_gate.sbatch`) |
+| evaluation code | `macrec/r21_eval.py` via `sbatch/r22/r22_run.sbatch STEP=eval` (plain K_f = 50 + 1c + f diagnostics), H200, batch 64 |
+| frozen copy | every job copies `macrec/*.py` to `$TMPDIR` at start and prints the commit in its log |
+| checkpoints | `mmgen_runs/mfd/<D>/r24_lr2e3/seed<S>/model.safetensors` (baked best checkpoint, P1a's layout) |
+
+Data and SIDs: §19.2 (locked v1 1+2+2 index and tokenizer, hashes there). Model: §19.3 (8.9M parameters on Arts). Training data per
+epoch: §19.4. Retraining is not bit-reproducible (§19.1); the seeds give the spread.
+
+#### 24.7.2 Hyperparameters (all; changed from §19.5 in bold)
+
+| | value |
+|---|---|
+| batch | 256 per device × gradient accumulation 4 = 1,024, one GPU (HF 4.47 sums the 4 micro-batch losses, §6 gotcha) |
+| optimizer | AdamW (`adamw_torch`; β 0.9 / 0.999, ε 1e-8), fp32 |
+| learning rate | **2e-3** (P1a: 5e-4), cosine decay over the 400-epoch layout, warmup ratio 0.01 |
+| weight decay | 0.01 |
+| dropout | 0.1 |
+| epoch cap | 400; early stopping on validation loss, patience 10; best checkpoint = lowest validation loss |
+| gradient clipping | max_grad_norm 1.0; clipped on 99.8–100% of steps (pre-clip median 1.27–1.71, vs P1a 2.4–2.7) |
+| evaluation / saving | every epoch, `save_total_limit` 1 |
+| seed | 42 / 43 / 44 (`--seed`) |
+| other | history ≤ 20, `--prompt_num 4`, 2 dataloader workers, `--logging_step 50` |
+| inference | K_f = 50 by log P(f); score = 1 · log P(f) + 0.5 · log P(t1, t2 \| f) + 0.5 · log P(i1, i2 \| f), exact over the catalog items under the kept f codes; 3 decoder passes; batch 64 |
+
+#### 24.7.3 Commands
+
+```bash
+# 0. gate (r24_check + dry runs of P1aref and lr2e3 + config diff + 5 real optimizer steps)
+sbatch --export=ALL,D=<D>,VARS="lr2e3" sbatch/r24/r24_gate.sbatch
+# 1. training (packed; entries <D>:<VAR>[:<SEED>])
+sbatch --dependency=afterok:<gate> --export=ALL,RUNS="<D>:lr2e3:<S>" sbatch/r24/pack_r24_train.sbatch
+#    = per run, inside the container, in a frozen copy of macrec/ (sbatch/r24/run_r24_train.sh D=<D> VAR=lr2e3 SEED=<S>):
+torchrun --nproc_per_node=1 finetune_r24.py --geo codebook --item_enc --mfd \
+  --geo_ckpt /scratch/yw8866/mmgen_runs/md/sids/v1/<D>/1+2+2/tokenizer.pth --geo_report <OUT>/geo_init.json --model_class plain \
+  --stats_file <OUT>/train_stats.json --dataloader_num_workers 2 --run_config_file <OUT>/run_config.json \
+  --seed <S> --data_path /scratch/yw8866/mmgen_runs/data --dataset <D> --output_dir <OUT> --base_model <OUT>/base_model \
+  --per_device_batch_size 256 --gradient_accumulation_steps 4 --learning_rate 2e-3 --epochs 400 --weight_decay 0.01 \
+  --save_and_eval_strategy epoch --logging_step 50 --max_his_len 20 --prompt_num 4 --patient 10 \
+  --index_file .index_md122_a05_ep500_reassign.json --image_index_file .index_md122_a05_ep500_reassign.json \
+  --tasks seqrec_mv --valid_task seqrec
+#    <OUT> = /scratch/yw8866/mmgen_runs/mfd/<D>/r24_lr2e3/seed<S>; <OUT>/base_model = a copy of config/ckpt (values unchanged)
+# 2. evaluation (plain K_f = 50, + 1c, f diagnostics), H200
+sbatch --time=02:00:00 --export=ALL,D=<D>,RUN=r24_lr2e3,SEED=<S>,STEP=eval sbatch/r22/r22_run.sbatch
+python -u r21_eval.py --ckpt_path <OUT> --data_path /scratch/yw8866/mmgen_runs/data --dataset <D> \
+  --index_file .index_md122_a05_ep500_reassign.json --image_index_file .index_md122_a05_ep500_reassign.json \
+  --max_his_len 20 --test_batch_size 64 --tasks seqrec_mv --prompt_num 4 --out_dir <OUT>/r21_eval
+# 3. tables: 3 x 3 vs C, D, P1a (+ 1c)
+sbatch --export=ALL,TOOL="r24_main.py" sbatch/r21/r21_tool.sbatch        # -> mmgen_runs/geo/r24_main.json
+```
+
+#### 24.7.4 Training per run
+
+| dataset | seed | epochs run | best epoch | best step | steps run | steps / epoch | best validation loss | wall (packed) | clipped share |
+|---|---|---|---|---|---|---|---|---|---|
+| Arts | 42 | 49 | 39 | 12,324 | 15,484 | 316 | 2.2039 | 1.03 h H100 | 0.999 |
+| Arts | 43 | 39 | 29 | 9,164 | 12,324 | 316 | 2.2110 | 1.60 h A100 | 0.999 |
+| Arts | 44 | 43 | 33 | 10,428 | 13,588 | 316 | 2.2130 | 1.69 h A100 | 0.998 |
+| Instruments | 42 | 38 | 28 | 6,944 | 9,424 | 248 | 2.0230 | 0.70 h H100 | 1.000 |
+| Instruments | 43 | 43 | 33 | 8,184 | 10,664 | 248 | 2.0188 | 1.43 h A100 | 1.000 |
+| Instruments | 44 | 45 | 35 | 8,680 | 11,160 | 248 | 2.0178 | 0.80 h A100 | 1.000 |
+| Games | 42 | 59 | 49 | 35,427 | 42,657 | 723 | 2.1412 | 2.13 h A100 | 1.000 |
+| Games | 43 | 59 | 49 | 35,427 | 42,657 | 723 | 2.1416 | 2.93 h A100 | 1.000 |
+| Games | 44 | 57 | 47 | 33,981 | 41,211 | 723 | 2.1443 | 2.02 h A100 | 1.000 |
+
+M stops earlier than P1a (seed 42 steps run: Arts 15,484 vs 20,856, Instruments 9,424 vs 14,136, Games 42,657 vs 54,225), i.e.
+0.35–0.39× C's optimizer steps (§19.9: C 39,960 / 26,622 / 111,750). Wall times are packed with other trainings on the same GPU.
+
+#### 24.7.5 Results, 3 datasets × 3 seeds (`tools/r24_main.py` → `geo/r24_main.json`, job 25142918)
+
+Seed 42, all metrics (plain K_f = 50; ms/user on H200, batch 64):
+
+| dataset | split | HR@1 | HR@5 | HR@10 | NDCG@5 | NDCG@10 | f recall@50 | f top-1 | ms/user |
+|---|---|---|---|---|---|---|---|---|---|
+| Arts | valid | 0.0723 | 0.1171 | 0.1506 | 0.0956 | 0.1064 | 0.6605 | 0.1342 | 10.0 |
+| Arts | test | 0.0668 | 0.1038 | 0.1307 | 0.0858 | 0.0944 | 0.6344 | 0.1215 | 10.1 |
+| Instruments | valid | 0.0909 | 0.1349 | 0.1613 | 0.1144 | 0.1229 | 0.6137 | 0.1245 | 8.0 |
+| Instruments | test | 0.0804 | 0.1089 | 0.1327 | 0.0947 | 0.1023 | 0.5910 | 0.1057 | 8.1 |
+| Games | valid | 0.0219 | 0.0728 | 0.1134 | 0.0474 | 0.0604 | 0.7210 | 0.0854 | 10.2 |
+| Games | test | 0.0205 | 0.0635 | 0.1019 | 0.0418 | 0.0541 | 0.7132 | 0.0827 | 10.2 |
+
+HR@10 / NDCG@10, mean ± std over seeds 42 / 43 / 44 (per seed in `geo/r24_main.json`; C and D = merged lists at their own,
+validation-selected settings, §24.4):
+
+| model | split | Arts | Instruments | Games |
+|---|---|---|---|---|
+| **M (P1a lr 2e-3)** | valid | 0.1465 ± .0041 / 0.1048 ± .0018 | 0.1616 ± .0013 / 0.1225 ± .0011 | 0.1138 ± .0003 / 0.0606 ± .0004 |
+| P1a (lr 5e-4) | valid | 0.1399 ± .0020 / 0.1013 | 0.1562 ± .0015 / 0.1204 | 0.1123 ± .0016 / 0.0600 |
+| C | valid | 0.1453 ± .0014 / 0.1025 | 0.1594 ± .0004 / 0.1208 | 0.1146 ± .0011 / 0.0611 |
+| D | valid | 0.1441 ± .0029 / 0.1016 | 0.1588 ± .0006 / 0.1201 | 0.1156 ± .0009 / 0.0618 |
+| **M (P1a lr 2e-3)** | test | **0.1289 ± .0016 / 0.0937 ± .0010** | **0.1325 ± .0002 / 0.1020 ± .0003** | **0.1023 ± .0006 / 0.0538 ± .0008** |
+| P1a (lr 5e-4) | test | 0.1233 ± .0006 / 0.0909 | 0.1294 ± .0002 / 0.1010 | 0.1004 ± .0004 / 0.0531 |
+| C | test | 0.1262 ± .0012 / 0.0898 | 0.1310 ± .0012 / 0.1006 | 0.1007 ± .0008 / 0.0537 |
+| D | test | 0.1255 ± .0027 / 0.0893 | 0.1310 ± .0009 / 0.1011 | 0.1020 ± .0019 / 0.0539 |
+
+Per seed, test HR@10 of M: Arts 0.1307 / 0.1276 / 0.1284, Instruments 0.1327 / 0.1324 / 0.1325, Games 0.1019 / 0.1019 / 0.1030.
+
+**Pooled paired bootstrap** over the three datasets (stratified; per seed, then pooled over seeds = per-user difference averaged over
+the 3 seeds):
+
+| M minus | split | HR@10 s42 / s43 / s44 | **HR@10 pooled over seeds** | NDCG@10 s42 / s43 / s44 | **NDCG@10 pooled over seeds** |
+|---|---|---|---|---|---|
+| C | test | +0.0018 / +0.0012 / +0.0028 | **+0.0019 [+0.0007, +0.0030]** | +0.0017 / +0.0005 / +0.0019 | **+0.0013 [+0.0007, +0.0020]** |
+| D | test | +0.0010 / +0.0008 / +0.0024 | **+0.0014 [+0.0002, +0.0025]** | +0.0010 / +0.0007 / +0.0022 | **+0.0013 [+0.0006, +0.0020]** |
+| P1a (lr 5e-4) | test | +0.0034 / +0.0025 / +0.0035 | **+0.0032 [+0.0023, +0.0041]** | +0.0019 / +0.0006 / +0.0015 | **+0.0013 [+0.0008, +0.0018]** |
+| C | valid | +0.0007 / −0.0004 / +0.0008 | +0.0004 [−0.0009, +0.0016] | +0.0008 / −0.0000 / +0.0014 | +0.0007 [+0.0000, +0.0015] |
+| D | valid | +0.0003 / −0.0006 / +0.0012 | +0.0003 [−0.0009, +0.0015] | +0.0003 / +0.0003 / +0.0016 | +0.0008 [+0.0000, +0.0015] |
+| P1a (lr 5e-4) | valid | +0.0038 / +0.0038 / +0.0034 | **+0.0037 [+0.0026, +0.0046]** | +0.0018 / +0.0015 / +0.0017 | **+0.0017 [+0.0012, +0.0022]** |
+
+- **M beats both C and D on test, pooled over 3 datasets × 3 seeds, on HR@10 and NDCG@10 (all four CIs > 0).** The D comparison is
+  new (paired test, same format as C; D's per-user ranks rebuilt from its saved beams and checked against its results files).
+- **Per dataset and seed (test HR@10), no CI below 0 against C.** Against D, one per-dataset-seed CI is below 0 on NDCG@10:
+  Games s43 −0.0021 [−0.0033, −0.0007]. Games s43 HR@10 is −0.0020 [−0.0045, +0.0005]; D's Games s43 is its best seed (0.1040).
+- **Validation is not significant against C or D** (HR@10 +0.0004 / +0.0003, NDCG@10 lower bounds at 0.0000). Games validation
+  is below both on all 3 seeds (M 0.1138 vs C 0.1146 / D 0.1156). The test win is clear; the validation picture is a tie.
+- M beats P1a on both splits and both metrics.
+
+**Latency.** The learning rate does not change the model, only its weights, so inference cost is §23's P1a at K_f 50. Check
+(Arts, H200): P1a-opt on the lr 2e-3 checkpoint, same harness and job as on P1a's (jobs 25143528 / 25143531,
+`timing/r23/Arts/time_r24_main.json`): *pending*. The plain evaluator's ms/user is the same as P1a's (Arts 10.0–10.2 vs §19.7's
+10.1, Instruments 8.0–8.1 vs 8.0, Games 10.2–10.3 vs 10.2).
+
+### 24.8 Earlier P1a extensions re-tested at lr 2e-3 (2026-11-29)
+
+These were tested on P1a at lr 5e-4. Each keeps its own settings except lr = 2e-3. The reference is M = P1a lr 2e-3 (§24.7).
+
+#### 24.8.1 4a, no training: 1c on the 9 lr 2e-3 checkpoints
+
+1c = test-time view ensemble in the f term (§19.7): f term = log P_full(f) + α_text log P_text(f) + α_image log P_image(f), with
+α, w_t, w_i chosen on each seed's own validation (round 21's grid at K_f = 50: w ∈ {.25, .5, .75, 1}², α ∈ {0, .25, .5, 1}² minus
+(0, 0)), applied once to test. It is computed by every `r21_eval` run, so no new job beyond the report (`tools/r24_main.py`,
+25142918).
+
+| model | split | Arts | Instruments | Games |
+|---|---|---|---|---|
+| M | test | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 |
+| **M + 1c** | test | 0.1300 ± .0019 / 0.0943 | 0.1326 ± .0007 / 0.1020 | 0.1015 ± .0010 / 0.0540 |
+| M + 1c | valid | 0.1480 / 0.1057 | 0.1623 / 0.1226 | 0.1149 / 0.0611 |
+
+Pooled over 3 datasets × 3 seeds:
+
+| contrast | split | HR@10 | NDCG@10 |
+|---|---|---|---|
+| M + 1c − M | test | −0.0001 [−0.0006, +0.0004] | **+0.0003 [+0.0001, +0.0005]** |
+| M + 1c − M | valid (selection split) | **+0.0011 [+0.0006, +0.0017]** | **+0.0005 [+0.0003, +0.0007]** |
+| M + 1c − C | test | **+0.0018 [+0.0007, +0.0030]** | **+0.0016 [+0.0010, +0.0023]** |
+| M + 1c − C | valid (selection split) | +0.0015 [+0.0002, +0.0027] | +0.0012 [+0.0005, +0.0019] |
+
+- **1c adds nothing on test HR@10 at lr 2e-3** (−0.0001) and +0.0003 NDCG@10. At lr 5e-4 it added +0.0013 to +0.0023 test HR@10 on
+  Instruments / Arts (§20). Per dataset: Arts +0.0011 test HR@10 (seed 42 CI > 0), Instruments +0.0001, Games −0.0008 (seed 42
+  −0.0015, CI < 0).
+- The validation gains are measured on the split that chose α, so they are optimistic. M + 1c − C on validation is therefore not
+  a clean result, even though both CIs are above 0.
+- α is again unstable across seeds (Arts .25/.25, .25/0, .25/0; Instruments .25/.5, 0/.25, .5/0; Games 0/.25, .25/.25, .25/0).
+- **Decision for the main method: plain (no 1c).** 1c stays an inference option (2 extra encoder + f passes).
+
+#### 24.8.2 4b, training: A01, C033, E9k4 at lr 2e-3 (setup; running)
+
+| run | method (own settings) | batch / accumulation | entry |
+|---|---|---|---|
+| `r24_A01_lr2e3` | A01 = grouped views + ensemble-teacher KL, β = 0.1 (§21) | 341 pairs × 3 views, **1 micro-batch** | `run_r21_train.sh VAR=A01_lr2e3` |
+| `r24_C033_lr2e3` | C033 = item-level random views, p_full = 1/3 (§21) | 256 × 4 | `run_r21_train.sh VAR=C033_lr2e3` |
+| `r24_E9k4_lr2e3` | E9k4 = A01 + mixture of 4 softmaxes at the f step (§22.9) | 341 × 3, 1 micro-batch | `run_r22_train.sh VAR=E9k4_lr2e3` |
+
+- **Implementation.** A `_lr2e3` suffix on the method's VAR sets `--learning_rate 2e-3`; the run is named `r24_<VAR>_lr2e3`.
+  Without the suffix, every command, name and path is unchanged. `run_r21_train.sh` also gained `SMOKE=1` (as `run_r22_train.sh`).
+- **Gate** (`r24_retest_gate.sbatch`, per dataset):
+  - dry runs of the method's own command and of the `_lr2e3` command;
+  - `tools/r24_retest_diff.py`: only the learning rate may differ, 5e-4 → 2e-3;
+  - 5 real optimizer steps of the exact command (`smoke.json` must be ok, with learning rate 2e-3);
+  - the method checks are the existing round-21 / 22 ones (model code unchanged).
+- **Evaluation:** plain K_f = 50 (`r21_eval`) and the fdump for the E6 split, on H200.
+- **Report:** `tools/r24_report.py`, now with paired CIs vs M as well as vs P1a and C, M's E6 split, and both runs' clip fractions.
+- **Clipping regime.** A01 / E9k4 use a single micro-batch, so they are in a different clipping regime from M (§21.2: at lr 5e-4
+  A01 was clipped on 12–14% of steps vs P1a's 100%). Their clip fraction is reported next to M's (99.8–100%).
+- **Chaining** (`r24_retest_stage.sbatch`):
+  - STAGE start (25143523): the six screen runs on Arts + Instruments seed 42 (gates 25143527 / 29, packs 25143532 r21 /
+    25143543 r22, evals + fdumps 25143533–47);
+  - STAGE screen (25143549, `r24_report.py --stage retest`): a re-test qualifies when its pooled validation HR@10 is above M's;
+  - qualifying runs → Games seed 42 → seeds 43 / 44 on all three datasets → `tools/r24_main.py --model r24_<VAR>_lr2e3`
+    (3 × 3, pooled bootstrap vs M and C).
+  - No promotion call.
