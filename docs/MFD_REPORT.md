@@ -3340,6 +3340,10 @@ steps before every pack). Job IDs: `mmgen_runs/logs/round24_jobs.txt`.
 > and seeds 42 / 43 / 44: test HR@10 **+0.0019 [+0.0007, +0.0030]**, NDCG@10 **+0.0013 [+0.0007, +0.0020]**; no dataset is significantly below
 > C on any seed (HR@10). On validation the same difference is **not** significant (HR@10 +0.0004 [−0.0009, +0.0017], NDCG@10 +0.0007
 > [−0.0000, +0.0014]); Games validation is below C. Exploratory round: no promotion call.
+>
+> **§24.6 done (2026-11-29):** only full P1a gains from lr 2e-3 (+0.0060 test HR@10). P1a without codebook init (−0.0057), V2-MFD (−0.0183)
+> and the MD chain decoder (−0.0243) all lose, and every difference in gains vs P1a has CI > 0. §24.5: C lr 3e-4 is below C's own lr on Arts;
+> the Instruments eval is re-running.
 
 ### 24.0 Task 0: E9k4 seeds 43 / 44 on Instruments and Games
 
@@ -3710,13 +3714,19 @@ number for every run.
 | C own | 0.1262 / 0.0898 | 0.1310 / 0.1006 | 0.1007 / 0.0537 |
 | D own | 0.1255 / 0.0892 | 0.1310 / 0.1011 | 0.1020 / 0.0539 |
 
-### 24.5 Symmetric baseline grid: C at lr 3e-4 (user, 2026-11-26; running)
+### 24.5 Symmetric baseline grid: C at lr 3e-4 (user, 2026-11-26; Arts done, Instruments eval re-running)
 
 P1a was tested at lr 3e-4 (§24.1.1); C so far only upward. C (mql) at lr 3e-4, Arts + Instruments seed 42, everything else C's own settings,
 same gate (`TAG=lr3e4`, dry-run diff + 5 real steps), evaluation and selection rule (`tools/r24_baselines.py`: C's configuration with the best
 pooled validation HR@10). Below the seed 43 / 44 chain in priority (`--nice=500`). Jobs: `round24_jobs.txt`, wave 4 (`sbatch/r24/r24_wave4.sh`).
 
-### 24.6 Is the learning-rate gain specific to full P1a? (user, 2026-11-26; running)
+**Results so far (2026-11-29).** Both runs trained (gate 24738032, pack 24738034; no non-finite values). **Arts, C lr 3e-4: valid HR@10 0.1386 /
+NDCG@10 0.0977, test 0.1201 / 0.0856** (138 epochs), below C's own lr 5e-4 (valid 0.1457 / 0.1026, test 0.1267 / 0.0897). The Instruments
+evaluation (24738036) failed at start-up on a port collision (`EADDRINUSE` in the torchrun rendezvous on a shared node; nothing ran) and was
+resubmitted (25141070), followed by `tools/r24_baselines.py` (25141071). C's selection can only change if Instruments lr 3e-4 makes up Arts'
+−0.0071 on pooled validation; until then the selected C stays C's own settings.
+
+### 24.6 Is the learning-rate gain specific to full P1a? (user, 2026-11-26; done 2026-11-29)
 
 **Question.** P1a gains +0.0060 pooled test HR@10 at lr 2e-3; C and D lose at higher lr. Does only full P1a (item-level encoder input +
 codebook-initialised embeddings) benefit? Three other models at lr 2e-3, every other setting each model's own, Arts + Instruments seed 42,
@@ -3749,3 +3759,35 @@ the round-24 runs). Below the seed 43 / 44 chain in priority. Reference (P1a, fr
 lacked `model_config.struct_mode` (V2-MFD has no item-level encoder, so it is absent; `noinit` passed). Fixed in `tools/r24_config_diff.py`;
 the MFD part was resubmitted with `PART=mfd` (gates 24785631 / 32, packs 24785634 / 41, evals 24785636–45, report 24785646, which also waits
 for the baseline evals 24738035–38). The V2-MFD default-lr evals at K_f 50 had already finished (24738049 / 55).
+
+**Results (2026-11-29; report 24785646, `geo/r24_lrspec.json`; Arts + Instruments seed 42).** HR@10 / NDCG@10, pooled; gain = lr 2e-3 − default
+(paired, pooled stratified bootstrap):
+
+| model | valid default → lr 2e-3 | test default → lr 2e-3 | test gain HR@10 | test gain NDCG@10 | Arts / Instruments test gain HR@10 |
+|---|---|---|---|---|---|
+| **P1a** | 0.1472 / 0.1098 → 0.1553 / 0.1136 | 0.1255 / 0.0948 → 0.1316 / 0.0979 | **+0.0060 [+0.0039, +0.0080]** | **+0.0030 [+0.0020, +0.0041]** | **+0.0079** / **+0.0036** |
+| P1a without codebook init | 0.1451 / 0.1063 → 0.1397 / 0.1006 | 0.1214 / 0.0911 → 0.1156 / 0.0841 | **−0.0057 [−0.0078, −0.0036]** | **−0.0070 [−0.0082, −0.0058]** | +0.0017 (n.s.) / **−0.0153** |
+| V2-MFD | 0.1453 / 0.1064 → 0.1290 / 0.0897 | 0.1217 / 0.0897 → 0.1034 / 0.0726 | **−0.0183 [−0.0205, −0.0161]** | **−0.0172 [−0.0186, −0.0159]** | **−0.0183** / **−0.0183** |
+| MD chain decoder | 0.1345 / 0.0983 → 0.1091 / 0.0726 | 0.1112 / 0.0823 → 0.0869 / 0.0573 | **−0.0243 [−0.0266, −0.0220]** | **−0.0250 [−0.0265, −0.0234]** | **−0.0275** / **−0.0202** |
+
+Difference in gains, P1a's gain − this model's gain, per user (CI > 0 = P1a benefits more):
+
+| vs | valid HR@10 | valid NDCG@10 | test HR@10 | test NDCG@10 |
+|---|---|---|---|---|
+| P1a without codebook init | +0.0136 [+0.0106, +0.0164] | +0.0094 [+0.0078, +0.0111] | +0.0117 [+0.0090, +0.0145] | +0.0100 [+0.0084, +0.0116] |
+| V2-MFD | +0.0244 [+0.0213, +0.0276] | +0.0205 [+0.0186, +0.0222] | +0.0243 [+0.0214, +0.0274] | +0.0202 [+0.0185, +0.0220] |
+| MD chain decoder | +0.0335 [+0.0302, +0.0367] | +0.0294 [+0.0275, +0.0314] | +0.0303 [+0.0273, +0.0333] | +0.0280 [+0.0261, +0.0299] |
+
+- **Only full P1a benefits from lr 2e-3.** Every other model loses on both splits and both metrics, and every difference in gains has CI > 0
+  on both splits. Removing either part of P1a flips the gain: without codebook init −0.0057 test HR@10 (mixed by dataset: Arts +0.0017 n.s.,
+  Instruments −0.0153); without the item-level input (V2-MFD) −0.0183 on both datasets. With neither (the chain decoder) −0.0243. The order
+  matches §24.4: C and D also lose at higher lr.
+- **The two parts matter more at the higher lr.** At the default lr, codebook init is worth +0.0041 test HR@10 (P1a 0.1255 vs no-init 0.1214)
+  and the item-level input +0.0038 (vs V2-MFD 0.1217). At lr 2e-3 the gaps are +0.0160 and +0.0282.
+- **Stability.** No non-finite loss or gradient norm in any run, and validation-loss rises are ≤ 0.015 everywhere. Gradient spikes are much
+  larger without the full design: P1a lr 2e-3 max norm 6.1 / 7.8 (Arts / Instruments), no-init lr 2e-3 187 / 1,321, V2-MFD lr 2e-3 30 / 2,468.
+  In V2-MFD Instruments the median norm also grows (2.2 → 8.2 from the first to the last third). At the default lr, no-init stays ≤ 3.1.
+- **The loss does not track the metric.** No-init (Arts 2.204 vs 2.252, Instruments 2.045 vs 2.067) and the chain decoder (1.406 vs 1.488,
+  1.295 vs 1.352) reach a *lower* best validation loss at lr 2e-3 but lower HR@10. The lr 2e-3 chain runs used their full 200-epoch cosine
+  schedule (own setting; the default-lr runs stopped at 186 / 193).
+- **Caveat.** One seed (42), Arts + Instruments; the default-lr no-init run is new, the others are existing runs.
