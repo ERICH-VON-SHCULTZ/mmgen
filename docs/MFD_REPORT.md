@@ -3752,7 +3752,8 @@ no run had a non-finite loss; selection = best pooled validation HR@10):
 | TIGER-text | 2e-3 | 0.1096 / 0.0681 | 0.0843 / 0.0502 | 0.0953 / 0.0757 | 0.1282 / 0.0954 | 194 / 199 |
 
 **Selected:** C = its own lr 5e-4 (checked on both sides: 3e-4 and 1e-3 are lower), D = its own lr 1e-3 at 1,024 × 4 (2e-3 and the 256 × 4
-batch are lower; D's grid has no point below 1e-3), TIGER-text = lr 1e-3. Selection is per pooled validation and agrees per dataset.
+batch are lower; D's grid has no point below 1e-3), TIGER-text = lr 1e-3. Selection is per pooled validation; for C and D each dataset alone picks the same setting, for TIGER-text Arts picks lr 1e-3 and
+Instruments its own lr 5e-4 (0.1419 vs 0.1409).
 C and D enter §24.7's comparison tables at these settings (all their seeds 42 / 43 / 44 are own-setting runs).
 
 ### 24.6 Is the learning-rate gain specific to full P1a? (user, 2026-11-26; done 2026-11-29)
