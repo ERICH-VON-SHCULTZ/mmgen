@@ -170,6 +170,7 @@ if __name__ == "__main__":
                    "e7_weight_norm": None if e7 is None else float(e7.weight.norm()), "e8_weight_norm": e8, "e9": e9, "e10c": e10,
                    "r21_mode": MODE, "r21_beta": BETA, "per_device_train_batch_size": args.per_device_train_batch_size,
                    "gradient_accumulation_steps": args.gradient_accumulation_steps,
+                   "learning_rate": args.learning_rate, "max_grad_norm": args.max_grad_norm,   # §24.8 gate: the lr actually used
                    "trainable_params": sum(p.numel() for p in m.parameters() if p.requires_grad)}
             res["ok"] = (len(LOSSES) >= SMOKE and all(math.isfinite(x) for x in LOSSES + NORMS)
                          and (e7 is None or res["e7_weight_norm"] > 0) and (not E8 or e8 > 0)

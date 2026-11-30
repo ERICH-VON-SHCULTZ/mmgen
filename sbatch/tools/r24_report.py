@@ -11,6 +11,11 @@ Selection (validation only): a VAR "qualifies" when its pooled Arts + Instrument
   --stage ab     (stops if any A1 / A2 / B / 2026-11-25 result is missing) A-best = best qualifying Track A VAR (A1 + A2), B-best = best qualifying of B1 / B2; combo = A-best tokens
                  (+ the carried lr if A-best has none) + B token (if both exist) -> geo/r24_stage_ab.json
   --stage best   best of {A-best, B-best, combo} by pooled valid HR@10 (qualifying only) -> geo/r24_stage_best.json
+  --stage retest §24.8 re-tests at lr 2e-3 (A01 / C033 / E9k4, each its own settings + lr 2e-3, runs r24_<VAR>_lr2e3): a re-test
+                 qualifies when its pooled Arts + Instruments seed-42 valid HR@10 > that of M = P1a lr 2e-3 (r24_lr2e3, the main
+                 method); stops (exit 2) if any is missing -> geo/r24_stage_retest.json
+§24.8: every run is also compared with M (paired CIs vs M of the same seed, pooled vs M); M's E6 split and clipping are printed
+next to each run's (round-21 / 22 entries keep their clip stats under train_stats r21).
 Out: geo/r24_report.json + printed tables.  Usage: python r24_report.py [--stage a1|ab|best]"""
 import glob
 import json
@@ -33,6 +38,8 @@ COMBO = "lr1e3_do02"                                        # the one lr + regul
 A1 = LRS + REG + (COMBO,)
 EXTRA = ("lr3e3", "lr4e3", "lr2e3_do02")                     # added 2026-11-25: lr peak; lr 2e-3 + dropout 0.2 at P1a's size (so A2 can be read)
 PEAK = ("lr1e3", "lr2e3", "lr3e3", "lr4e3")                  # pure learning-rate runs of the peak decision
+RETEST = ("A01_lr2e3", "C033_lr2e3", "E9k4_lr2e3")          # §24.8: earlier P1a extensions at lr 2e-3 (selection vs M)
+MAIN = "lr2e3"                                               # M = the main method since §24.7 (P1a at lr 2e-3)
 
 
 def runs():
@@ -68,6 +75,7 @@ def stability(rd, st):
 def one(D, V, S, rd):
     e, rk = ev(rd)
     eb, rb = E.ev(D, "P1a", S)
+    em = E.ev(D, f"r24_{MAIN}", S) if V != MAIN else None
     n = len(rk["test"])
     boot = np.random.default_rng(0).integers(0, n, size=(2000, n))
     r = {"D": D, "var": V, "seed": S}
@@ -78,6 +86,9 @@ def one(D, V, S, rd):
         r[f"C_{sp}"] = {"hr10": float(E.hr(rc).mean()), "ndcg10": float(E.ndcg(rc).mean())}
         r[f"vs_P1a_{sp}"] = paired(rk[sp], rb[sp], boot)
         r[f"vs_C_{sp}"] = paired(rk[sp], rc, boot)
+        if em:
+            r[f"M_{sp}"] = {k: em[0][sp]["plain"][k] for k in KEYS}
+            r[f"vs_M_{sp}"] = paired(rk[sp], em[1][sp], boot)
     r["f_test"] = e["test"].get("f")
     r["ms_per_user"] = e["test"]["plain"].get("ms_per_user")
     Ct = E.C_ranks(D, S, "test")
@@ -85,11 +96,17 @@ def one(D, V, S, rd):
     fb = f_analysis(D, E.fdump_path(D, "P1a", S), "1+2+2", rb["test"], Ct)
     r["e6"] = fa[0]["e6"] if fa else None
     r["P1a_e6"] = fb[0]["e6"] if fb else None
+    if em:
+        fm = f_analysis(D, E.fdump_path(D, f"r24_{MAIN}", S), "1+2+2", em[1]["test"], Ct)
+        r["M_e6"] = fm[0]["e6"] if fm else None
+        sm = json.load(open(f"{E.run_dir(D, f'r24_{MAIN}', S)}/train_stats.json"))
+        r["M_clip"] = (sm.get("r24") or {}).get("clip")
     r["ig_norm"] = fa[0]["info_gain"]["ig_norm"] if fa else None
     st = json.load(open(f"{rd}/train_stats.json"))
     r["train"] = {k: st.get(k) for k in ("epochs_run", "best_epoch", "global_steps", "train_wall_seconds", "gpu",
                                          "train_examples_per_epoch", "train_examples_per_task", "peak_gpu_mem_gb")}
     r["train"]["r24"] = st.get("r24")
+    r["train"]["clip"] = (st.get("r24") or st.get("r21") or {}).get("clip")
     r["stability"] = stability(rd, st)
     return r
 
@@ -98,7 +115,7 @@ def pooled(V, S=42):
     """pooled Arts + Instruments seed S: model vs P1a and vs C, valid and test."""
     res, rng = {}, np.random.default_rng(0)
     for sp in ("valid", "test"):
-        rk, rb, rc = {}, {}, {}
+        rk, rb, rc, rm = {}, {}, {}, {}
         for D in SCREEN:
             rd = f"{R}/mfd/{D}/r24_{V}/seed{S}"
             if not os.path.exists(f"{rd}/r21_eval/ranks.pt"):
@@ -106,14 +123,21 @@ def pooled(V, S=42):
             rk[D] = ev(rd)[1][sp]
             rb[D] = E.ev(D, "P1a", S)[1][sp]
             rc[D] = E.C_ranks(D, S, sp)
+            x = E.ev(D, f"r24_{MAIN}", S)
+            if x and V != MAIN:
+                rm[D] = x[1][sp]
         tot = sum(len(v) for v in rk.values())
         m = lambda d, f: float(sum(f(v).sum() for v in d.values()) / tot)
         res[sp] = {"model": {"hr10": m(rk, E.hr), "ndcg10": m(rk, E.ndcg)}, "P1a": {"hr10": m(rb, E.hr), "ndcg10": m(rb, E.ndcg)},
                    "C": {"hr10": m(rc, E.hr), "ndcg10": m(rc, E.ndcg)}}
-        for b, rr in (("P1a", rb), ("C", rc)):
+        if len(rm) == len(SCREEN):
+            res[sp]["M"] = {"hr10": m(rm, E.hr), "ndcg10": m(rm, E.ndcg)}
+        for b, rr in (("P1a", rb), ("C", rc)) + ((("M", rm),) if len(rm) == len(SCREEN) else ()):
             res[sp][f"vs_{b}"] = {mm: E.strat_boot({D: f(rk[D]) - f(rr[D]) for D in SCREEN}, rng)
                                   for mm, f in (("hr10", E.hr), ("ndcg10", E.ndcg))}
     res["qualifies"] = res["valid"]["model"]["hr10"] > res["valid"]["P1a"]["hr10"]
+    if "M" in res["valid"]:
+        res["qualifies_vs_M"] = res["valid"]["model"]["hr10"] > res["valid"]["M"]["hr10"]
     return res
 
 
@@ -136,12 +160,16 @@ def main():
         print(f"{V:14s} valid HR@10 {v['model']['hr10']:.4f} (P1a {v['P1a']['hr10']:.4f}, C {v['C']['hr10']:.4f}) vs P1a {fmt(v['vs_P1a']['hr10'])}"
               f" | test HR@10 {t['model']['hr10']:.4f} vs P1a {fmt(t['vs_P1a']['hr10'])} vs C {fmt(t['vs_C']['hr10'])}"
               f" NDCG vs C {fmt(t['vs_C']['ndcg10'])} | qualifies {p['qualifies']}")
+        if "vs_M" in v:
+            print(f"{'':14s} vs M (P1a lr 2e-3, valid {v['M']['hr10']:.4f} / {v['M']['ndcg10']:.4f}): valid HR {fmt(v['vs_M']['hr10'])} NDCG "
+                  f"{fmt(v['vs_M']['ndcg10'])} | test HR {fmt(t['vs_M']['hr10'])} NDCG {fmt(t['vs_M']['ndcg10'])} | qualifies vs M {p['qualifies_vs_M']}")
     for k, r in out["runs"].items():
         print(f"\n=== {k}")
         for sp in ("valid", "test"):
             print(f"{sp:5s} " + " ".join(f"{m} {r[sp][m]:.4f}" for m in KEYS) + f" | vs P1a HR {fmt(r[f'vs_P1a_{sp}']['hr10'])} NDCG "
-                  f"{fmt(r[f'vs_P1a_{sp}']['ndcg10'])} | vs C HR {fmt(r[f'vs_C_{sp}']['hr10'])} NDCG {fmt(r[f'vs_C_{sp}']['ndcg10'])}")
-        for name, g in (("model", r["e6"]), ("P1a", r["P1a_e6"])):
+                  f"{fmt(r[f'vs_P1a_{sp}']['ndcg10'])} | vs C HR {fmt(r[f'vs_C_{sp}']['hr10'])} NDCG {fmt(r[f'vs_C_{sp}']['ndcg10'])}"
+                  + (f" | vs M HR {fmt(r[f'vs_M_{sp}']['hr10'])} NDCG {fmt(r[f'vs_M_{sp}']['ndcg10'])}" if f"vs_M_{sp}" in r else ""))
+        for name, g in (("model", r["e6"]), ("P1a", r["P1a_e6"]), ("M", r.get("M_e6"))):
             if g:
                 print(f"  E6 {name:5s} repeat {g['repeat']['share']:.3f}: HR@10 {g['repeat']['hr10']:.4f} C-m {g['repeat']['C_minus_model']:+.4f}"
                       f" | new-f HR@10 {g['new_f']['hr10']:.4f} C-m {g['new_f']['C_minus_model']:+.4f} f-rank med {g['new_f']['true_f_rank_median']:.0f}")
@@ -149,7 +177,8 @@ def main():
         print(f"  f {json.dumps(r['f_test'])} | IG {r['ig_norm']} | ms/user {r['ms_per_user']}")
         print(f"  stability {json.dumps({a: (round(b, 4) if isinstance(b, float) else b) for a, b in r['stability'].items()})}")
         print(f"  train epochs {t['epochs_run']} best {t['best_epoch']} steps {t['global_steps']} wall {t['train_wall_seconds']} s "
-              f"{t['gpu']} examples/epoch {t['train_examples_per_task']} | {json.dumps((t['r24'] or {}).get('clip'))}")
+              f"{t['gpu']} examples/epoch {t['train_examples_per_task']} | clip {json.dumps(t['clip'])}"
+              + (f" | M clip {json.dumps(r['M_clip'])}" if r.get("M_clip") else ""))
     if stage == "a1":
         # Pooled Arts + Instruments seed-42 validation HR@10 (NDCG@10 tie-break); only settings above P1a count.
         # User rule (2026-11-23): best lr and best regularisation are carried together, even if never tested together.
@@ -219,6 +248,17 @@ def main():
                "note": None if ca == a else f"A-best {a} has no lr token; the carried lr {lr} is added to the combination (untested with {a})"}
         json.dump(res, open(f"{R}/geo/r24_stage_ab.json", "w"), indent=1)
         print("\nSTAGE ab:", json.dumps(res))
+    elif stage == "retest":                                     # §24.8: re-tests at lr 2e-3 vs M on pooled validation
+        missing = [V for V in RETEST if V not in P]
+        if missing:
+            print("\nSTAGE retest: NOT DECIDED, no pooled result for", missing)
+            raise SystemExit(2)
+        q = [V for V in RETEST if P[V]["qualifies_vs_M"]]
+        res = {"qualifying": q, "M_pooled_valid_hr10": P[RETEST[0]]["valid"]["M"]["hr10"],
+               "pooled_valid_hr10": {V: P[V]["valid"]["model"]["hr10"] for V in RETEST},
+               "pooled_valid_ndcg10": {V: P[V]["valid"]["model"]["ndcg10"] for V in RETEST}}
+        json.dump(res, open(f"{R}/geo/r24_stage_retest.json", "w"), indent=1)
+        print("\nSTAGE retest:", json.dumps(res))
     elif stage == "best":
         ab = json.load(open(f"{R}/geo/r24_stage_ab.json"))
         cand = [V for V in (ab["A_best"], ab["B_best"], ab["combo"]) if V and V in P and P[V]["qualifies"]]
