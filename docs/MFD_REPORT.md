@@ -3878,10 +3878,10 @@ the four models at lr 2e-3 on Arts, log scale.
   Instruments.
 - **Without codebook init, Games loses most** (−0.0274), larger than Instruments (−0.0153); Arts stays flat (+0.0017, n.s.). The chain
   decoder also loses most on Games (−0.0383).
-- **Gradient spikes track the losses.** At lr 2e-3, every run that loses has spikes 5–500× above its median: no-init on all three
+- **Gradient spikes track the losses.** At lr 2e-3, every run that loses has logged spikes 15–600× above its median: no-init on all three
   datasets, V2-MFD on Arts / Instruments, the chain everywhere. Full P1a stays at max 5–8 on every dataset, as at lr 5e-4. The medians
   do not separate the models (1.3–3.9). In the figure, P1a and V2-MFD start alike; no-init and the chain start near 0.3, below the
-  clipping threshold, and spike from about a tenth of the run on.
+  clipping threshold, and spike from 15–35% of the run on.
 
 ### 24.7 Main method: P1a (lr 2e-3), reproduction (decision 2026-11-29)
 
