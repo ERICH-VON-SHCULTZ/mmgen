@@ -3349,7 +3349,9 @@ steps before every pack). Job IDs: `mmgen_runs/logs/round24_jobs.txt`.
 > **§24.8 4a:** 1c on M adds nothing on test HR@10 (−0.0001 [−0.0006, +0.0004]; NDCG +0.0003, CI > 0); the main method stays plain.
 > §24.5 done: C at lr 3e-4 is below C's own lr, so C stays at its own settings (no change to any comparison). Latency: P1a-opt on the
 > lr 2e-3 checkpoint 13.73 / 2.48 ms/user (batch 1 / 64) vs 13.71 / 2.47 on P1a's, so §23 carries over.
-> §24.8 4b (A01 / C033 / E9k4 at lr 2e-3) and §24.6 on Games are running.
+> **§24.6 on 3 datasets (§24.6.1):** only full P1a gains from lr 2e-3 pooled (+0.0034 test HR@10); P1a's gain − each other model's
+> gain CI > 0 everywhere. Exception: V2-MFD gains on Games (+0.0044, CI > 0) while losing 0.018 on Arts / Instruments.
+> §24.8 4b (A01 / C033 / E9k4 at lr 2e-3) is running.
 >
 > **§24.6 done (2026-11-29):** only full P1a gains from lr 2e-3 (+0.0060 test HR@10). P1a without codebook init (−0.0057), V2-MFD (−0.0183)
 > and the MD chain decoder (−0.0243) all lose, and every difference in gains vs P1a has CI > 0. §24.5: C lr 3e-4 is below C's own lr on Arts;
@@ -3821,6 +3823,65 @@ Difference in gains, P1a's gain − this model's gain, per user (CI > 0 = P1a be
   1.295 vs 1.352) reach a *lower* best validation loss at lr 2e-3 but lower HR@10. The lr 2e-3 chain runs used their full 200-epoch cosine
   schedule (own setting; the default-lr runs stopped at 186 / 193).
 - **Caveat.** One seed (42), Arts + Instruments; the default-lr no-init run is new, the others are existing runs.
+
+#### 24.6.1 All three datasets, seed 42 (2026-11-30; report 25143522, `geo/r24_lrspec.json`; the two-dataset version is `geo/r24_lrspec_2ds.json`)
+
+Games added for the three other models (jobs in `round24_jobs.txt`, 2026-11-29): P1a without codebook init at lr 5e-4 and 2e-3 and V2-MFD
+at lr 2e-3 through `run_r24_train.sh` (gate 25143511, pack 25143512, evals 25143515–17); V2-MFD's existing Games run evaluated at K_f 50
+(25143518); MD chain lr 2e-3 through the baseline path (gate 25143519, pack 25143520, eval 25143521); the chain's default run existed.
+All Games runs: no non-finite loss or gradient norm, largest epoch-to-epoch validation-loss rise ≤ 0.0083.
+
+HR@10 / NDCG@10 at the default lr → lr 2e-3 (Arts and Instruments as in §24.6):
+
+| model | Games valid | Games test | Games test gain HR@10 | Games test gain NDCG@10 |
+|---|---|---|---|---|
+| P1a | 0.1138 / 0.0603 → 0.1134 / 0.0604 | 0.1009 / 0.0533 → 0.1019 / 0.0541 | +0.0010 [−0.0011, +0.0033] | +0.0008 [−0.0004, +0.0020] |
+| P1a without codebook init | 0.1107 / 0.0579 → 0.0802 / 0.0417 | 0.0977 / 0.0515 → 0.0703 / 0.0359 | **−0.0274 [−0.0298, −0.0247]** | **−0.0156 [−0.0170, −0.0141]** |
+| V2-MFD | 0.1098 / 0.0577 → 0.1124 / 0.0593 | 0.0938 / 0.0488 → 0.0983 / 0.0514 | **+0.0044 [+0.0022, +0.0068]** | **+0.0026 [+0.0014, +0.0038]** |
+| MD chain decoder | 0.1045 / 0.0546 → 0.0579 / 0.0302 | 0.0885 / 0.0468 → 0.0501 / 0.0253 | **−0.0383 [−0.0408, −0.0357]** | **−0.0215 [−0.0230, −0.0199]** |
+
+Pooled over Arts + Instruments + Games (stratified paired bootstrap), test (validation in brackets after it):
+
+| model | test pooled default → lr 2e-3 | gain HR@10 test | gain NDCG@10 test | gain HR@10 valid | **P1a's gain − this gain, HR@10 test / valid** | NDCG@10 test / valid |
+|---|---|---|---|---|---|---|
+| **P1a** | 0.1128 / 0.0733 → 0.1162 / 0.0752 | **+0.0034 [+0.0018, +0.0050]** | **+0.0019 [+0.0011, +0.0026]** | **+0.0038 [+0.0022, +0.0054]** | – | – |
+| P1a without codebook init | 0.1091 / 0.0706 → 0.0921 / 0.0592 | −0.0169 [−0.0186, −0.0153] | −0.0114 [−0.0124, −0.0105] | −0.0184 [−0.0202, −0.0169] | **+0.0204 [+0.0181, +0.0228] / +0.0222 [+0.0199, +0.0246]** | +0.0133 / +0.0130 |
+| V2-MFD | 0.1073 / 0.0685 → 0.1007 / 0.0616 | −0.0065 [−0.0082, −0.0049] | −0.0069 [−0.0079, −0.0061] | −0.0065 [−0.0083, −0.0048] | **+0.0100 [+0.0078, +0.0121] / +0.0103 [+0.0081, +0.0126]** | +0.0088 / +0.0091 |
+| MD chain decoder | 0.0994 / 0.0639 → 0.0679 / 0.0407 | −0.0316 [−0.0332, −0.0299] | −0.0232 [−0.0243, −0.0221] | −0.0364 [−0.0383, −0.0345] | **+0.0350 [+0.0326, +0.0373] / +0.0401 [+0.0377, +0.0425]** | +0.0250 / +0.0269 |
+
+(All "P1a's gain − this gain" CIs are above 0, on both splits and both metrics.)
+
+Pre-clipping gradient norm, logged every 50 optimizer steps (HF `log_history`, the same sampling for all models; max / median; clipping
+threshold 1.0 everywhere). Every-step maxima, where every step is logged (`grad_norms.json`, round-24 runs only), in brackets:
+
+| model | lr | Arts | Instruments | Games |
+|---|---|---|---|---|
+| P1a | 5e-4 | 6.2 / 2.66 | 6.4 / 2.43 | 5.8 / 2.27 |
+| P1a | 2e-3 | 5.0 / 1.64 (6.1) | 5.9 / 1.28 (7.8) | 5.3 / 1.64 (6.7) |
+| P1a without codebook init | 5e-4 | 2.6 / 2.05 (2.9) | 2.1 / 1.74 (3.1) | 2.3 / 1.84 (2.7) |
+| P1a without codebook init | 2e-3 | 22.9 / 1.49 (187) | 74.9 / 1.30 (1,321) | 316.5 / 1.48 (773) |
+| V2-MFD | 5e-4 | 5.8 / 2.87 | 7.2 / 2.64 | 5.5 / 2.35 |
+| V2-MFD | 2e-3 | 30.2 / 2.06 (30) | 285.7 / 3.61 (2,468) | 5.5 / 1.57 (7.9) |
+| MD chain decoder | 5e-4 | 3.1 / 2.22 | 2.4 / 1.86 | 6.7 / 1.95 |
+| MD chain decoder | 2e-3 | 56.0 / 1.91 | 234.2 / 2.46 | 2,398 / 3.94 |
+
+Figure: `mmgen_runs/geo/r24_lrspec_gradnorm_Arts.png` (data `…_Arts.csv`): logged gradient norm over the run (fraction of its steps),
+the four models at lr 2e-3 on Arts, log scale.
+
+- **The conclusion of §24.6 holds on three datasets.** Pooled over Arts, Instruments and Games, only full P1a gains from lr 2e-3
+  (+0.0034 test HR@10). Every other model loses, and P1a's gain exceeds each other model's gain (all CIs > 0 on both splits and both
+  metrics).
+- **Exception: V2-MFD gains on Games** (+0.0044 test HR@10, +0.0026 NDCG@10, both CIs > 0; validation +0.0026). It loses 0.018 on Arts
+  and Instruments. Even at lr 2e-3 it stays below P1a on Games (test 0.0983 vs P1a 0.1009 / M 0.1019). It is also the one model whose
+  Games run at lr 2e-3 has no gradient spikes (max 5.5, like P1a).
+- **P1a's own gain is small on Games** (+0.0010 test HR@10, CI includes 0; validation −0.0003). Its pooled gain comes from Arts and
+  Instruments.
+- **Without codebook init, Games loses most** (−0.0274), larger than Instruments (−0.0153); Arts stays flat (+0.0017, n.s.). The chain
+  decoder also loses most on Games (−0.0383).
+- **Gradient spikes track the losses.** At lr 2e-3, every run that loses has spikes 5–500× above its median: no-init on all three
+  datasets, V2-MFD on Arts / Instruments, the chain everywhere. Full P1a stays at max 5–8 on every dataset, as at lr 5e-4. The medians
+  do not separate the models (1.3–3.9). In the figure, P1a and V2-MFD start alike; no-init and the chain start near 0.3, below the
+  clipping threshold, and spike from about a tenth of the run on.
 
 ### 24.7 Main method: P1a (lr 2e-3), reproduction (decision 2026-11-29)
 
