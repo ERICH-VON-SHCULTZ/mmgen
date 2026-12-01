@@ -3351,7 +3351,9 @@ steps before every pack). Job IDs: `mmgen_runs/logs/round24_jobs.txt`.
 > lr 2e-3 checkpoint 13.73 / 2.48 ms/user (batch 1 / 64) vs 13.71 / 2.47 on P1a's, so §23 carries over.
 > **§24.6 on 3 datasets (§24.6.1):** only full P1a gains from lr 2e-3 pooled (+0.0034 test HR@10); P1a's gain − each other model's
 > gain CI > 0 everywhere. Exception: V2-MFD gains on Games (+0.0044, CI > 0) while losing 0.018 on Arts / Instruments.
-> §24.8 4b (A01 / C033 / E9k4 at lr 2e-3) is running.
+> **§24.8 4b done (2026-12-01):** A01 / C033 / E9k4 at lr 2e-3 are all below M on pooled Arts + Instruments seed-42 validation
+> (−0.0039 / −0.0012 / −0.0037 HR@10; A01 and E9k4 CI < 0), so none qualifies and nothing was chained; on test C033 and E9k4 tie M
+> (−0.0005 / −0.0002), A01 is below (−0.0025, CI < 0). The lr change absorbs their earlier gains over P1a. Round 24 is complete.
 >
 > **§24.6 done (2026-11-29):** only full P1a gains from lr 2e-3 (+0.0060 test HR@10). P1a without codebook init (−0.0057), V2-MFD (−0.0183)
 > and the MD chain decoder (−0.0243) all lose, and every difference in gains vs P1a has CI > 0. §24.5: C lr 3e-4 is below C's own lr on Arts;
@@ -4061,7 +4063,7 @@ Pooled over 3 datasets × 3 seeds:
 - α is again unstable across seeds (Arts .25/.25, .25/0, .25/0; Instruments .25/.5, 0/.25, .5/0; Games 0/.25, .25/.25, .25/0).
 - **Decision for the main method: plain (no 1c).** 1c stays an inference option (2 extra encoder + f passes).
 
-#### 24.8.2 4b, training: A01, C033, E9k4 at lr 2e-3 (setup; running)
+#### 24.8.2 4b, training: A01, C033, E9k4 at lr 2e-3 (done 2026-12-01: none qualifies)
 
 | run | method (own settings) | batch / accumulation | entry |
 |---|---|---|---|
@@ -4087,3 +4089,39 @@ Pooled over 3 datasets × 3 seeds:
   - qualifying runs → Games seed 42 → seeds 43 / 44 on all three datasets → `tools/r24_main.py --model r24_<VAR>_lr2e3`
     (3 × 3, pooled bootstrap vs M and C).
   - No promotion call.
+
+**Results (STAGE screen 25143549, 2026-12-01; `geo/r24_stage_retest.json`, log `logs/mmgen_r24_rstage_25143549.out`).** No re-test beats M
+on pooled Arts + Instruments seed-42 validation, so nothing was chained (no Games, no seeds 43 / 44, no 3 × 3 tables).
+
+Pooled Arts + Instruments, seed 42 (paired stratified bootstrap; M = P1a lr 2e-3, valid HR@10 0.1553, test 0.1316):
+
+| run | valid HR@10 | − M valid HR@10 | − M valid NDCG@10 | test HR@10 | − M test HR@10 | − M test NDCG@10 | − C test HR@10 | − C test NDCG@10 | qualifies |
+|---|---|---|---|---|---|---|---|---|---|
+| A01 lr 2e-3 | 0.1514 | −0.0039 [−0.0059, −0.0018] | −0.0013 [−0.0025, −0.0002] | 0.1290 | −0.0025 [−0.0045, −0.0003] | −0.0009 [−0.0020, +0.0002] | +0.0008 [−0.0015, +0.0031] | +0.0029 [+0.0016, +0.0042] | no |
+| C033 lr 2e-3 | 0.1541 | −0.0012 [−0.0034, +0.0009] | −0.0006 [−0.0018, +0.0005] | 0.1310 | −0.0005 [−0.0025, +0.0015] | +0.0000 [−0.0011, +0.0011] | +0.0029 [+0.0008, +0.0051] | +0.0038 [+0.0026, +0.0051] | no |
+| E9k4 lr 2e-3 | 0.1516 | −0.0037 [−0.0059, −0.0015] | −0.0014 [−0.0025, −0.0002] | 0.1314 | −0.0002 [−0.0023, +0.0020] | −0.0002 [−0.0014, +0.0009] | +0.0032 [+0.0008, +0.0055] | +0.0036 [+0.0023, +0.0049] | no |
+
+Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
+
+| run | dataset | valid | − M valid HR | test | − M test HR | − M test NDCG |
+|---|---|---|---|---|---|---|
+| A01 lr 2e-3 | Arts | 0.1444 / 0.1044 | −0.0062 [−0.0093, −0.0032] | 0.1277 / 0.0935 | −0.0029 [−0.0060, −0.0000] | −0.0009 [−0.0025, +0.0006] |
+| A01 lr 2e-3 | Instruments | 0.1604 / 0.1225 | −0.0009 [−0.0040, +0.0021] | 0.1307 / 0.1014 | −0.0020 [−0.0050, +0.0009] | −0.0009 [−0.0025, +0.0006] |
+| C033 lr 2e-3 | Arts | 0.1468 / 0.1045 | −0.0039 [−0.0067, −0.0011] | 0.1301 / 0.0946 | −0.0005 [−0.0034, +0.0023] | +0.0002 [−0.0014, +0.0018] |
+| C033 lr 2e-3 | Instruments | 0.1636 / 0.1240 | +0.0023 [−0.0005, +0.0050] | 0.1322 / 0.1022 | −0.0005 [−0.0032, +0.0022] | −0.0001 [−0.0016, +0.0012] |
+| E9k4 lr 2e-3 | Arts | 0.1451 / 0.1047 | −0.0055 [−0.0086, −0.0025] | 0.1300 / 0.0942 | −0.0006 [−0.0037, +0.0022] | −0.0002 [−0.0019, +0.0013] |
+| E9k4 lr 2e-3 | Instruments | 0.1600 / 0.1218 | −0.0013 [−0.0043, +0.0019] | 0.1331 / 0.1021 | +0.0004 [−0.0025, +0.0034] | −0.0002 [−0.0018, +0.0014] |
+
+- **E6 split (test HR@10; repeat-f share Arts 0.190, Instruments 0.127).** Every re-test sits within ±0.004 of M on both buckets:
+  Arts repeat-f A01 / C033 / E9k4 0.3774 / 0.3767 / 0.3776 vs M 0.3779, new-f 0.0693 / 0.0724 / 0.0721 vs M 0.0728; Instruments repeat-f
+  0.3764 / 0.3773 / 0.3732 vs M 0.3755, new-f 0.0949 / 0.0965 / 0.0982 vs M 0.0973. A01's test deficit is on new-f users (Arts −0.0035,
+  Instruments −0.0024), as in §22.6. C − model on new-f users is ≤ +0.0006 for all three (M −0.0029 / −0.0024).
+- **Clipping (pre-clip grad norm, max_grad_norm 1.0).** A01 1.9% (Arts) / 4.1% (Instruments) of steps clipped, median 0.51 / 0.39; E9k4
+  2.0% / 4.3%, median 0.45 / 0.36; C033 99.9% / 100%, median 1.62 / 1.27; M 99.9% (Arts median 1.64). At lr 2e-3 the single-micro-batch
+  methods are clipped on even fewer steps than at lr 5e-4 (12–14%, §21.2) — a different regime from M, as before.
+- **Stability.** No non-finite loss or gradient norm in any run; max grad norm 1.6–2.3 (A01 / E9k4) and 6.0–8.9 (C033, M 6.1); best epoch
+  58 / 48 (A01, E9k4: Arts / Instruments), 36 / 33 (C033); every run early-stopped 10 epochs after its best, last − best eval loss 0.013–0.020.
+- **Reading.** At lr 2e-3 the round-21 / 22 additions no longer add anything on top of the plain lr 2e-3 model: on validation all three are
+  below M (A01 and E9k4 with CI < 0), and on test C033 and E9k4 tie M while A01 is below it. Their previous gains over P1a (lr 5e-4) are
+  reproduced against P1a (+0.004 to +0.007 valid) but are absorbed by the learning-rate change. C033 and E9k4 beat C on pooled test
+  (CI > 0) just as M does. No promotion call.
