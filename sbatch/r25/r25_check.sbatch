@@ -1,7 +1,7 @@
 #!/bin/bash
 # §25.0 identity checks on M (Arts seed 42, mfd/Arts/r24_lr2e3/seed42), on a PACK GPU type (A100 / H100; submit once per type with
 # --gres=gpu:a100:1 / gpu:h100:1): sbatch/r25/run_r25_eval.sh (the merged pipeline's evaluation) into r25_evalcheck_<GPU>/, then
-# macrec/r25_check.py: (1) its ranks / metrics == the standalone H200 evaluation r21_eval/, (2) P1a-opt validation ranks (the per-epoch
+# macrec/r25_check.py: (1) its ranks at <= 10 / metrics == the standalone H200 evaluation r21_eval/, (2) P1a-opt validation ranks (the per-epoch
 # selection metric) == the deployment path's on the full validation set.
 # Submit: sbatch --gres=gpu:a100:1 --export=ALL,TAG=a100 sbatch/r25/r25_check.sbatch
 #SBATCH --account=torch_pr_69_tandon_advanced

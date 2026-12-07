@@ -267,13 +267,20 @@ if __name__ == "__main__":
     from transformers import TrainerCallback
 
     import finetune_contrastive as fc
-    if BETA2 is not None:                                    # finetune_contrastive builds transformers.TrainingArguments(...)
-        _TA = transformers.TrainingArguments
+    # finetune_contrastive builds transformers.TrainingArguments(...). This wrapper is the innermost one (installed before
+    # finetune_r24 / finetune_mfd / finetune_ext add theirs), so its values are final:
+    #  - prediction_loss_only = False, as M actually trained (training_args.bin of mfd/<D>/r24_lr2e3/seed42; finetune_mfd's
+    #    setdefault(True) does not reach the r24 path's runs). It changes only what evaluation keeps in memory, not eval_loss.
+    #    Without this, importing finetune_contrastive here first would let finetune_mfd's True through (§25.0 gate finding).
+    #  - adam_beta2 (T2d) when given.
+    _TA = transformers.TrainingArguments
 
-        def _ta(*a, **k):
+    def _ta(*a, **k):
+        k["prediction_loss_only"] = False
+        if BETA2 is not None:
             k["adam_beta2"] = BETA2
-            return _TA(*a, **k)
-        transformers.TrainingArguments = _ta
+        return _TA(*a, **k)
+    transformers.TrainingArguments = _ta
 
     class NoStop(TrainerCallback):                           # replaces HF's EarlyStoppingCallback under --r25_select
         pass
@@ -311,7 +318,7 @@ if __name__ == "__main__":
                    "num_train_epochs": args.num_train_epochs, "gradient_accumulation_steps": args.gradient_accumulation_steps,
                    "per_device_train_batch_size": args.per_device_train_batch_size, "learning_rate": args.learning_rate,
                    "lr_now": tr.lr_scheduler.get_last_lr()[0], "lr_scheduler_type": str(args.lr_scheduler_type),
-                   "max_grad_norm": args.max_grad_norm, "r25_select": SELECT, "r25_ema": EMA,
+                   "max_grad_norm": args.max_grad_norm, "prediction_loss_only": args.prediction_loss_only, "r25_select": SELECT, "r25_ema": EMA,
                    "early_stopping": [type(c).__name__ for c in tr.callback_handler.callbacks]}
             ok = BETA2 is None or abs(res["adam_betas"][0][1] - BETA2) < 1e-12
             if SELECT:

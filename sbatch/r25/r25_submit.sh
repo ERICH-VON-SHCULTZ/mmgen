@@ -11,8 +11,11 @@ REPO=/scratch/yw8866/mmgen; RUNS=/scratch/yw8866/mmgen_runs; L=$RUNS/logs/round2
 [ -z "$(git status --porcelain -- macrec sbatch)" ] || { echo "commit macrec/ and sbatch/ first"; exit 1; }
 K=--kill-on-invalid-dep=yes
 echo "=== $(date +%F) round 25 submit, commit $(git rev-parse --short HEAD)" | tee -a $L
-C1=$(sbatch --parsable --gres=gpu:a100:1 --partition=a100_tandon --export=ALL,TAG=a100 sbatch/r25/r25_check.sbatch)
-C2=$(sbatch --parsable --gres=gpu:h100:1 --partition=h100_tandon --export=ALL,TAG=h100 sbatch/r25/r25_check.sbatch)
+C1=-; C2=-
+if [ "${CHECKS:-1}" = 1 ]; then                       # CHECKS=0: resubmission without the identity checks
+  C1=$(sbatch --parsable --gres=gpu:a100:1 --partition=a100_tandon --export=ALL,TAG=a100 sbatch/r25/r25_check.sbatch)
+  C2=$(sbatch --parsable --gres=gpu:h100:1 --partition=h100_tandon --export=ALL,TAG=h100 sbatch/r25/r25_check.sbatch)
+fi
 T25="sel cos100 cos100_wu05 bs2048_lr3e3 b2098 dm256_lr1e3 l6_lr1e3"
 G=""
 for D in Arts Instruments Games; do
@@ -34,3 +37,6 @@ for set in "r25:Arts:cos100 r25:Instruments:cos100 r25:Games:cos100 r25:Arts:b20
   Q="$Q $(pack --nice=100 --export=ALL,RUNS="$set")"
 done
 echo "T2 / T3 packs$Q" | tee -a $L
+E=$(sbatch --parsable --dependency=afterany:$P2:$P3 --export=ALL,STAGE=e1 sbatch/r25/r25_stage.sbatch)
+T=$(sbatch --parsable --dependency=afterany:$P1${Q// /:} --export=ALL,STAGE=t sbatch/r25/r25_stage.sbatch)
+echo "stages: STAGE e1 $E, STAGE t $T" | tee -a $L

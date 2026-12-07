@@ -4128,7 +4128,7 @@ Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
 
 ## 25. Round 25: widen M's lead (optimisation-side search on P1a, E9k4 lr search, merged train + eval pipeline)
 
-> **Status (2026-12-06): code and gates submitted; no results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
+> **Status (2026-12-07): first gates failed on one config field (fixed, see §25.0); merged evaluation identical to the H200 one at ranks ≤ 10 (H100); gates and packs resubmitted; no training results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
 
 Target (professor): about +0.005 test HR@10 over C on every dataset, i.e. 3-seed means of about Arts 0.131, Instruments 0.136, Games 0.105
 (M now 0.1289 / 0.1325 / 0.1023). The architecture stays P1a; this round searches training and selection choices around M (= P1a at lr
@@ -4148,7 +4148,17 @@ evaluates. Latency is never taken from these evaluations (ms/user in their eval.
 separate H200 jobs (`sbatch/r23/r23_job.sbatch`).
 - **Identity check** (`sbatch/r25/r25_check.sbatch` + `macrec/r25_check.py`, on an A100 and on an H100): the merged evaluation of M
   (Arts seed 42, `mfd/Arts/r24_lr2e3/seed42`) must reproduce the standalone H200 evaluation exactly (every rank tensor of valid / test plain,
-  1c and f ranks, the chosen 1c config, every metric). Result: pending.
+  1c and f ranks, the chosen 1c config, every metric). **Result (H100, job 25870350):** every HR@1/5/10 and NDCG@5/10 (valid and test,
+  plain and 1c) identical, the chosen 1c config identical, every rank tensor identical once clamped at 10; at most 5 of 22,171 users
+  have a different DEEP rank (smallest differing rank 13–302; fp32 kernel differences between GPU types), so the f-rank mean
+  diagnostic can differ in the 4th decimal. The criterion is therefore "identical at ranks ≤ 10" (everything reported);
+  `tools/r25_rankcmp.py`. Per-epoch selection metric: P1a-opt validation ranks == the deployment path's on all 22,171 Arts validation
+  users (top-10 identical, HR@10 / NDCG@10 identical). A100: pending (25870349).
+- **Gate finding (first submission 2026-12-06, gates 25870351–53 failed, packs cancelled by dependency):** r25 Mref differed from M's dry
+  run in `training_args.prediction_loss_only` (True vs False). M's own `training_args.bin` (all three datasets) says False: finetune_mfd's
+  `setdefault(True)` does not reach the r24 path, and the round-25 entry's earlier import of finetune_contrastive let it through.
+  finetune_r25.py now pins it to False (innermost TrainingArguments wrapper), so round 25 trains exactly as M did; the smoke check reads
+  it from the live Trainer. (The field only changes what evaluation keeps in memory; eval_loss and model selection are unaffected.)
 - **Gate kept** (`sbatch/r25/r25_gate.sbatch`, per dataset): dry runs, `tools/r25_config_diff.py` (r25 Mref == round 24's M dry run; each
   token changes only its own fields; E9k4 lr variants: lr only), the exact training command for 5 real optimizer steps, and
   `tools/r25_smoke_check.py` (values read from the live Trainer / optimizer / model: lr, epochs, warmup ratio, accumulation, the optimizer's

@@ -33,13 +33,15 @@ def main():
     same = {}
     for sp in ("valid", "test"):
         for k in ref[sp]:
-            same[f"{sp}.{k}"] = bool(torch.equal(ref[sp][k], new[sp][k]))
+            same[f"{sp}.{k}"] = bool(torch.equal(ref[sp][k].clamp(max=10), new[sp][k].clamp(max=10)))   # ranks <= 10 = every reported
+            same[f"{sp}.{k}.full_identical"] = bool(torch.equal(ref[sp][k], new[sp][k]))                 # metric; deeper ranks may
+            same[f"{sp}.{k}.users_differ"] = int((ref[sp][k] != new[sp][k]).sum())                       # differ (fp32 kernels)
     keys = ("hr1", "hr5", "hr10", "ndcg5", "ndcg10")
     met = {f"{sp}.{k}.{m}": (eref[sp][k][m], enew[sp][k][m]) for sp in ("valid", "test") for k in ("plain", "1c") for m in keys}
     res["merged"] = {"gpu_ref": eref.get("gpu"), "gpu_new": enew.get("gpu"), "ranks_identical": same,
                      "chosen_1c_same": eref["valid"]["1c"]["name"] == enew["valid"]["1c"]["name"],
                      "metrics_identical": all(a == b for a, b in met.values()), "metrics": met}
-    ok1 = all(same.values()) and res["merged"]["chosen_1c_same"] and res["merged"]["metrics_identical"]
+    ok1 = all(v for k, v in same.items() if k.count(".") == 1) and res["merged"]["chosen_1c_same"] and res["merged"]["metrics_identical"]
     # (2)
     tok = T5Tokenizer.from_pretrained(ck)
     model = load_mfd_model(ck).cuda().eval()
