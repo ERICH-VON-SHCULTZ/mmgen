@@ -20,12 +20,15 @@
 # §24.8 (round 24, re-tests at lr 2e-3): VAR=<VAR>_lr2e3 = the same method with learning rate 2e-3, everything else its own
 #   -> mmgen_runs/mfd/<D>/r24_<VAR>_lr2e3/seed<S> (gate entries under that name; tools/r24_retest_diff.py). DRYDIR= overrides the
 #   dry-run folder. Without the suffix the command, name and paths are unchanged.
+# §25.1 (round 25, E9k4 lr search): suffixes _lr1e3 / _lr3e3 likewise -> mfd/<D>/r25_<VAR>/seed<S> (gate: tools/r25_config_diff.py --r22).
 set -euo pipefail
 source /ext3/env.sh && conda activate py310
 RUNS=/scratch/yw8866/mmgen_runs; REPO=/scratch/yw8866/mmgen; DRYRUN=${DRYRUN:-0}; SMOKE=${SMOKE:-0}; EPOCHS=400
 SID=1+2+2; IDX=.index_md122_a05_ep500_reassign.json; EXTRA=""
 DRYDIR=${DRYDIR:-$RUNS/geo/gate/r22_dryrun}; LR=5e-4; BV=$VAR
 if [[ $VAR == *_lr2e3 ]]; then LR=2e-3; BV=${VAR%_lr2e3}; fi
+if [[ $VAR == *_lr1e3 ]]; then LR=1e-3; BV=${VAR%_lr1e3}; fi        # §25.1 (E9k4 lr search): -> r25_<VAR>
+if [[ $VAR == *_lr3e3 ]]; then LR=3e-3; BV=${VAR%_lr3e3}; fi
 MODEARGS="--r21_mode A --r21_beta 0.1"; BS=341; GA=1; BASE="A01 (round 21)"; CONTROL=r21_A01
 case $BV in
   E2g01) EXTRA="--r22_aux_gamma 0.1" ;;
@@ -44,7 +47,7 @@ case $BV in
   *) echo "VAR must be E2g01, E2g05, E1, E7a, E7b, E8a, E8b, E9k2, E9k4, E10b005, E10b02, E10b05 or E10c"; exit 1 ;;
 esac
 V1=$RUNS/md/sids/v1/$D/$SID; TOKCK=$V1/tokenizer.pth
-NAME=r22_$VAR; [ $LR = 5e-4 ] || NAME=r24_$VAR; OUT=$RUNS/mfd/$D/$NAME/seed$SEED
+NAME=r22_$VAR; [ $LR = 5e-4 ] || NAME=r24_$VAR; if [ $LR = 1e-3 ] || [ $LR = 3e-3 ]; then NAME=r25_$VAR; fi; OUT=$RUNS/mfd/$D/$NAME/seed$SEED
 [ "$DRYRUN" = 1 ] && { OUT=$DRYDIR/$D/$NAME; rm -rf $OUT; }
 [ "$SMOKE" = 1 ] && { OUT=$RUNS/geo/gate/r22_smoke/$D/$NAME; rm -rf $OUT; }
 mkdir -p $OUT

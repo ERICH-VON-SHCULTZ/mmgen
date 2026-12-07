@@ -4125,3 +4125,57 @@ Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
   below M (A01 and E9k4 with CI < 0), and on test C033 and E9k4 tie M while A01 is below it. Their previous gains over P1a (lr 5e-4) are
   reproduced against P1a (+0.004 to +0.007 valid) but are absorbed by the learning-rate change. C033 and E9k4 beat C on pooled test
   (CI > 0) just as M does. No promotion call.
+
+## 25. Round 25: widen M's lead (optimisation-side search on P1a, E9k4 lr search, merged train + eval pipeline)
+
+> **Status (2026-12-06): code and gates submitted; no results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
+
+Target (professor): about +0.005 test HR@10 over C on every dataset, i.e. 3-seed means of about Arts 0.131, Instruments 0.136, Games 0.105
+(M now 0.1289 / 0.1325 / 0.1023). The architecture stays P1a; this round searches training and selection choices around M (= P1a at lr
+2e-3, §24.7). **Screening now uses all three datasets:** every screen runs Arts, Instruments and Games at seed 42 and decides on POOLED
+3-dataset validation HR@10; M's pooled seed-42 validation HR@10 is the bar. Rules unchanged (locked v1 1+2+2 SIDs, select on validation,
+test once per selected config, K_f 50 plain full view, dependency chains, gate with 5 real steps before every pack). Baseline-fairness log:
+for each general training technique (checkpoint rule, EMA, schedule) the section says whether C's pipeline could use it as well.
+
+### 25.0 Pipeline
+
+**Change: train and evaluate in the same job (adopted).** Until round 24 a pack trained runs on an A100 / H100 and each run then waited
+for its own H200 evaluation job (r21_eval + fdump), which in rounds 22–24 often queued for hours behind the account's H200 limit
+(`QOSGrpGRES`). Now `sbatch/r25/pack_r25.sbatch` trains every run and, as soon as that run finishes, evaluates it on the same GPU with
+`sbatch/r25/run_r25_eval.sh`, which issues exactly r22_run.sbatch's `eval` and `fdump` commands (macrec/r21_eval.py valid + test at K_f
+50, plain + 1c, f diagnostics; macrec/r22_e4_first.py for the E6 split; batch 64). The other runs of the pack keep the GPU busy while one
+evaluates. Latency is never taken from these evaluations (ms/user in their eval.json is from a shared, non-H200 GPU); timing stays in
+separate H200 jobs (`sbatch/r23/r23_job.sbatch`).
+- **Identity check** (`sbatch/r25/r25_check.sbatch` + `macrec/r25_check.py`, on an A100 and on an H100): the merged evaluation of M
+  (Arts seed 42, `mfd/Arts/r24_lr2e3/seed42`) must reproduce the standalone H200 evaluation exactly (every rank tensor of valid / test plain,
+  1c and f ranks, the chosen 1c config, every metric). Result: pending.
+- **Gate kept** (`sbatch/r25/r25_gate.sbatch`, per dataset): dry runs, `tools/r25_config_diff.py` (r25 Mref == round 24's M dry run; each
+  token changes only its own fields; E9k4 lr variants: lr only), the exact training command for 5 real optimizer steps, and
+  `tools/r25_smoke_check.py` (values read from the live Trainer / optimizer / model: lr, epochs, warmup ratio, accumulation, the optimizer's
+  actual AdamW betas, T5 sizes, selection options).
+
+**Training entry** `macrec/finetune_r25.py` (runs `finetune_r24.py` unchanged; run script `sbatch/r25/run_r25_train.sh`, runs
+`mfd/<D>/r25_<VAR>/`; base = M's exact command, lr 2e-3). Tokens: `sel` (T1 + T4), `cos100` (T2a), `wu05` (with cos100 = T2b), `bs2048` +
+`lr3e3` (T2c), `b2098` (T2d), `dm256` / `l6` + `lr1e3` (T3a / T3b).
+
+**T1 + T4 implementation (`sel`).**
+- Every epoch: validation loss of the raw weights (HF's own eval_loss) and of each EMA (own loop with HF's semantics: sample-weighted
+  mean of batch losses; equality with HF's evaluate() on the raw weights checked in the smoke run).
+- **Every 2 epochs** (not every epoch: one pass = 3 weight sets × all validation users through P1a-opt, ≈ 2–4× an epoch's training time
+  on a shared GPU; every 2 epochs keeps the run within one 24 h pack): validation HR@10 / NDCG@10 of the raw and both EMA weight sets at
+  the main setting (K_f 50, plain, full view) through P1a-opt (exact; target ranks == deployment path, checked on M's full validation set
+  in r25_check and at ≥ 0.99 on 512 users of the 5-step model in the smoke run). Ties in HR@10 broken by NDCG@10.
+- EMA decays 0.999 and 0.9999 of all parameters (fp32 shadow, updated after every optimizer step with decay min(d, (1 + t) / (10 + t)),
+  the usual warm-up so the random initialisation does not dominate).
+- Rules (patience 10 epochs each; each rule's checkpoint is what that rule alone would have selected, i.e. its best epoch up to its own
+  stopping point): `loss` (= the current rule), `hr`, `ema999loss`, `ema999hr`, `ema9999loss`, `ema9999hr`; plus `avg5` = plain average of the
+  raw weights of the 5 epochs ending where the loss rule stops (= the last 5 saved checkpoints of a run that stops by the current rule).
+  HF's EarlyStoppingCallback is replaced; training continues until EVERY rule has stopped. Each rule's checkpoint is baked and saved as
+  its own run dir `mfd/<D>/r25_sel__<rule>/seed<S>/` and evaluated by the standard r21_eval (rules that picked the same weights share one
+  evaluation). Curves: `mfd/<D>/r25_sel/seed<S>/r25_select.jsonl`; summary `r25_select.json`. The `loss` checkpoint of the T1 retrain is
+  also a reproduction check of M (same command, different job).
+- The smoke run of `sel` drives the whole rule machinery through 12 simulated epochs (improvements, saves, patience stops, avg5,
+  summary, reload of a saved checkpoint) on 512 validation users.
+
+**E9k4 lr variants:** `run_r22_train.sh` suffixes `_lr1e3` / `_lr3e3` (runs `r25_E9k4_lr1e3` / `_lr3e3`); Games lr 2e-3 = `r24_E9k4_lr2e3`
+(round 24's naming, as the existing Arts / Instruments runs).
