@@ -193,7 +193,7 @@ class Selector:
                    "saved": time.strftime("%F %T")}, open(os.path.join(d, "r25_ckpt.json"), "w"), indent=1)
 
     # ---- one selection pass (end of an epoch)
-    def step(self, model, epoch, hf_loss, force_hr=False, limit=0, save=True):
+    def step(self, model, epoch, hf_loss, force_hr=False, limit=0, save=True, sim_loss=False):
         from mfd_mv_infer import metrics
         t0 = time.time()
         row = {"epoch": epoch, "step": self.tr.state.global_step}
@@ -201,7 +201,9 @@ class Selector:
         copies = {}
         for k in self.kinds:
             w = self.weights(model, k)
-            row[f"{k}_loss"] = hf_loss if k == "raw" and hf_loss is not None else self.val_loss(w)
+            row[f"{k}_loss"] = hf_loss if (k == "raw" or sim_loss) and hf_loss is not None else self.val_loss(w)
+            # sim_loss: smoke simulation only; re-measured EMA losses of unchanged weights differ by ~1e-8 (GPU reductions),
+            # which the strict < counts as an improvement, so the scripted loss is given to every kind
             if k == "raw" and self.loss_check is None and hf_loss is not None:       # own loop == HF's eval_loss (once)
                 self.loss_check = {"hf": hf_loss, "own": self.val_loss(w)}
                 self.loss_check["abs_diff"] = abs(self.loss_check["hf"] - self.loss_check["own"])
@@ -358,7 +360,7 @@ if __name__ == "__main__":
                 sim.ema = sel.ema
                 stop_all = False
                 for e in range(1, 13):
-                    stop_all = sim.step(model, e, 1.0 if e == 1 else 0.9 if e == 2 else 0.95, limit=SMOKE_USERS)
+                    stop_all = sim.step(model, e, 1.0 if e == 1 else 0.9 if e == 2 else 0.95, limit=SMOKE_USERS, sim_loss=True)
                 sj = json.load(open(os.path.join(simd, "r25_select.json")))["checkpoints"]
                 dirs = {n: os.path.exists(os.path.join(simd, f"sim__{n}", "seed", "model.safetensors")) for n in sj}
                 rl2 = load_mfd_model(os.path.join(simd, "sim__hr", "seed")).cuda().eval(); rl2.config.use_cache = False

@@ -787,7 +787,8 @@ Games image tokenizers collide 25.8% before reassignment (Instruments 164 items,
 | `36d10e3`, `eec7d7b` | §24.6.1 lr-specificity on 3 datasets (tables, gradient norms, figure) |
 | `2860c6f` | §24.8.2 4b results (A01 / C033 / E9k4 at lr 2e-3: none qualifies) |
 | `6cfcd76`, `4c5f7a9` | §25 code: finetune_r25 (selection / EMA / beta2), r25 run / eval / pack / gate / check / submit scripts, r25 config diff + smoke check, run_r22_train.sh lr1e3 / lr3e3 suffixes; §25.0 setup; report / stage tools |
-| (this) | §25 gate fix (prediction_loss_only pinned to M's False), identity criterion at ranks ≤ 10, rankcmp / targs tools, resubmission |
+| `51220f2` | §25 gate fix (prediction_loss_only pinned to M's False), identity criterion at ranks ≤ 10, rankcmp / targs tools, resubmission |
+| (this) | §25 smoke simulation: scripted loss for every kind (re-measured EMA loss noise ~1e-8 reset the strict-< patience); second resubmission |
 
 ---
 

@@ -4128,7 +4128,7 @@ Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
 
 ## 25. Round 25: widen M's lead (optimisation-side search on P1a, E9k4 lr search, merged train + eval pipeline)
 
-> **Status (2026-12-07): first gates failed on one config field (fixed, see §25.0); merged evaluation identical to the H200 one at ranks ≤ 10 (H100); gates and packs resubmitted; no training results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
+> **Status (2026-12-07): first gates failed on one config field (fixed, see §25.0); merged evaluation identical to the H200 one at ranks ≤ 10 (H100); second gates passed every config diff (all 3 datasets) but failed the smoke's 12-epoch rule simulation: re-measured EMA losses of unchanged weights differ by ~1e-8 between passes, the strict < counted that as an improvement and the EMA loss rules never stopped; the simulation now gives the scripted loss to every kind (the real rule keeps strict <, as HF early stopping); resubmitted again; no training results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
 
 Target (professor): about +0.005 test HR@10 over C on every dataset, i.e. 3-seed means of about Arts 0.131, Instruments 0.136, Games 0.105
 (M now 0.1289 / 0.1325 / 0.1023). The architecture stays P1a; this round searches training and selection choices around M (= P1a at lr
