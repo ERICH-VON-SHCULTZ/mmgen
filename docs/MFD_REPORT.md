@@ -4257,3 +4257,36 @@ Both below M on every dataset's test (as in §24.1.3 at lr 5e-4); they stop earl
 the winners and the combination on pooled valid, then seeds 43 / 44 and the 3 × 3 table. Caveat: three of the four components are noise-level
 winners, so the combination may well be no better than `ema999hr` alone; STAGE best keeps `sel__ema999hr` in the comparison.
 
+### 25.5 Combination rule and seeds (decision 2026-12-10)
+
+**Rule (user):** the combination (`r25_sel_cos100_bs2048_b2098_lr3e3__ema999hr`) is adopted only if its pooled seed-42 validation HR@10
+beats EMA-by-HR alone (`r25_sel__ema999hr`, 0.1386) by MORE than 0.001; otherwise the selected config is EMA 0.999 + validation-HR
+checkpointing alone (simpler). Implemented in `tools/r25_report.py --stage best` (field `why` in `geo/r25_stage_best.json`).
+**Seeds:** seeds 43 / 44 of `sel` (= EMA-by-HR alone; the same runs also give the `loss` rule = M reproduction per seed) are submitted
+NOW, in parallel with the combination run and the fairness control, since EMA-by-HR alone is the selected config unless the combination
+clears the margin; if it does, STAGE best adds the combination's seeds 43 / 44. Final 3 × 3 table: `r25_report.py --final
+r25_sel__ema999hr` after the seed packs. E1 seeds (if any) at nice 100 (low priority). No T3 latency job.
+
+### 25.6 Fairness control: C + EMA 0.999 (seed 42, 3 datasets)
+
+Question: is §25.2's gain a property of P1a, or a generic training-pipeline gain that C would get too? C (MQL4GRec, `mql`) is trained
+with its EXACT command (`run_baseline.sh`, B=mql) through `macrec/finetune_cema.py`, which adds only callbacks (no change to C's model,
+data, loss, optimiser, schedule): EMA 0.999 (fp32 shadow, same warm-up formula as ours), rule checkpoints, and EMA snapshots.
+- **Checkpoint selection, preference (a) = by validation HR@10 like ours.** C's validation HR@10 is its MERGED list (seqrec + seqimage
+  trie beam search + MQL4GRec merge, as every C number in this report), ~20–37 min per checkpoint on one GPU; online evaluation every
+  2 epochs would multiply C's 2–15 h training several times. So the training job saves the EMA weights **every 4 epochs** (cadence 4,
+  ours was 2) and separate evaluation jobs score the snapshots on validation in epoch order (waves of 12, from epoch 40); the HR rule
+  (best (HR@10, NDCG@10), patience 10 epochs) is applied to that sequence = an online HR rule at cadence 4. Starting at epoch 40: C's
+  validation loss still falls steeply before (≈ 2.7 → 1.8 from epoch 20 to 40 on all datasets); the report checks that the first
+  evaluated point is not the best.
+- (b) EMA by validation loss (`emaloss`, online every epoch) and **avg5** (raw weights of the last 5 epochs at the loss stop) are also
+  reported; `loss` (raw, C's own rule, same run) = reproduction of C.
+- Training continues until both loss rules have stopped + 40 epochs (within C's 200-epoch schedule), so the HR rule's window is covered.
+- Gate (`sbatch/r25/cema.sbatch MODE=gate`, per dataset): 5 real optimizer steps of the exact command; live TrainingArguments == C's
+  seed-42 `training_args.bin` (all fields but paths / run names), EarlyStopping replaced, own loss loop == HF evaluate(), EMA finite and
+  ≠ raw, snapshot save → reload with the evaluator's loader = same parameters, 14-epoch rule simulation.
+- Runs: `mmgen_runs/baselines_tuned/<D>/mql_ema/seed42/` (snapshots `ema_snaps/epEEE/seed42/`), rule dirs `mql_ema__{loss,emaloss,avg5,emahr}`;
+  chaining `sbatch/r25/cema_stage.sbatch` (plan → eval waves → report); tool `sbatch/tools/r25_cema.py` → `geo/r25_cema_mql.json`:
+  C+EMA rules vs C seed 42, and ours (`r25_sel__ema999hr`) vs C+EMA (per dataset paired bootstrap, pooled stratified). D + EMA (B =
+  macrecpaper, same scripts) only after C's results.
+

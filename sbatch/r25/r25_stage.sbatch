@@ -28,11 +28,11 @@ K=--kill-on-invalid-dep=yes
 report() { singularity exec --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c "
 source /ext3/env.sh && conda activate py310 && cd $T && TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 python -u r25_report.py $*"; }
 jq() { python3 -c "import json; v = json.load(open('$1'))['$2']; print('' if v is None else v)"; }
-seeds() {   # $1 fam, $2 VAR, $3 run name to report -> 2 packs (seeds 43 / 44, 3 datasets each) + final report; prints nothing
-  local TL=16:00:00; [[ $2 == *sel* ]] && TL=24:00:00
-  local P1 P2 F
-  P1=$(sbatch --parsable --time=$TL --export=ALL,RUNS="$1:Arts:$2:43 $1:Instruments:$2:43 $1:Games:$2:43" $REPO/sbatch/r25/pack_r25.sbatch)
-  P2=$(sbatch --parsable --time=$TL --export=ALL,RUNS="$1:Arts:$2:44 $1:Instruments:$2:44 $1:Games:$2:44" $REPO/sbatch/r25/pack_r25.sbatch)
+seeds() {   # $1 fam, $2 VAR, $3 run name to report, [$4 nice] -> 2 packs (seeds 43 / 44, 3 datasets each) + final report; prints nothing
+  local TL=16:00:00; [[ $2 == *sel* ]] && TL=36:00:00
+  local P1 P2 F N=${4:-0}
+  P1=$(sbatch --parsable --nice=$N --time=$TL --export=ALL,RUNS="$1:Arts:$2:43 $1:Instruments:$2:43 $1:Games:$2:43" $REPO/sbatch/r25/pack_r25.sbatch)
+  P2=$(sbatch --parsable --nice=$N --time=$TL --export=ALL,RUNS="$1:Arts:$2:44 $1:Instruments:$2:44 $1:Games:$2:44" $REPO/sbatch/r25/pack_r25.sbatch)
   F=$(sbatch --parsable --dependency=afterany:$P1:$P2 --export=ALL,TOOL="r25_report.py --final $3" $REPO/sbatch/r21/r21_tool.sbatch)
   echo "  seeds 43 / 44 of $2: packs $P1 $P2, final 3 x 3 ($3) $F" >> $L
 }
@@ -41,7 +41,7 @@ case $STAGE in
     report --stage e1 || { echo "--- $(date +%F) §25.1 STAGE e1: results missing, nothing chained" | tee -a $L; exit 0; }
     V=$(jq $RUNS/geo/r25_stage_e1.json var); RUN=$(jq $RUNS/geo/r25_stage_e1.json selected)
     echo "--- $(date +%F) §25.1 STAGE e1: $(tr -d '\n ' < $RUNS/geo/r25_stage_e1.json)" | tee -a $L
-    seeds r22 $V $RUN ;;
+    seeds r22 $V $RUN 100 ;;   # E1 = low priority (user 2026-12-10)
   t)
     report --stage t || { echo "--- $(date +%F) §25 STAGE t: results missing, nothing chained" | tee -a $L; exit 0; }
     echo "--- $(date +%F) §25 STAGE t: $(tr -d '\n ' < $RUNS/geo/r25_stage_t.json)" | tee -a $L
@@ -60,6 +60,8 @@ case $STAGE in
     echo "--- $(date +%F) §25.5 STAGE best: $(tr -d '\n ' < $RUNS/geo/r25_stage_best.json)" | tee -a $L
     V=$(jq $RUNS/geo/r25_stage_best.json best_var); RUN=$(jq $RUNS/geo/r25_stage_best.json best_run)
     if [ -z "$V" ]; then echo "  nothing beats M on pooled validation: no seeds" | tee -a $L; exit 0; fi
+    # `sel` seeds 43 / 44 (+ final report of r25_sel__ema999hr) were submitted on 2026-12-10 in parallel with the combination run
+    if [ "$V" = sel ]; then echo "  selected $RUN: seeds 43 / 44 already submitted (round25_jobs.txt, 2026-12-10)" | tee -a $L; exit 0; fi
     seeds r25 $V $RUN ;;
   *) echo "STAGE?"; exit 1 ;;
 esac

@@ -12,7 +12,8 @@ from its fdump), and for `sel` runs the per-epoch validation curves (r25_select.
                  the best winning rule (-> token sel, and that rule's checkpoint), the best winning schedule (cos100 | cos100_wu05),
                  bs2048_lr3e3, b2098, the best winning T3 config; lr conflicts (T2c's lr 3e-3 vs T3's lr 1e-3) keep the better one
                  -> geo/r25_stage_t.json (combo VAR and the run name to read; null when < 2 components: nothing new to train)
-  --stage best   best config overall by pooled valid HR@10 among the T winners and the combination -> geo/r25_stage_best.json
+  --stage best   EMA-by-HR alone (r25_sel__<T rule>) unless the combination's pooled valid HR@10 is > it + 0.001 (user rule 2026-12-10)
+                 -> geo/r25_stage_best.json
   --final RUN    3 datasets x 3 seeds: RUN vs M, C, D (per dataset mean / std / per seed; per dataset and seed paired CIs; pooled over
                  datasets per seed and pooled over seeds), per-dataset 3-seed means vs the targets -> geo/r25_final_<RUN>.json
 Stages exit 2 when a result they need is missing (stage jobs run with afterany).
@@ -223,12 +224,22 @@ def stage_best():
     if miss:
         print("best stage: missing", miss)
         sys.exit(2)
+    # 2026-12-10 rule (user): the combination is adopted only if its pooled valid HR@10 beats EMA-by-HR alone (r25_sel__<T rule>) by
+    # MORE than 0.001; otherwise the selected config is EMA 0.999 + validation-HR checkpointing alone (`sel`, rule checkpoint).
+    base = f"r25_sel__{t['rule']}"
     win = {r: s for r, s in S.items() if s["winner"]}
-    best = max(win, key=lambda r: key(win[r])) if win else None
-    var = None
-    if best:
-        var = best[4:].split("__")[0]
-    out = {"pooled_valid_hr10": {r: s["valid"]["model"]["hr10"] for r, s in S.items()}, "best_run": best, "best_var": var,
+    best, why = None, "no winner"
+    if base in win:
+        best, why = base, "EMA-by-HR alone"
+        cr = t["combo_run"]
+        if cr in S and S[cr]["valid"]["model"]["hr10"] > S[base]["valid"]["model"]["hr10"] + 0.001:
+            best, why = cr, "combination > EMA-by-HR + 0.001"
+        elif cr in S:
+            why = f"combination {S[cr]['valid']['model']['hr10']:.4f} not > EMA-by-HR {S[base]['valid']['model']['hr10']:.4f} + 0.001"
+    elif win:
+        best, why = max(win, key=lambda r: key(win[r])), "best winner (EMA-by-HR not a winner)"
+    var = best[4:].split("__")[0] if best else None
+    out = {"pooled_valid_hr10": {r: s["valid"]["model"]["hr10"] for r, s in S.items()}, "best_run": best, "best_var": var, "why": why,
            "M_pooled_valid_hr10": next(iter(S.values()))["valid"]["M"]["hr10"] if S else None}
     json.dump(out, open(f"{R}/geo/r25_stage_best.json", "w"), indent=1)
     print("best stage:", json.dumps(out, indent=1))

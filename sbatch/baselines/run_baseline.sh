@@ -70,6 +70,9 @@ if [ "$STAGE" != eval ] && [ ! -f $OUT/train_stats.json ]; then
   echo "== train $D $B seed $SEED"; date
   ENTRY="finetune_ext.py"; [ "$DRYRUN" = 1 ] && ENTRY="config_dryrun.py --dump_file $OUT/dryrun.json"
   [ -n "${SMOKE_STEPS:-}" ] && ENTRY="baseline_smoke.py --smoke_steps $SMOKE_STEPS"   # gate: N real optimizer steps, then exit
+  # §25.6 fairness control: CEMA_ARGS runs the SAME command through macrec/finetune_cema.py (EMA + rule checkpoints + EMA snapshots;
+  # the baseline's training itself unchanged). Empty (default) = unchanged command.
+  if [ -n "${CEMA_ARGS:-}" ]; then ENTRY="finetune_cema.py $CEMA_ARGS"; [ -n "${SMOKE_STEPS:-}" ] && ENTRY="$ENTRY --smoke_steps $SMOKE_STEPS"; fi
   if [ -n "$GEOARGS" ]; then
     ENTRY="finetune_geo.py"; [ "$DRYRUN" = 1 ] && ENTRY="geo_dryrun.py --dump_file $OUT/dryrun.json"
     ENTRY="$ENTRY $GEOARGS --geo_report $OUT/geo_init.json"
@@ -82,7 +85,7 @@ if [ "$STAGE" != eval ] && [ ! -f $OUT/train_stats.json ]; then
     --index_file $IDX --image_index_file $IIDX --tasks $TASKS --valid_task seqrec > $OUT/train.log 2>&1
 fi
 [ "$STAGE" = train ] || [ "$DRYRUN" = 1 ] && exit 0
-for SPLIT in valid test; do
+for SPLIT in ${SPLITS:-valid test}; do   # SPLITS (§25.6): e.g. "valid" for EMA snapshots; default unchanged
   for T in $TESTS; do
     if [ ! -f $OUT/eval/$SPLIT/results_${T}_20.json ]; then
       echo "== eval $SPLIT $T"; date
@@ -99,4 +102,4 @@ for SPLIT in valid test; do
     python -c "import time, json; json.dump({'merge_seconds': time.time() - $S}, open('$OUT/eval/$SPLIT/cost_merge.json', 'w'))"
   fi
 done
-python $REPO/sbatch/tools/summarize_run.py $OUT
+[ "${NO_SUMMARY:-0}" = 1 ] || python $REPO/sbatch/tools/summarize_run.py $OUT
