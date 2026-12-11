@@ -4,6 +4,7 @@
 # H200 queue. Frozen copies of macrec/ and the run scripts made at job start. Latency is never measured here (H200 timing jobs).
 # RUNS entries: <fam>:<D>:<VAR>[:<SEED>]   fam r25 = sbatch/r25/run_r25_train.sh (M + round-25 tokens; run r25_<VAR>)
 #                                          fam r22 = sbatch/r22/run_r22_train.sh (E9k4 lr search; run r24_/r25_<VAR> by the lr suffix)
+# EVAL_ONLY=1 re-evaluates finished trainings (e.g. an eval OOM when 4 evals share a GPU).
 # Submit: sbatch --dependency=afterok:<gates> --export=ALL,RUNS="r25:Arts:sel r25:Instruments:sel r25:Games:sel" sbatch/r25/pack_r25.sbatch
 #SBATCH --account=torch_pr_69_tandon_advanced
 #SBATCH --partition=a100_tandon,h100_tandon
@@ -37,8 +38,9 @@ for R in $RUNS; do
   IFS=: read F D V S <<< "$R"; S=${S:-42}
   if [ $F = r25 ]; then RR=$TMPDIR/run_r25_train.sh; NAME=r25_$V
   else RR=$TMPDIR/run_r22_train.sh; case $V in *_lr2e3) NAME=r24_$V ;; *_lr1e3|*_lr3e3) NAME=r25_$V ;; *) NAME=r22_$V ;; esac; fi
+  TRAIN="M=$M D=$D VAR=$V SEED=$S bash $RR && "; if [ "${EVAL_ONLY:-0}" = 1 ]; then TRAIN=""; fi   # EVAL_ONLY=1: evaluate a trained run only
   singularity exec --nv --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c \
-    "M=$M D=$D VAR=$V SEED=$S bash $RR && M=$M D=$D RUN=$NAME SEED=$S bash $TMPDIR/run_r25_eval.sh" > $LOGD/${R//:/_}.log 2>&1 &
+    "${TRAIN}M=$M D=$D RUN=$NAME SEED=$S bash $TMPDIR/run_r25_eval.sh" > $LOGD/${R//:/_}.log 2>&1 &
   PIDS+=($!); sleep 20
 done
 FAIL=0; for P in "${PIDS[@]}"; do wait $P || FAIL=1; done
