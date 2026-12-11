@@ -4128,7 +4128,7 @@ Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
 
 ## 25. Round 25: widen M's lead (optimisation-side search on P1a, E9k4 lr search, merged train + eval pipeline)
 
-> **Status (2026-12-07): first gates failed on one config field (fixed, see §25.0); merged evaluation identical to the H200 one at ranks ≤ 10 (H100); second gates passed every config diff (all 3 datasets) but failed the smoke's 12-epoch rule simulation: re-measured EMA losses of unchanged weights differ by ~1e-8 between passes, the strict < counted that as an improvement and the EMA loss rules never stopped; the simulation now gives the scripted loss to every kind (the real rule keeps strict <, as HF early stopping); third gates: Arts and Instruments passed completely; Games failed only the save -> reload rank check (1 of 512 smoke users differs on the untrained 5-step model, near-ties), which is now checked at >= 0.99 like the P1a-opt vs deployment check (exact equality was shown on M's trained checkpoint); resubmitted; no training results yet.** Jobs: `mmgen_runs/logs/round25_jobs.txt`.
+> **Status (2026-12-10): T1–T4 done (seed 42, 3 datasets; §25.2–25.4). EMA 0.999 + validation-HR@10 checkpoint = best: pooled valid +0.0050, test +0.0047 vs M, +0.0065 vs C (all CI > 0). Combination (ema999hr + cos100 + bs2048 lr 3e-3 + β2 0.98) gated and packed by STAGE t; STAGE best → seeds 43 / 44 chained. E1: Arts lr 3e-3 eval OOM (4 evals on one GPU) → re-evaluated alone, STAGE e1 re-run.** Gate history (2026-12-06 … 12-08): three gate failures, all in the gate itself (prediction_loss_only pin, EMA-loss noise in the 12-epoch simulation, reload check on the untrained smoke model at near-ties); see §25.0. Jobs: `mmgen_runs/logs/round25_jobs.txt`.
 
 Target (professor): about +0.005 test HR@10 over C on every dataset, i.e. 3-seed means of about Arts 0.131, Instruments 0.136, Games 0.105
 (M now 0.1289 / 0.1325 / 0.1023). The architecture stays P1a; this round searches training and selection choices around M (= P1a at lr
@@ -4153,7 +4153,7 @@ separate H200 jobs (`sbatch/r23/r23_job.sbatch`).
   have a different DEEP rank (smallest differing rank 13–302; fp32 kernel differences between GPU types), so the f-rank mean
   diagnostic can differ in the 4th decimal. The criterion is therefore "identical at ranks ≤ 10" (everything reported);
   `tools/r25_rankcmp.py`. Per-epoch selection metric: P1a-opt validation ranks == the deployment path's on all 22,171 Arts validation
-  users (top-10 identical, HR@10 / NDCG@10 identical). A100: pending (25870349).
+  users (top-10 identical, HR@10 / NDCG@10 identical). A100 (job 25870349): same result (merged identical at ranks ≤ 10, selection metric identical).
 - **Gate finding (first submission 2026-12-06, gates 25870351–53 failed, packs cancelled by dependency):** r25 Mref differed from M's dry
   run in `training_args.prediction_loss_only` (True vs False). M's own `training_args.bin` (all three datasets) says False: finetune_mfd's
   `setdefault(True)` does not reach the r24 path, and the round-25 entry's earlier import of finetune_contrastive let it through.
@@ -4189,3 +4189,71 @@ separate H200 jobs (`sbatch/r23/r23_job.sbatch`).
 
 **E9k4 lr variants:** `run_r22_train.sh` suffixes `_lr1e3` / `_lr3e3` (runs `r25_E9k4_lr1e3` / `_lr3e3`); Games lr 2e-3 = `r24_E9k4_lr2e3`
 (round 24's naming, as the existing Arts / Instruments runs).
+
+### 25.2 T1 + T4: checkpoint selection and EMA (seed 42, 3 datasets)
+
+One retrain of M (`r25_sel`, same command) with every rule tracked; each rule's checkpoint evaluated by the merged pipeline. Pooled =
+Arts + Instruments + Games; [95% CI] = pooled stratified paired bootstrap (r22_e10_report.strat_boot). M = `r24_lr2e3` seed 42; C = mql seed 42.
+Report: `tools/r25_report.py` (job 26252751), stage decision `geo/r25_stage_t.json`.
+
+| checkpoint | pooled valid HR@10 | vs M valid | pooled test HR@10 | test vs M | test vs C | test NDCG@10 vs M / vs C |
+|---|---|---|---|---|---|---|
+| M (r24_lr2e3) | 0.1336 | — | 0.1162 | — | +0.0018 | — |
+| `loss` (= M's rule, retrain) | 0.1346 | +0.0010 [−0.0007, +0.0026] | 0.1163 | +0.0001 [−0.0014, +0.0016] | +0.0019 [+0.0002, +0.0036] | −0.0001 / +0.0016 |
+| `hr` (raw weights, best valid HR@10) | 0.1334 | −0.0002 [−0.0018, +0.0014] | 0.1158 | −0.0004 | +0.0014 | −0.0005 / +0.0012 |
+| `avg5` (last 5 epochs at the loss stop) | 0.1369 | +0.0033 [+0.0017, +0.0049] | 0.1211 | +0.0049 [+0.0033, +0.0064] | +0.0067 [+0.0050, +0.0084] | +0.0028 / +0.0045 |
+| `ema999loss` | 0.1365 | +0.0029 [+0.0014, +0.0044] | 0.1191 | +0.0029 [+0.0015, +0.0043] | +0.0047 | +0.0015 / +0.0032 |
+| **`ema999hr`** | **0.1386** | **+0.0050 [+0.0033, +0.0065]** | **0.1209** | **+0.0047 [+0.0032, +0.0062]** | **+0.0065 [+0.0048, +0.0082]** | **+0.0028 / +0.0045** |
+| `ema9999loss` | 0.1367 | +0.0031 [+0.0015, +0.0046] | 0.1193 | +0.0031 | +0.0049 | +0.0015 / +0.0032 |
+| `ema9999hr` | 0.1385 | +0.0049 [+0.0033, +0.0065] | 0.1212 | +0.0050 [+0.0035, +0.0065] | +0.0068 [+0.0050, +0.0084] | +0.0030 / +0.0046 |
+
+Per dataset, `ema999hr` (valid HR@10 / NDCG@10 | test HR@10 / NDCG@10; test vs M, vs C; epoch chosen / loss-rule best epoch):
+- Arts 0.1511 / 0.1083 | 0.1343 / 0.0979; +0.0037 [+0.0009, +0.0063], +0.0076 [+0.0045, +0.0107]; epoch 54 / 33 (valid vs M +0.0005, n.s.).
+- Instruments 0.1658 / 0.1248 | 0.1355 / 0.1045; +0.0028 [+0.0001, +0.0056], +0.0054 [+0.0023, +0.0086]; epoch 40 / 31.
+- Games 0.1210 / 0.0639 | 0.1079 / 0.0569; +0.0060 [+0.0038, +0.0082], +0.0064 [+0.0038, +0.0088]; epoch 70 / 59.
+
+Findings:
+- **M reproduces** (`loss` vs M: valid +0.0010, test +0.0001, both n.s.), so the gains below are the selection / averaging, not run luck.
+- **Choosing the raw checkpoint by validation HR@10 alone does nothing** (`hr` ≈ M); the gain comes from **weight averaging** (EMA or avg5),
+  and is largest when the EMA weights are also chosen by validation HR@10 (EMA-hr rules pick a LATER epoch than the loss rule: +21 / +9 / +11
+  epochs). EMA 0.999 and 0.9999 are equal (±0.0003). With averaged weights the loss rule stops too early: ema-loss gains about 60% of
+  ema-hr.
+- Validation and test agree in sign and size on the pooled level (+0.0050 / +0.0047) — the first round-25 change with a validation-confirmed
+  gain; Arts' validation gain is small (+0.0005) while its test gain is +0.0037.
+- Single seed; seeds 43 / 44 follow via STAGE best (§25.5).
+- **Baseline fairness:** EMA + HR@10 checkpoint choice is a training-pipeline technique C could use as well (C selects by validation loss
+  with HF early stopping; nothing in its model prevents EMA). Not run for C in this round; the C comparison above is C as published / tuned
+  (§24.4). If the improvement is claimed as a method contribution, C + EMA is the fair control.
+
+Training curves (raw loss, HR@10 every 2 epochs, both EMAs) are in `mfd/<D>/r25_sel/seed42/r25_select.jsonl`; runs ended when the last rule
+stopped (Arts epoch 64, Instruments 52, Games 80).
+
+### 25.3 T2: schedule, batch, AdamW β2 (seed 42, lr 2e-3 unless noted; checkpoint = loss rule, as M)
+
+| run | pooled valid HR@10 vs M | pooled test HR@10 vs M | test vs C | clipped steps | grad norm median / p90 / max | winner |
+|---|---|---|---|---|---|---|
+| T2a `cos100` (cosine over 100 epochs) | +0.0002 [−0.0013, +0.0018] | +0.0011 [−0.0003, +0.0026] | +0.0029 | 100% | 1.30–1.65 / 1.8–2.0 / 4.8–6.6 | yes (margin noise) |
+| T2b `cos100_wu05` (+ 5% warmup) | −0.0012 [−0.0027, +0.0003] | +0.0001 | +0.0019 | 100% | 1.26–1.65 / 2.0–3.0 / 5.6–12.6 | no |
+| T2c `bs2048_lr3e3` (accum 8, lr 3e-3) | +0.0002 [−0.0014, +0.0018] | +0.0004 | +0.0021 | ~100% | 1.81–2.44 / 3.0–3.8 / 9.2–106 | yes (margin noise) |
+| T2d `b2098` (β2 0.98) | +0.0008 [−0.0008, +0.0024] | +0.0013 [−0.0001, +0.0029] | +0.0031 | 100% | 1.32–1.76 / 2.1–2.5 / 5.9–15.4 | yes (n.s.) |
+
+No T2 change is significant on validation; three are formally "winners" (pooled valid HR@10 > M's) by +0.0002 to +0.0008. Games gains on
+every T2 run (+0.0014 to +0.0027 valid), Arts loses on every one (−0.0027 to −0.0075 valid). Clipping stays at ~100% of steps (M's regime).
+T2c has one grad-norm spike of 106 on Instruments (clipped; no divergence). Fairness: schedule / β2 / batch are generic; C was tuned only on lr
+(§24.4).
+
+### 25.4 T3: capacity at lr 1e-3 (seed 42)
+
+| run | pooled valid HR@10 vs M | pooled test HR@10 vs M | test vs C | grad norm median / p90 / max |
+|---|---|---|---|---|
+| T3a `dm256_lr1e3` (d_model 256, 12 × 64, d_ff 2048; 26.8 M params) | −0.0052 [−0.0069, −0.0035] | −0.0056 [−0.0072, −0.0040] | −0.0038 (CI < 0) | 1.46–1.70 / 3.9–5.0 / 8.7–11.7 |
+| T3b `l6_lr1e3` (6 + 6 layers; 11.1 M) | −0.0029 [−0.0045, −0.0013] | −0.0040 [−0.0055, −0.0025] | −0.0023 (CI < 0) | 1.64–1.91 / 2.4–4.0 / 6.6–8.6 |
+
+Both below M on every dataset's test (as in §24.1.3 at lr 5e-4); they stop early (loss best at epoch 17–37). Not winners → no latency job
+(the T3 timing was conditional on being useful; it can still be run on request).
+
+**Combination (STAGE t, rule: compatible winners):** checkpoint rule `ema999hr` + `cos100` + `b2098` + `bs2048_lr3e3` → run
+`r25_sel_cos100_bs2048_b2098_lr3e3`, gated (26241044–46) and packed (26241047, 3 datasets seed 42); STAGE best (26241048) picks the best of
+the winners and the combination on pooled valid, then seeds 43 / 44 and the 3 × 3 table. Caveat: three of the four components are noise-level
+winners, so the combination may well be no better than `ema999hr` alone; STAGE best keeps `sel__ema999hr` in the comparison.
+
