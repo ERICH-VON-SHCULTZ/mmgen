@@ -589,6 +589,7 @@ the MACRec number. Splits are leave-one-out: train = prefixes of `items[:-2]`, v
 | a stage job with `--dependency=afterany:<evals>` starts when those evals are CANCELLED | cancel the dependent job before the evals; stage decisions must stop on missing results (`r24_report.py --stage a1` exits 2) |
 | the r21 / r24 runs (incl. M) trained with `prediction_loss_only=False` (their `training_args.bin`), although finetune_mfd's wrapper sets True by default: wrapper order decides; a new entry that imports finetune_contrastive earlier can change it (round-25 gate caught it) | finetune_r25.py pins it to M's value; check real values with `tools/r25_targs.py`, not only dry runs |
 | evaluation on different GPU types (H200 vs H100) can change a few DEEP ranks (≥ 13; fp32 kernels) but not ranks ≤ 10 or any reported metric | compare at ranks ≤ 10 (`tools/r25_rankcmp.py`); merged train + eval packs are fine for accuracy, latency stays on H200 |
+| several C / D trie beam-search evaluations CONCURRENT on one GPU time-slice their tiny kernels: 98% "utilisation" but 277–375 ms/user instead of 17–21 ms alone (§25.6 jobs 26291116–28 / 26296514–16 all hit 2 h) | run C / D evaluations one at a time per job (`cema.sbatch` MODE=eval is sequential), several per job only sequentially, each job < 2 h |
 | `amazon_text_emb.py` sets `local_files_only=True` whenever `--model_cache_dir` exists | pre-download (`snapshot_download`) into that dir first |
 | HF Trainer `report_to=None` means *all*, so it logs to W&B and TensorBoard; upstream `finetune_full.sh` sets `WANDB_MODE=disabled` | our jobs keep W&B on (offline when there is no key) |
 | `evaluation_strategy=` is deprecated | works in transformers 4.47; **do not upgrade transformers past 4.47** |
@@ -799,7 +800,8 @@ Games image tokenizers collide 25.8% before reassignment (Instruments 164 items,
 | `6bc4695` | §25 smoke: save -> reload rank checks at >= 0.99 (untrained near-ties; Games 1 / 512); third resubmission |
 | `9316664` | pack_r25 EVAL_ONLY=1 (Arts E9k4 lr 3e-3 eval OOM with 4 evals on one GPU); round-25 results so far |
 | `a5fda99` | §25.2–25.4 T1–T4 results (EMA 0.999 + HR@10 checkpoint +0.0047 test vs M); A100 identity check passed |
-| (this) | §25.5 combination rule (> EMA-by-HR + 0.001), `sel` seeds 43 / 44 now, E1 seeds nice 100; §25.6 C + EMA fairness control (finetune_cema, cema / cema_stage sbatch, r25_cema tool; run_baseline.sh CEMA_ARGS / SPLITS / NO_SUMMARY) |
+| `0b30059` | §25.5 combination rule (> EMA-by-HR + 0.001), `sel` seeds 43 / 44 now, E1 seeds nice 100; §25.6 C + EMA fairness control (finetune_cema, cema / cema_stage sbatch, r25_cema tool; run_baseline.sh CEMA_ARGS / SPLITS / NO_SUMMARY) |
+| (this) | §25.6 C + EMA evaluations sequential per job (concurrent beam searches 13–18× slower); STAGE best result (combination not adopted) |
 
 ---
 

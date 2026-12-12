@@ -47,9 +47,12 @@ if not all(p.get("trained") for p in plan.values()):
     print("UNTRAINED")
     raise SystemExit(0)
 ids = []
-for D in ("Arts", "Instruments", "Games"):                     # one dataset per job; 3 (Games) / 4 evaluations per job (< 2 h)
+CH = {"Arts": 3, "Instruments": 4, "Games": 2}                 # sequential evaluations per job (< 2 h on an A100; one = 2 lists + merge)
+for D in ("Arts", "Instruments", "Games"):
     mine = [x for x in items if x[0] == D]
-    ch = 3 if D == "Games" else 4
+    ch = CH[D]
+    if any("+" in x[2] for x in mine):                         # rule dirs need valid + test: two evaluations' worth
+        mine = [x for x in mine if "+" in x[2]] + [x for x in mine if "+" not in x[2]]
     for i in range(0, len(mine), ch):
         ev = " ".join(f"{d}:{B}:{o}:{s}" for d, o, s in mine[i:i + ch])
         j = subprocess.run(["sbatch", "--parsable", f"--export=ALL,MODE=eval,EVALS={ev}", f"{REPO}/sbatch/r25/cema.sbatch"],

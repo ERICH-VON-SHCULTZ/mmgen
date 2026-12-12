@@ -4264,7 +4264,8 @@ beats EMA-by-HR alone (`r25_sel__ema999hr`, 0.1386) by MORE than 0.001; otherwis
 checkpointing alone (simpler). Implemented in `tools/r25_report.py --stage best` (field `why` in `geo/r25_stage_best.json`).
 **Seeds:** seeds 43 / 44 of `sel` (= EMA-by-HR alone; the same runs also give the `loss` rule = M reproduction per seed) are submitted
 NOW, in parallel with the combination run and the fairness control, since EMA-by-HR alone is the selected config unless the combination
-clears the margin; if it does, STAGE best adds the combination's seeds 43 / 44. Final 3 × 3 table: `r25_report.py --final
+clears the margin; if it does, STAGE best adds the combination's seeds 43 / 44. **Outcome (STAGE best 26254372, 2026-12-12):** combination pooled valid HR@10 0.1371 vs EMA-by-HR alone 0.1386 → **not adopted**;
+selected config = EMA 0.999 + validation-HR checkpointing alone (`r25_sel__ema999hr`); its seeds 43 / 44 are the packs already running. Final 3 × 3 table: `r25_report.py --final
 r25_sel__ema999hr` after the seed packs. E1 seeds (if any) at nice 100 (low priority). No T3 latency job.
 
 ### 25.6 Fairness control: C + EMA 0.999 (seed 42, 3 datasets)
@@ -4289,4 +4290,9 @@ data, loss, optimiser, schedule): EMA 0.999 (fp32 shadow, same warm-up formula a
   chaining `sbatch/r25/cema_stage.sbatch` (plan → eval waves → report); tool `sbatch/tools/r25_cema.py` → `geo/r25_cema_mql.json`:
   C+EMA rules vs C seed 42, and ours (`r25_sel__ema999hr`) vs C+EMA (per dataset paired bootstrap, pooled stratified). D + EMA (B =
   macrecpaper, same scripts) only after C's results.
+- **Run log.** Gates passed on all three datasets (26254375 / 77 / 78: live TrainingArguments identical to C's seed-42 run, every check
+  ok); training pack 26254379 finished in 7.1 h (3 runs on one GPU). Evaluation round 1 (26291116–28) and round 2 ran 3–4 C evaluations
+  CONCURRENTLY per GPU: 277–375 ms/user per list instead of C's 17–21 ms alone (time-slicing of tiny beam-search kernels), so almost every
+  job hit its 2 h limit (Arts snapshots 76 / 80 / 84 and part of the Instruments rule-dir evaluation finished and are kept). From round 3
+  (2026-12-12) evaluations run one at a time per job (Arts 3, Instruments 4, Games 2 per job).
 

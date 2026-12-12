@@ -6,8 +6,8 @@
 #               the baseline's seed-42 training_args.bin, loss loop, EMA, snapshot reload, rule simulation) -> exit 1 unless ok
 #   MODE=train  RUNS="<D>:<B> ...": concurrent trainings on one GPU -> mmgen_runs/baselines_tuned/<D>/<B>_ema/seed42/
 #   MODE=eval   EVALS="<D>:<B>:<OUTROOT>:<SPLITS> ..." (SPLITS valid | test | valid+test): concurrent evaluations (C's trie beam search, valid / test, merged list) of
-#               run dirs <OUTROOT>/seed42 (EMA snapshots: <run>/ema_snaps/epEEE; rule dirs: <B>_ema__<rule>); keep each job < 2 h
-#               (GPU-utilisation policy): 3-4 evaluations per job
+#               run dirs <OUTROOT>/seed42 (EMA snapshots: <run>/ema_snaps/epEEE; rule dirs: <B>_ema__<rule>), one after another; keep each job < 2 h
+#               (GPU-utilisation policy): 2-4 evaluations per job
 #SBATCH --account=torch_pr_69_tandon_advanced
 #SBATCH --partition=a100_tandon,h100_tandon
 #SBATCH --nodes=1
@@ -59,10 +59,11 @@ EOF
       PIDS+=($!); sleep 20
     done ;;
   eval)
+    # SEQUENTIAL: several C trie beam searches sharing one GPU time-slice their tiny kernels and run 13-18x slower per user
+    # (277-375 ms/user with 3-4 concurrent vs 17-21 ms alone; jobs 26291116-28 all hit 2 h), so one evaluation at a time
     for E in $EVALS; do
       IFS=: read D B OR SPL <<< "$E"
-      run "MACREC_DIR=$M D=$D B=$B SEED=42 STAGE=eval NW=2 OUTROOT=$OR SPLITS='${SPL//+/ }' NO_SUMMARY=1 bash $RB" > $LOGD/eval_$D-$(basename $OR).log 2>&1 &
-      PIDS+=($!); sleep 10
+      run "MACREC_DIR=$M D=$D B=$B SEED=42 STAGE=eval NW=2 OUTROOT=$OR SPLITS='${SPL//+/ }' NO_SUMMARY=1 bash $RB" > $LOGD/eval_$D-$(basename $OR).log 2>&1 || FAIL=1
     done ;;
   *) echo "MODE?"; exit 1 ;;
 esac
