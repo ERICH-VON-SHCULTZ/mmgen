@@ -4190,6 +4190,14 @@ separate H200 jobs (`sbatch/r23/r23_job.sbatch`).
 **E9k4 lr variants:** `run_r22_train.sh` suffixes `_lr1e3` / `_lr3e3` (runs `r25_E9k4_lr1e3` / `_lr3e3`); Games lr 2e-3 = `r24_E9k4_lr2e3`
 (round 24's naming, as the existing Arts / Instruments runs).
 
+### 25.1 E1: E9k4 lr search (3 datasets; seeds 42 / 43 / 44 of the selected lr)
+
+Pooled seed-42 validation HR@10: lr 1e-3 0.1324, lr 2e-3 0.1323, **lr 3e-3 0.1326 (selected)**, M 0.1336 → none beats M on validation
+(no promotion). Selected lr 3e-3, 3 datasets × 3 seeds (`geo/r25_final_r25_E9k4_lr3e3.json`), pooled over seeds and datasets:
+vs M valid HR@10 −0.0013 [−0.0023, −0.0002], test −0.0017 [−0.0027, −0.0007] (NDCG −0.0011 / −0.0009, CI < 0); vs C test +0.0002
+[−0.0010, +0.0014], vs D test −0.0003 (ties). E9k4 stays below M at every lr tested; closed. (Arts lr 3e-3's first evaluation OOM'd
+with 4 evaluations on one GPU and was re-run alone, 26252727.)
+
 ### 25.2 T1 + T4: checkpoint selection and EMA (seed 42, 3 datasets)
 
 One retrain of M (`r25_sel`, same command) with every rule tracked; each rule's checkpoint evaluated by the merged pipeline. Pooled =
@@ -4265,7 +4273,17 @@ checkpointing alone (simpler). Implemented in `tools/r25_report.py --stage best`
 **Seeds:** seeds 43 / 44 of `sel` (= EMA-by-HR alone; the same runs also give the `loss` rule = M reproduction per seed) are submitted
 NOW, in parallel with the combination run and the fairness control, since EMA-by-HR alone is the selected config unless the combination
 clears the margin; if it does, STAGE best adds the combination's seeds 43 / 44. **Outcome (STAGE best 26254372, 2026-12-12):** combination pooled valid HR@10 0.1371 vs EMA-by-HR alone 0.1386 → **not adopted**;
-selected config = EMA 0.999 + validation-HR checkpointing alone (`r25_sel__ema999hr`); its seeds 43 / 44 are the packs already running. Final 3 × 3 table: `r25_report.py --final
+selected config = EMA 0.999 + validation-HR checkpointing alone (`r25_sel__ema999hr`); its seeds 43 / 44 are the packs already running.
+**Seeds (2026-12-13, Games seed 43 evaluation pending):** `r25_sel__ema999hr` (X) test HR@10 mean ± std vs M / C / D, per seed paired:
+- Arts (3 seeds): X 0.1329 ± 0.0013 (0.1343 / 0.1318 / 0.1325) vs M 0.1289, C 0.1262, D 0.1255; target 0.131 **met (+0.0019)**; X − M test
+  +0.0037 / +0.0042 / +0.0041, X − C +0.0076 / +0.0048 / +0.0076 (every CI > 0); NDCG@10 0.0970 vs M 0.0937, C 0.0898.
+- Instruments (3 seeds): X 0.1359 ± 0.0009 (0.1355 / 0.1369 / 0.1353) vs M 0.1325, C 0.1310, D 0.1310; target 0.136 **−0.0001 (at target)**;
+  X − M +0.0028 / +0.0046 / +0.0027 (seed 44 CI touches 0), X − C +0.0054 / +0.0046 / +0.0049 (all CI > 0); NDCG@10 0.1048 vs 0.1020 / 0.1006.
+- Games (seeds 42, 44): X 0.1071 (0.1079 / 0.1062) vs M 0.1024, C 0.1010, D 0.1010; target 0.105 **met (+0.0021)**; X − C +0.0064 / +0.0058.
+- Pooled 3 datasets per seed (42 / 44): X − M test +0.0047 / +0.0033, X − C +0.0065 / +0.0061, X − D +0.0057 / +0.0058, NDCG − C +0.0045 /
+  +0.0045; validation X − M +0.0050 / +0.0057 (all CI > 0). Validation gains replicate at every seed (unlike rounds 21–24).
+- Caveat: §25.6 (C + EMA) is still running; the C comparison is against C as published / tuned.
+ Final 3 × 3 table: `r25_report.py --final
 r25_sel__ema999hr` after the seed packs. E1 seeds (if any) at nice 100 (low priority). No T3 latency job.
 
 ### 25.6 Fairness control: C + EMA 0.999 (seed 42, 3 datasets)
