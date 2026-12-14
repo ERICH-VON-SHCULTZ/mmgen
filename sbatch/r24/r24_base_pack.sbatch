@@ -27,12 +27,12 @@ T=$TMPDIR/tools; mkdir -p $T; cp $REPO/sbatch/tools/*.py $T/
 : "${RUNS:?}"
 echo "job $SLURM_JOB_ID on $(hostname) RUNS=$RUNS commit $(cd $REPO && git rev-parse --short HEAD)"
 SING="singularity exec --nv --bind /scratch/yw8866 --overlay $OVERLAY:ro $SIF /bin/bash -c"
-run() { $SING "source /ext3/env.sh && conda activate py310 && D=$1 B=$2 TAG=$3 SEED=42 MODE=$4 RB=$RB MACREC_DIR=$M bash $BB"; }
+run() { $SING "source /ext3/env.sh && conda activate py310 && D=$1 B=$2 TAG=$3 SEED=${5:-42} MODE=$4 RB=$RB MACREC_DIR=$M bash $BB"; }   # §25.8: optional seed (RUNS D:B:TAG[:SEED])
 LOGD=$RUNS_DIR/logs/pack_$SLURM_JOB_ID; mkdir -p $LOGD
 nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader,nounits -l 10 > $LOGD/gpu_util.csv &
 START=$(date +%s); PIDS=()
-for R in $RUNS; do IFS=: read D B TAG <<< "$R"
-  run $D $B $TAG train > $LOGD/${R//:/_}.log 2>&1 &
+for R in $RUNS; do IFS=: read D B TAG S <<< "$R"
+  run $D $B $TAG train ${S:-42} > $LOGD/${R//:/_}.log 2>&1 &
   PIDS+=($!); sleep 20
 done
 FAIL=0; for P in "${PIDS[@]}"; do wait $P || FAIL=1; done

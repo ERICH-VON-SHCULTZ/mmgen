@@ -25,6 +25,6 @@ T=$TMPDIR/tools; mkdir -p $T; cp $REPO/sbatch/tools/*.py $T/
 : "${RUNS:?}"
 echo "job $SLURM_JOB_ID on $(hostname) RUNS=$RUNS commit $(cd $REPO && git rev-parse --short HEAD)"
 SING="singularity exec --nv --bind /scratch/yw8866 --overlay $OVERLAY:ro $SIF /bin/bash -c"
-run() { $SING "source /ext3/env.sh && conda activate py310 && D=$1 B=$2 TAG=$3 SEED=42 MODE=$4 RB=$RB MACREC_DIR=$M bash $BB"; }
-for R in $RUNS; do IFS=: read D B TAG <<< "$R"; run $D $B $TAG eval; done
+run() { $SING "source /ext3/env.sh && conda activate py310 && D=$1 B=$2 TAG=$3 SEED=${5:-42} MODE=$4 RB=$RB MACREC_DIR=$M bash $BB"; }   # §25.8: optional seed (RUNS D:B:TAG[:SEED])
+for R in $RUNS; do IFS=: read D B TAG S <<< "$R"; run $D $B $TAG eval ${S:-42}; done
 echo done
