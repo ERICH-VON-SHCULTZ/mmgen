@@ -4128,7 +4128,7 @@ Per dataset, seed 42, HR@10 / NDCG@10 and difference to M (CI):
 
 ## 25. Round 25: widen M's lead (optimisation-side search on P1a, E9k4 lr search, merged train + eval pipeline)
 
-> **Status (2026-12-10): T1–T4 done (seed 42, 3 datasets; §25.2–25.4). EMA 0.999 + validation-HR@10 checkpoint = best: pooled valid +0.0050, test +0.0047 vs M, +0.0065 vs C (all CI > 0). Combination (ema999hr + cos100 + bs2048 lr 3e-3 + β2 0.98) gated and packed by STAGE t; STAGE best → seeds 43 / 44 chained. E1: Arts lr 3e-3 eval OOM (4 evals on one GPU) → re-evaluated alone, STAGE e1 re-run.** Gate history (2026-12-06 … 12-08): three gate failures, all in the gate itself (prediction_loss_only pin, EMA-loss noise in the 12-epoch simulation, reload check on the untrained smoke model at near-ties); see §25.0. Jobs: `mmgen_runs/logs/round25_jobs.txt`.
+> **Status (2026-12-14): F = r25_sel__ema999hr; 3 × 3 main table (§25.8): F − C test HR@10 +0.0060, NDCG@10 +0.0041, F − D +0.0055 / +0.0041 (all CI > 0); C + EMA gains ≈ 0 on test (§25.6, Games pending); ablations under F running (§25.7); 1c on F +0.0007 (§25.9).** Earlier: **(2026-12-10): T1–T4 done (seed 42, 3 datasets; §25.2–25.4). EMA 0.999 + validation-HR@10 checkpoint = best: pooled valid +0.0050, test +0.0047 vs M, +0.0065 vs C (all CI > 0). Combination (ema999hr + cos100 + bs2048 lr 3e-3 + β2 0.98) gated and packed by STAGE t; STAGE best → seeds 43 / 44 chained. E1: Arts lr 3e-3 eval OOM (4 evals on one GPU) → re-evaluated alone, STAGE e1 re-run.** Gate history (2026-12-06 … 12-08): three gate failures, all in the gate itself (prediction_loss_only pin, EMA-loss noise in the 12-epoch simulation, reload check on the untrained smoke model at near-ties); see §25.0. Jobs: `mmgen_runs/logs/round25_jobs.txt`.
 
 Target (professor): about +0.005 test HR@10 over C on every dataset, i.e. 3-seed means of about Arts 0.131, Instruments 0.136, Games 0.105
 (M now 0.1289 / 0.1325 / 0.1023). The architecture stays P1a; this round searches training and selection choices around M (= P1a at lr
@@ -4283,6 +4283,8 @@ selected config = EMA 0.999 + validation-HR checkpointing alone (`r25_sel__ema99
 - Pooled 3 datasets per seed (42 / 44): X − M test +0.0047 / +0.0033, X − C +0.0065 / +0.0061, X − D +0.0057 / +0.0058, NDCG − C +0.0045 /
   +0.0045; validation X − M +0.0050 / +0.0057 (all CI > 0). Validation gains replicate at every seed (unlike rounds 21–24).
 - Caveat: §25.6 (C + EMA) is still running; the C comparison is against C as published / tuned.
+- **Games seed 43 (2026-12-14, backup evaluation 26498797 after pack 26254368 hit 36 h):** Games X = 0.1067 ± 0.0011 over 3 seeds (target 0.105
+  **met, +0.0017**). Full 3 × 3 table with every metric: §25.8.
  Final 3 × 3 table: `r25_report.py --final
 r25_sel__ema999hr` after the seed packs. E1 seeds (if any) at nice 100 (low priority). No T3 latency job.
 
@@ -4313,4 +4315,120 @@ data, loss, optimiser, schedule): EMA 0.999 (fp32 shadow, same warm-up formula a
   CONCURRENTLY per GPU: 277–375 ms/user per list instead of C's 17–21 ms alone (time-slicing of tiny beam-search kernels), so almost every
   job hit its 2 h limit (Arts snapshots 76 / 80 / 84 and part of the Instruments rule-dir evaluation finished and are kept). From round 3
   (2026-12-12) evaluations run one at a time per job (Arts 3, Instruments 4, Games 2 per job).
+- **Interim results (2026-12-14; Arts + Instruments complete, Games HR rule still evaluating snapshots, best so far epoch 128).** HR rule
+  stopped at Arts epoch 136 (best 124, validation HR@10 0.1499 vs C 0.1457) and Instruments 112 (best 100, 0.1621 vs 0.1598); first
+  evaluated point never the best. Test HR@10, paired 95% CI (seed 42):
+
+  | | Arts | Instruments | Games | pooled |
+  |---|---|---|---|---|
+  | C (published seed 42) | 0.1267 | 0.1301 | 0.1016 | 0.1144 |
+  | C reproduction (loss rule, same run) | −0.0005 | −0.0013 | +0.0008 | +0.0000 [−0.0014, +0.0015] |
+  | C + EMA, by validation loss | −0.0001 | −0.0006 | +0.0005 | +0.0001 [−0.0013, +0.0015] |
+  | C + avg5 | +0.0005 | +0.0004 | −0.0004 | +0.0000 [−0.0015, +0.0014] |
+  | **C + EMA, by validation HR@10** | +0.0017 [−0.0006, +0.0043] | +0.0005 [−0.0022, +0.0032] | pending | — |
+  | ours (X = r25_sel__ema999hr) − C | +0.0076 | +0.0054 | +0.0064 | +0.0065 [+0.0049, +0.0082] |
+  | **ours − C + EMA by HR** | **+0.0059 [+0.0028, +0.0089]** | **+0.0049 [+0.0016, +0.0081]** | (vs EMA-loss +0.0059) | +0.0064 / +0.0065 vs every other variant |
+
+  EMA moves C's validation HR@10 up (Arts +0.0041, CI > 0; Instruments +0.0023) but not its test HR@10 (no variant's CI excludes 0); NDCG@10
+  +0.0009 pooled (CI > 0) for EMA-loss / avg5. **Fairness log:** C's pipeline can use EMA + validation-HR checkpointing, and it gains
+  ≈ 0 on test; ours gains +0.0041 over M (§25.8). The lead over C is not a pipeline artefact. Final with Games: `geo/r25_cema_mql.json`.
+
+### 25.7 Ablations under the final recipe F (seed 42, 3 datasets) — running
+
+**F = `r25_sel__ema999hr`** = P1a at lr 2e-3 + EMA 0.999 + checkpoint by validation HR@10 (STAGE best did NOT adopt the combination:
+0.1371 vs 0.1386, §25.5). Each ablation removes ONE component and keeps F's recipe (lr 2e-3, EMA 0.999, HR rule, 400-epoch cosine,
+256 × 4, warmup 0.01):
+
+| row | change vs F | how |
+|---|---|---|
+| F − codebook init | standard code embeddings | `run_r25_train.sh VAR=sel_noinit` (--geo none --item_enc; = §24.6 noinit) |
+| F − item-level input | token-level encoder input (= V2-MFD) | `VAR=sel_noitem` (--geo codebook, no --item_enc; 400 epochs like F, not V2-MFD's 200 cap) |
+| F − multi-view history | full view only in training | `VAR=sel_nomv` (--tasks seqrec) |
+| chain decoder | MD 1+2+2 chain + multi-view history (`mdmv122`): no MFD, no item-level input, no codebook init | §25.6 machinery, see below |
+
+Second row per ablation = the same model at **lr 5e-4** (+ EMA + HR rule; `*_lr5e4`, chain TAG f5e4), the ablated models' own stable lr
+(§24.6). Submitted after the F-recipe rows at nice 100; dropped first if GPU time runs short before Dec 20.
+- MFD ablations: gate `r25_gate.sbatch` (dry runs vs M's command: noinit → n_params only; noitem → model class / struct_mode / n_params;
+  nomv → tasks + example counts; lr5e4 → lr; 5 real steps with every selection check, incl. P1a-opt ranks == the deployment path on
+  the ablated model), packs `pack_r25.sbatch` with `EVAL_RULES=ema999hr` (only F's rule checkpoint is evaluated; the others stay on disk).
+- **Chain under F's recipe (deviation, chosen as the closest sound option):** the chain cannot use P1a-opt for the per-epoch validation
+  HR@10, so it runs through the C + EMA path (`finetune_cema.py`; chain = baseline `mdmv122`): lr 2e-3 (LR_OVERRIDE), **400-epoch
+  cosine** (EPOCHS_OVERRIDE, = F's schedule; the baseline default is 200), EMA 0.999, HR rule on EMA snapshots every 4 epochs (F: every
+  2) evaluated by trie beam search, from epoch 12 (the chain's lr-5e-4 run picked epoch ~43, so C's start at 40 would be too late).
+  Multi-view history kept (F has it; only MFD / item-level input / codebook init are removed). Gate = live TrainingArguments == the
+  chain's seed-42 `training_args.bin` except exactly learning_rate / num_train_epochs (`--cema_ref_allow`); Games has no seed-42 mdmv122
+  run, so its reference is `md122_a05_ep500_reassign` (same command without the history views; tasks are not a TrainingArguments field).
+  Runs `baselines_tuned/<D>/mdmv122_{f,f5e4}_ema/`, plans `geo/r25_cema_mdmv122_{f,f5e4}_plan.json`.
+- Submission `sbatch/r25/r25_ablate_submit.sh all` (commit 04683f9): MFD gates 26588611–13, F-recipe packs 26588614–16, lr-5e-4 packs
+  26588622–24; chain f gates 26588617–19 → train 26588620 → stage 26588621; chain f5e4 gates 26588625–27 → train 26588628 → stage 26588629.
+- Report (when they land): pooled and per-dataset test HR@10 / NDCG@10 for F and each ablation at both lrs, paired bootstrap F − ablation,
+  gradient-norm stats; plus the progression rows (chain → MFD + multi-view → V2-MFD → P1a → M → F) with their seeds and recipes.
+
+### 25.8 Main table (test, 3 seeds, every metric) — interim 2026-12-14
+
+Tool `sbatch/tools/r25_main.py` → `geo/r25_main.json`, CSV `mmgen_runs/paper/r25_main_{test,valid}.csv`. All rows from per-user ranks
+(MFD: exact; beam-search baselines: rebuilt from the saved beams and checked against each results file). F = `r25_sel__ema999hr`, K_f 50
+plain. C / D at their own (validation-selected, §24.4–24.5) settings, merged lists. **TIGER-text at its selected lr 1e-3**: only seed 42 on
+Arts / Instruments existed (the lr was selected there); seeds 43 / 44 and Games 42–44 at lr 1e-3 are queued (`r25_tiger_submit.sh`, gate
+26588694, packs 26588695 / 96, evals 26588697–703), so its rows below are seed 42 only for now. E-raw = seed 42 only (as requested).
+Mean ± std over seeds 42 / 43 / 44; **bold** = best per dataset and metric.
+
+| dataset | method | HR@1 | HR@5 | HR@10 | NDCG@5 | NDCG@10 |
+|---|---|---|---|---|---|---|
+| Arts | **F** | **0.0704 ± .0018** | **0.1053 ± .0012** | **0.1329 ± .0013** | **0.0881 ± .0013** | **0.0970 ± .0013** |
+| | M (P1a lr 2e-3) | 0.0672 ± .0012 | 0.1026 ± .0010 | 0.1289 ± .0016 | 0.0852 ± .0008 | 0.0937 ± .0010 |
+| | P1a (lr 5e-4) | 0.0670 ± .0004 | 0.0985 ± .0014 | 0.1233 ± .0006 | 0.0829 ± .0009 | 0.0909 ± .0005 |
+| | C (MQL4GRec) | 0.0624 ± .0011 | 0.0996 ± .0011 | 0.1262 ± .0012 | 0.0813 ± .0011 | 0.0898 ± .0011 |
+| | D (MACRec) | 0.0621 ± .0015 | 0.0987 ± .0026 | 0.1255 ± .0027 | 0.0807 ± .0020 | 0.0893 ± .0021 |
+| | TIGER-text (lr 1e-3, s42 only so far) | 0.0312 | 0.0732 | 0.0968 | 0.0533 | 0.0609 |
+| | TIGER-image | 0.0425 ± .0026 | 0.0739 ± .0017 | 0.0957 ± .0015 | 0.0587 ± .0020 | 0.0657 ± .0019 |
+| | E-raw (s42 only) | 0.0283 | 0.0692 | 0.0902 | 0.0498 | 0.0565 |
+| Instruments | **F** | **0.0820 ± .0007** | **0.1114 ± .0008** | **0.1359 ± .0009** | **0.0970 ± .0004** | **0.1048 ± .0003** |
+| | M | 0.0798 ± .0007 | 0.1082 ± .0009 | 0.1325 ± .0002 | 0.0942 ± .0005 | 0.1020 ± .0003 |
+| | P1a | 0.0805 ± .0006 | 0.1074 ± .0006 | 0.1294 ± .0002 | 0.0939 ± .0003 | 0.1010 ± .0003 |
+| | C | 0.0787 ± .0006 | 0.1069 ± .0005 | 0.1310 ± .0012 | 0.0929 ± .0007 | 0.1006 ± .0008 |
+| | D | 0.0785 ± .0012 | 0.1082 ± .0009 | 0.1310 ± .0009 | 0.0938 ± .0008 | 0.1011 ± .0009 |
+| | TIGER-text (s42 only so far) | 0.0612 | 0.0916 | 0.1135 | 0.0770 | 0.0840 |
+| | TIGER-image | 0.0696 ± .0006 | 0.0937 ± .0020 | 0.1139 ± .0019 | 0.0818 ± .0015 | 0.0883 ± .0014 |
+| | E-raw (s42 only) | 0.0676 | 0.0928 | 0.1132 | 0.0805 | 0.0870 |
+| Games | **F** | 0.0203 ± .0006 | **0.0658 ± .0011** | **0.1067 ± .0011** | **0.0431 ± .0007** | **0.0562 ± .0006** |
+| | M | 0.0193 ± .0013 | 0.0632 ± .0008 | 0.1023 ± .0006 | 0.0412 ± .0010 | 0.0538 ± .0008 |
+| | P1a | 0.0197 ± .0003 | 0.0621 ± .0008 | 0.1004 ± .0004 | 0.0408 ± .0004 | 0.0531 ± .0003 |
+| | C | **0.0205 ± .0003** | 0.0627 ± .0014 | 0.1007 ± .0008 | 0.0415 ± .0009 | 0.0537 ± .0007 |
+| | D | 0.0202 ± .0007 | 0.0623 ± .0007 | 0.1020 ± .0019 | 0.0412 ± .0006 | 0.0539 ± .0010 |
+| | TIGER-text | queued | | | | |
+| | TIGER-image | 0.0157 ± .0010 | 0.0485 ± .0022 | 0.0782 ± .0030 | 0.0319 ± .0015 | 0.0415 ± .0018 |
+| | E-raw (s42 only) | 0.0153 | 0.0529 | 0.0859 | 0.0342 | 0.0448 |
+
+**Paired, test, pooled over 3 datasets × 3 seeds** (per-user difference averaged over seeds, stratified bootstrap); per dataset over the 3 seeds:
+
+| contrast | metric | pooled | Arts | Instruments | Games |
+|---|---|---|---|---|---|
+| F − C | HR@1 | +0.0028 [+0.0021, +0.0035] | +0.0080 | +0.0033 | −0.0001 [−0.0011, +0.0007] |
+| | HR@5 | +0.0041 [+0.0031, +0.0052] | +0.0057 | +0.0046 | +0.0031 |
+| | HR@10 | **+0.0060 [+0.0048, +0.0072]** | +0.0067 | +0.0049 | +0.0060 |
+| | NDCG@5 | +0.0035 [+0.0028, +0.0043] | +0.0069 | +0.0041 | +0.0015 |
+| | NDCG@10 | **+0.0041 [+0.0034, +0.0048]** | +0.0072 | +0.0042 | +0.0025 |
+| F − D | HR@1 | +0.0030 [+0.0024, +0.0037] | +0.0083 | +0.0034 | +0.0001 [−0.0008, +0.0011] |
+| | HR@5 | +0.0043 [+0.0032, +0.0053] | +0.0066 | +0.0033 | +0.0035 |
+| | HR@10 | **+0.0055 [+0.0043, +0.0067]** | +0.0074 | +0.0049 | +0.0047 |
+| | NDCG@5 | +0.0037 [+0.0030, +0.0044] | +0.0075 | +0.0032 | +0.0019 |
+| | NDCG@10 | **+0.0041 [+0.0034, +0.0048]** | +0.0077 | +0.0037 | +0.0023 |
+| F − M | HR@10 / NDCG@10 | +0.0041 [+0.0032, +0.0050] / +0.0028 [+0.0023, +0.0033] | +0.0040 / +0.0033 | +0.0034 / +0.0028 | +0.0044 / +0.0025 |
+
+Every per-dataset CI above is > 0 except Games HR@1 (F ties C and D). **Validation** (3 × 3, pooled): F − C HR@10 +0.0063 [+0.0050, +0.0076],
+NDCG@10 +0.0036; F − D +0.0062 / +0.0037; per dataset all HR@10 CIs > 0 (validation F / C / D HR@10: Arts 0.1505 / 0.1453 / 0.1441,
+Instruments 0.1667 / 0.1594 / 0.1588, Games 0.1210 / 0.1146 / 0.1156). Targets (+0.005 over C per dataset): Arts +0.0067, Instruments +0.0049,
+Games +0.0060 → met on Arts and Games, Instruments 0.0001 short of +0.005 (CI [+0.0026, +0.0073]). Appendix C + EMA: §25.6 (final when Games
+lands; also in `geo/r25_main.json` → `appendix_cema`, every metric).
+
+### 25.9 1c on F's checkpoints (no training; appendix inference option)
+
+1c (test-time view ensemble on the f term; weights / α chosen on each seed's own validation by `r21_eval`, as in §20) on F's 9 checkpoints,
+from the same evaluation files (`r21_eval/ranks.pt`, kind `1c`). Test, pooled 3 × 3:
+- F + 1c − F: HR@10 **+0.0007 [+0.0003, +0.0010]**, NDCG@10 +0.0004 [+0.0002, +0.0005]; per dataset HR@10 Arts +0.0007 [−0.0002, +0.0015],
+  Instruments +0.0004 [−0.0002, +0.0009], Games +0.0008 [+0.0002, +0.0013].
+- F + 1c − C: HR@10 +0.0067 [+0.0055, +0.0078], NDCG@10 +0.0045 [+0.0038, +0.0052]; Arts +0.0074, Instruments +0.0053, Games +0.0068 (all CI > 0).
+- Means F + 1c: Arts 0.1336 / 0.0975, Instruments 0.1363 / 0.1050, Games 0.1075 / 0.0566 (HR@10 / NDCG@10). A small, consistent gain (smaller
+  than on P1a, §20: +0.0013–0.0023); stays an optional appendix setting, the main method is unchanged.
 
