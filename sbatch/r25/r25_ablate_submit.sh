@@ -8,6 +8,7 @@
 #     §25.6 machinery: lr 2e-3 (TAG f) / 5e-4 (TAG f5e4), 400-epoch cosine, EMA 0.999, HR rule on EMA snapshots every 4 epochs
 #     from epoch 12 (cema.sbatch gate -> train -> cema_stage.sbatch).
 #   PART=f (F-recipe rows, nice 0) | lr5e4 (second rows, nice 100: never ahead of the F rows) | all
+#     | mfd (MFD gates + both pack rows only; resubmission after a gate fix, chain jobs untouched)
 # Usage: bash sbatch/r25/r25_ablate_submit.sh [PART]
 set -euo pipefail
 REPO=/scratch/yw8866/mmgen; RUNS=/scratch/yw8866/mmgen_runs; L=$RUNS/logs/round25_jobs.txt
@@ -38,4 +39,5 @@ packs() {   # $1 suffix ('' | _lr5e4), $2 nice, $3 time
 }
 if [ "$PART" = f ] || [ "$PART" = all ]; then packs "" 0 24:00:00; chain f 2e-3 0; fi
 if [ "$PART" = lr5e4 ] || [ "$PART" = all ]; then packs _lr5e4 100 40:00:00; chain f5e4 "" 100; fi
+if [ "$PART" = mfd ]; then packs "" 0 24:00:00; packs _lr5e4 100 40:00:00; fi
 tail -6 $L

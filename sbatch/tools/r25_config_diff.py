@@ -64,6 +64,11 @@ def main():
             pre = tuple(x for t in toks for x in PREFIX_OK.get(t, ()))
             for k in [k for k in cls["UNINTENDED"] if pre and k.startswith(pre)]:
                 cls["allowed"][k] = cls["UNINTENDED"].pop(k)
+            if "nomv" in toks and "resolved_args.soft_prompts" in cls["UNINTENDED"]:
+                a, b = cls["UNINTENDED"]["resolved_args.soft_prompts"]      # same prompt, key = task name (seqrec_mv -> seqrec)
+                if isinstance(a, dict) and isinstance(b, dict) and sorted(a.values()) == sorted(b.values()) \
+                        and {k.replace("seqrec_mv", "seqrec") for k in a} == set(b):
+                    cls["allowed"]["resolved_args.soft_prompts"] = cls["UNINTENDED"].pop("resolved_args.soft_prompts")
             missing = sorted(k for k in okset - NOT_IN_DRY if not any(k == x or x.startswith(k) for x in cls["allowed"]))
             ok = not cls["UNINTENDED"] and not missing
             allok &= ok

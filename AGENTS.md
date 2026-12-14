@@ -825,4 +825,5 @@ Update AGENTS.md in the **same commit** as any change that:
 - resolves an open decision from `docs/PORTING.md` §6 (record the choice here and there).
 
 Also update the "Last updated" date and the status line in §1.
-| (this) | §25.8 main table tool r25_main.py + interim table, §25.9 1c on F, §25.6 interim C + EMA, §25.7 setup, §25.5 Games seed 43 |
+| `2441031` | §25.8 main table tool r25_main.py + interim table, §25.9 1c on F, §25.6 interim C + EMA, §25.7 setup, §25.5 Games seed 43 |
+| (this) | §25.7 gate fix: nomv soft-prompt key rename (seqrec_mv -> seqrec, same prompt) allowed in r25_config_diff; r25_ablate_submit.sh PART=mfd (MFD gates + packs only) |
