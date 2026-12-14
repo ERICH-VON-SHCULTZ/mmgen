@@ -10,6 +10,9 @@
                   reproduction; emaloss; avg5; emahr), and ours (mfd/<D>/r25_sel__ema999hr seed 42) vs C+EMA's emahr (and vs every
                   C+EMA rule). Per dataset (paired bootstrap, 2000) and pooled 3 datasets (stratified). Ranks from the saved beam
                   outputs (r24_baselines.ranks, which checks HR@10 against the evaluation's results file). -> geo/r25_cema_<B>.json
+§25.7: B may be a tagged run name (mdmv122_f = chain under F's recipe; plan only, no report): single-list baselines (anything but
+mql / macrec*) use the seqrec list (results_seqrec_20.json), and `plan B START` sets the first snapshot (chain: 12; its own lr-5e-4 run
+picked epoch ~43, so 40 would be too late).
 Starting at epoch 40 instead of the first snapshot: the HR rule cannot stop before validation loss stops falling steeply (C's loss
 falls from ~2.7 at epoch 20 to ~1.8 at 40 on every dataset); the report lists the first evaluated points so this can be checked
 (the first point must not be the best)."""
@@ -40,8 +43,12 @@ def rule_dir(D, B, rule):
     return f"{R}/baselines_tuned/{D}/{B}_ema__{rule}/seed42"
 
 
-def merged(rd, sp):
-    f = f"{rd}/eval/{sp}/results_ensemble_20.json"
+def single(B):
+    return not B.startswith(("mql", "macrec"))
+
+
+def merged(rd, sp, B=None):
+    f = f"{rd}/eval/{sp}/results_{'seqrec' if B is not None and single(B) else 'ensemble'}_20.json"
     if not os.path.exists(f):
         return None
     d = json.load(open(f))
@@ -49,7 +56,7 @@ def merged(rd, sp):
     return d["hit@10"], d["ndcg@10"]
 
 
-def plan_one(D, B):
+def plan_one(D, B, START=START):
     rd = run_dir(D, B)
     if not os.path.exists(f"{rd}/train_stats.json"):
         return {"trained": False}
@@ -57,9 +64,9 @@ def plan_one(D, B):
     snaps = [e for e in cj["snapshots"] if e >= START]
     pts, todo, best, best_e, stop = [], [], None, None, None
     for e in snaps:
-        m = merged(f"{rd}/ema_snaps/ep{e:03d}/seed42", "valid")
+        m = merged(f"{rd}/ema_snaps/ep{e:03d}/seed42", "valid", B)
         if m is None:
-            todo = [x for x in snaps if x >= e and merged(f"{rd}/ema_snaps/ep{x:03d}/seed42", "valid") is None][:WAVE]
+            todo = [x for x in snaps if x >= e and merged(f"{rd}/ema_snaps/ep{x:03d}/seed42", "valid", B) is None][:WAVE]
             break
         pts.append([e, m[0], m[1]])
         if best is None or m > best:
@@ -73,8 +80,8 @@ def plan_one(D, B):
             "first_is_best": bool(pts) and best_e == pts[0][0]}
 
 
-def plan(B):
-    out = {D: plan_one(D, B) for D in DS}
+def plan(B, start=START):
+    out = {D: plan_one(D, B, int(start)) for D in DS}
     for D, p in out.items():                                  # selected snapshot -> its own rule dir (emahr), valid result included
         if p.get("done") and p["best_epoch"] is not None:
             dst = rule_dir(D, B, "emahr")
@@ -147,4 +154,4 @@ def report(B):
 
 
 if __name__ == "__main__":
-    {"plan": plan, "report": report}[sys.argv[1]](sys.argv[2])
+    {"plan": plan, "report": report}[sys.argv[1]](*sys.argv[2:])

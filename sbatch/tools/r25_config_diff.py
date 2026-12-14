@@ -5,6 +5,8 @@
                 sel     nothing (callbacks only; checked on the smoke run)     cos100  epochs (100)          wu05   warmup_ratio (0.05)
                 bs2048  gradient_accumulation_steps (8)                         b2098   adam_beta2 (TrainingArguments wrapper -> smoke run)
                 lr1e3 / lr3e3  learning_rate                                    dm256   d_model, d_ff, num_heads, n_params      l6  layers, n_params
+              §25.7 ablations: noinit n_params (standard embeddings) | noitem model_class, struct_mode, n_params | nomv tasks + the
+                example counts that follow from it (train_examples_per_task.* / per_epoch) | lr5e4 learning_rate
               -> geo/gate/<D>/r25_config_diff.json runs.r25_<VAR>
   --r22 VARS  sbatch/r22/run_r22_train.sh lr variants (E9k4_lr1e3 / _lr2e3 / _lr3e3) vs the method's own command (lr 5e-4): only the
               learning rate may differ, 5e-4 -> the suffix's lr -> geo/gate/<D>/r22_config_diff.json runs.<NAME> (what run_r22_train.sh
@@ -22,7 +24,10 @@ OK = {"Mref": set(), "sel": set(), "cos100": {"resolved_args.epochs", "training_
       "bs2048": {"resolved_args.gradient_accumulation_steps", "training_args.gradient_accumulation_steps"},
       "b2098": {"training_args.adam_beta2"}, "lr1e3": LR, "lr3e3": LR,
       "dm256": {"model_config.d_model", "model_config.d_ff", "model_config.num_heads", "n_params"},
-      "l6": {"model_config.num_layers", "model_config.num_decoder_layers", "n_params"}}
+      "l6": {"model_config.num_layers", "model_config.num_decoder_layers", "n_params"},
+      "lr5e4": LR, "noinit": {"n_params"}, "noitem": {"model_class", "model_config.struct_mode", "n_params"},
+      "nomv": {"resolved_args.tasks", "train_examples_per_epoch"}}
+PREFIX_OK = {"nomv": ("train_examples_per_task",)}            # flattened per-task keys (seqrec_mv -> seqrec)
 NOT_IN_DRY = {"n_params", "training_args.adam_beta2"}          # wrapper fields / derived: checked on the smoke run
 SUFFIX_LR = {"lr1e3": 1e-3, "lr2e3": 2e-3, "lr3e3": 3e-3}
 
@@ -56,6 +61,9 @@ def main():
             toks = V.split("_")
             okset = set().union(*(OK[t] for t in toks))
             cls = classify(ref, json.load(open(f"{DRY}/{D}/r25_{V}/dryrun.json")), okset)
+            pre = tuple(x for t in toks for x in PREFIX_OK.get(t, ()))
+            for k in [k for k in cls["UNINTENDED"] if pre and k.startswith(pre)]:
+                cls["allowed"][k] = cls["UNINTENDED"].pop(k)
             missing = sorted(k for k in okset - NOT_IN_DRY if not any(k == x or x.startswith(k) for x in cls["allowed"]))
             ok = not cls["UNINTENDED"] and not missing
             allok &= ok

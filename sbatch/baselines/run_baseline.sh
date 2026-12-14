@@ -54,6 +54,8 @@ esac
 # §24 baseline tuning (docs/MFD_REPORT.md §24.4): LR_OVERRIDE / BS_OVERRIDE change only the learning rate / per-device batch, used with
 # OUTROOT=mmgen_runs/baselines_tuned/... (the frozen baselines/ runs are never touched); unset = the baseline's own settings.
 LR=${LR_OVERRIDE:-$LR}; BS=${BS_OVERRIDE:-$BS}
+# §25.7 (chain under F's recipe): EPOCHS_OVERRIDE = length of the cosine schedule (F: 400); unset = 200 as always.
+EPOCHS=${EPOCHS_OVERRIDE:-200}
 # run_config.json: written BEFORE training; finetune_ext adds every resolved argument + the T5 config.
 # (config.json in $OUT is the HF model config, overwritten on every save.) Eval stage: config_eval.json.
 CFG=$OUT/run_config.json; [ "$STAGE" = eval ] && CFG=$OUT/config_eval.json
@@ -61,7 +63,7 @@ CFG=$OUT/run_config.json; [ "$STAGE" = eval ] && CFG=$OUT/config_eval.json
 cat > $CFG <<EOF
 {"dataset":"$D","baseline":"$B","seed":$SEED,"index_file":"$IDX","image_index_file":"$IIDX","tasks":"$TASKS",
  "test_tasks":"$TESTS","model_class":"$MC","per_device_batch_size":$BS,"gradient_accumulation_steps":4,
- "effective_batch":$((BS*4)),"learning_rate":"$LR","weight_decay":0.01,"epochs":200,"patient":10,
+ "effective_batch":$((BS*4)),"learning_rate":"$LR","weight_decay":0.01,"epochs":$EPOCHS,"patient":10,
  "lr_scheduler":"cosine","warmup_ratio":0.01,"max_his_len":20,"prompt_num":4,"num_beams":20,
  "dataloader_num_workers":$NW,"tokenizer_dir":"/scratch/yw8866/mmgen_runs/baselines/$D/tok","git_commit":"$(cd $REPO && git rev-parse HEAD)","job_id":"${SLURM_JOB_ID:-}"}
 EOF
@@ -80,7 +82,7 @@ if [ "$STAGE" != eval ] && [ ! -f $OUT/train_stats.json ]; then
   torchrun --nproc_per_node=1 --master_port=$PORT $ENTRY --model_class $MC --stats_file $OUT/train_stats.json --dataloader_num_workers $NW \
     --run_config_file $CFG \
     --seed $SEED --data_path $DATA --dataset $D --output_dir $OUT --base_model ./config/ckpt \
-    --per_device_batch_size $BS --gradient_accumulation_steps 4 --learning_rate $LR --epochs 200 --weight_decay 0.01 \
+    --per_device_batch_size $BS --gradient_accumulation_steps 4 --learning_rate $LR --epochs $EPOCHS --weight_decay 0.01 \
     --save_and_eval_strategy epoch --logging_step 50 --max_his_len 20 --prompt_num 4 --patient 10 \
     --index_file $IDX --image_index_file $IIDX --tasks $TASKS --valid_task seqrec > $OUT/train.log 2>&1
 fi

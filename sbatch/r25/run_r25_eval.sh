@@ -6,6 +6,7 @@
 # Env: D, RUN (run dir name), SEED, M (frozen macrec/ copy). OUTSUB (default r21_eval) / FDUMP (1|0) for the identity check.
 # A run with r25_select.json (VAR sel): every rule's checkpoint run dir <RUN>__<rule> is evaluated instead of <RUN>; rules that picked
 # the same weights (same kind and epoch) share one evaluation (copied).
+# EVAL_RULES (§25.7, space-separated, e.g. "ema999hr" = F's rule): evaluate only these rules' checkpoints (others stay on disk).
 set -euo pipefail
 source /ext3/env.sh && conda activate py310
 RUNS=/scratch/yw8866/mmgen_runs; IDX=.index_md122_a05_ep500_reassign.json; V1=$RUNS/md/sids/v1/$D/1+2+2
@@ -17,6 +18,7 @@ if [ -f $SEL ]; then
 import json; c = json.load(open('$SEL'))['checkpoints']; seen = {}
 for n, v in c.items():
     if v.get('epoch') is None and n != 'avg5': continue
+    if '${EVAL_RULES:-}'.split() and n not in '${EVAL_RULES:-}'.split(): continue
     key = n if n == 'avg5' else f\"{v['kind']}:{v['epoch']}\"
     print(v['run'] + ':' + seen.setdefault(key, v['run']))")
 else

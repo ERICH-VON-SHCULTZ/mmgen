@@ -24,18 +24,18 @@ def main():
     d = f"{RUNS}/geo/gate/r25_smoke/{D}/r25_{V}"
     s, r = json.load(open(f"{d}/smoke.json")), json.load(open(f"{d}/smoke_r25.json"))
     t5 = s["info"]["t5"]
-    exp = {"learning_rate": 1e-3 if "lr1e3" in t else 3e-3 if "lr3e3" in t else 2e-3,
+    exp = {"learning_rate": 1e-3 if "lr1e3" in t else 3e-3 if "lr3e3" in t else 5e-4 if "lr5e4" in t else 2e-3,
            "num_train_epochs": 100 if "cos100" in t else 400, "warmup_ratio": 0.05 if "wu05" in t else 0.01,
            "gradient_accumulation_steps": 8 if "bs2048" in t else 4, "adam_beta2": 0.98 if "b2098" in t else 0.999,
            "r25_select": 2 if "sel" in t else 0, "r25_ema": [0.999, 0.9999] if "sel" in t else [],
            "d_model": 256 if "dm256" in t else 128, "d_ff": 2048 if "dm256" in t else 1024, "num_heads": 12 if "dm256" in t else 6,
            "num_layers": 6 if "l6" in t else 4, "num_decoder_layers": 6 if "l6" in t else 4, "dropout_rate": 0.1,
-           "per_device_train_batch_size": 256, "max_grad_norm": 1.0, "prediction_loss_only": False, "geo_installed": True, "item_enc": True}
+           "per_device_train_batch_size": 256, "max_grad_norm": 1.0, "prediction_loss_only": False, "geo_installed": "noinit" not in t, "item_enc": "noitem" not in t}
     got = {"learning_rate": r["learning_rate"], "num_train_epochs": r["num_train_epochs"], "warmup_ratio": r["warmup_ratio"],
            "gradient_accumulation_steps": r["gradient_accumulation_steps"], "adam_beta2": r["adam_betas"][0][1],
            "r25_select": r["r25_select"], "r25_ema": r["r25_ema"], **{k: t5[k] for k in ("d_model", "d_ff", "num_heads", "num_layers",
            "num_decoder_layers", "dropout_rate")}, "per_device_train_batch_size": r["per_device_train_batch_size"],
-           "max_grad_norm": r["max_grad_norm"], "prediction_loss_only": r["prediction_loss_only"], "geo_installed": s["info"]["geo_installed"], "item_enc": s["info"]["item_enc"]}
+           "max_grad_norm": r["max_grad_norm"], "prediction_loss_only": r["prediction_loss_only"], "geo_installed": s["info"]["geo_installed"], "item_enc": bool(s["info"]["item_enc"])}
     bad = {k: (exp[k], got[k]) for k in exp if (abs(exp[k] - got[k]) > 1e-12 if isinstance(exp[k], float) else exp[k] != got[k])}
     ok = bool(s["ok"]) and bool(r["ok"]) and not bad
     print(f"smoke r25_{V}: {'OK' if ok else 'NOT OK'} smoke.ok {s['ok']} smoke_r25.ok {r['ok']} mismatches {bad}")

@@ -21,6 +21,8 @@ Each rule's checkpoint -> <run root>/<run>__<rule>/seed<S>/; summary <output_dir
 Smoke (--smoke_steps N): <output_dir>/smoke_cema.json; checks: live TrainingArguments == the baseline's seed-42 training_args.bin
 (--cema_ref_args; all fields but paths / run names), EarlyStopping replaced, own loss loop == HF evaluate(), EMA finite and != raw,
 snapshot save -> reload (eval_split's loader) gives the same parameters, and a 14-epoch rule simulation with scripted losses.
+  --cema_ref_allow k=v+k=v   (§25.7, chain under F's recipe) TrainingArguments fields that MAY differ from --cema_ref_args, each only
+                      to the stated value (e.g. learning_rate=0.002+num_train_epochs=400); every other field must still match.
 """
 import collections
 import copy
@@ -50,6 +52,7 @@ DECAY = float(pop("--cema_decay", 0.999))
 SNAP = int(pop("--cema_snap", 4))
 EXTRA = int(pop("--cema_extra", 40))
 REF_ARGS = pop("--cema_ref_args")
+REF_ALLOW = dict(kv.split("=", 1) for kv in pop("--cema_ref_allow", "").split("+") if kv)
 SMOKE = int(arg("--smoke_steps", 0))
 DRY = "--dump_file" in sys.argv
 PATIENCE = int(arg("--patient"))
@@ -211,6 +214,9 @@ if __name__ == "__main__":
                 live = args.to_dict()
                 diff = {k: [ref.get(k), live.get(k)] for k in set(ref) | set(live)
                         if k not in PATH_FIELDS and str(ref.get(k)) != str(live.get(k))}
+                res["args_allowed_diff"] = {k: v for k, v in diff.items() if k in REF_ALLOW and float(v[1]) == float(REF_ALLOW[k])}
+                res["args_allow"] = REF_ALLOW
+                diff = {k: v for k, v in diff.items() if k not in res["args_allowed_diff"]}
             res["args_diff_vs_ref"] = diff
             # (b) own loss loop == HF evaluate() on the raw weights
             self.in_check = True
@@ -248,7 +254,7 @@ if __name__ == "__main__":
             model.train()
             res.update({"loss_hf": hf, "loss_own": own, "loss_abs_diff": abs(hf - own), "ema_finite": bool(ema_ok), "ema_max_abs_diff": ema_diff,
                         "reload_same_params": bool(reload_same), "sim": {"summary": j, "dirs": dirs, "snaps_ok": snaps_ok, "ok": sim_ok}})
-            res["ok"] = (diff == {} if REF_ARGS else False) and "NoStop" in res["callbacks"] and "EarlyStoppingCallback" not in res["callbacks"] \
+            res["ok"] = (diff == {} if REF_ARGS else False) and set(res.get("args_allowed_diff", {})) == set(REF_ALLOW) and "NoStop" in res["callbacks"] and "EarlyStoppingCallback" not in res["callbacks"] \
                 and res["loss_abs_diff"] < 1e-5 and ema_ok and ema_diff > 0 and reload_same and sim_ok
             json.dump(res, open(os.path.join(OUT, "smoke_cema.json"), "w"), indent=1, default=str)
             print("[finetune_cema] smoke", json.dumps(res, default=str), flush=True)

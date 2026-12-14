@@ -11,6 +11,11 @@
 #   b2098    T2d: AdamW beta2 0.98 (--r25_adam_beta2; HF default 0.999)
 #   lr1e3 lr3e3   learning rate 1e-3 / 3e-3 (M 2e-3)
 #   dm256    d_model 256, d_ff 2048, 12 heads, d_kv 64 (M 128 / 1024 / 6 / 64)        l6   6 + 6 layers (M 4 + 4)
+#   §25.7 ablations of F (= sel; F's rule ema999hr), each removes ONE component and keeps F's recipe (lr, EMA, rules, 400-epoch cosine):
+#   noinit   no codebook init (--geo none --item_enc: standard embeddings, item-level input kept; = §24.6 noinit)
+#   noitem   no item-level encoder input (--geo codebook, no --item_enc = V2-MFD; 400 epochs like F, NOT V2-MFD's own 200 cap)
+#   nomv     no multi-view history (--tasks seqrec: full view only in training)
+#   lr5e4    learning rate 5e-4 (the ablated models' own stable lr, §24.6; second row per ablation)
 #   e.g. VAR=sel, VAR=cos100_wu05, VAR=bs2048_lr3e3, VAR=dm256_lr1e3, VAR=sel_cos100
 # Env: D, VAR, SEED, M (frozen macrec/ copy), DRYRUN (0|1), SMOKE (0|1).
 # -> mmgen_runs/mfd/<D>/r25_<VAR>/seed<S> (sel: also the per-rule checkpoint run dirs r25_<VAR>__<rule>/seed<S>).
@@ -20,6 +25,7 @@ source /ext3/env.sh && conda activate py310
 RUNS=/scratch/yw8866/mmgen_runs; REPO=/scratch/yw8866/mmgen; DRYRUN=${DRYRUN:-0}; SMOKE=${SMOKE:-0}
 SID=1+2+2; IDX=.index_md122_a05_ep500_reassign.json
 EPOCHS=400; LR=2e-3; WD=0.01; DROP=0.1; DM=128; DFF=1024; NH=6; NL=4; GA=4; WU=0.01; EXTRA=""
+GEOARGS="--geo codebook --item_enc"; TASKS=seqrec_mv
 for t in ${VAR//_/ }; do
   case $t in
     Mref) ;;
@@ -28,7 +34,10 @@ for t in ${VAR//_/ }; do
     wu05)   WU=0.05 ;;
     bs2048) GA=8 ;;
     b2098)  EXTRA="$EXTRA --r25_adam_beta2 0.98" ;;
-    lr1e3)  LR=1e-3 ;;  lr3e3) LR=3e-3 ;;
+    lr1e3)  LR=1e-3 ;;  lr3e3) LR=3e-3 ;;  lr5e4) LR=5e-4 ;;
+    noinit) GEOARGS="--geo none --item_enc" ;;
+    noitem) GEOARGS="--geo codebook" ;;
+    nomv)   TASKS=seqrec ;;
     dm256)  DM=256; DFF=2048; NH=12 ;;
     l6)     NL=6 ;;
     *) echo "unknown VAR token $t (VAR=$VAR)"; exit 1 ;;
@@ -59,9 +68,9 @@ fi
 if [ ! -f $OUT/train_stats.json ]; then
 cat > $OUT/run_config.json <<JSON
 {"dataset":"$D","run":"$NAME","variant":"$VAR","base":"M = P1a at lr 2e-3 (§24.7)","r25_args":"$EXTRA","learning_rate":"$LR","weight_decay":$WD,
- "dropout_rate":$DROP,"d_model":$DM,"d_ff":$DFF,"num_heads":$NH,"num_layers":$NL,"sid":"$SID","geo_args":"--geo codebook --item_enc",
+ "dropout_rate":$DROP,"d_model":$DM,"d_ff":$DFF,"num_heads":$NH,"num_layers":$NL,"sid":"$SID","geo_args":"$GEOARGS",
  "seed":$SEED,"index_file":"$IDX","v1_index_sha256":"$(cut -d' ' -f1 $V1/index.sha256)","tokenizer_ckpt":"$TOKCK",
- "entry":"finetune_r25.py","tasks":"seqrec_mv","per_device_batch_size":256,"gradient_accumulation_steps":$GA,"epochs":$EPOCHS,"patient":10,
+ "entry":"finetune_r25.py","tasks":"$TASKS","per_device_batch_size":256,"gradient_accumulation_steps":$GA,"epochs":$EPOCHS,"patient":10,
  "lr_scheduler":"cosine","warmup_ratio":$WU,"max_his_len":20,"prompt_num":4,"control":"mfd/$D/r24_lr2e3/seed$SEED",
  "git_commit":"$(cd $REPO && git rev-parse HEAD)","job_id":"${SLURM_JOB_ID:-}"}
 JSON
@@ -69,11 +78,11 @@ fi
 cd $M
 ENTRY="finetune_r25.py $EXTRA"; [ "$DRYRUN" = 1 ] && ENTRY="$ENTRY --dump_file $OUT/dryrun.json"
 [ "$SMOKE" = 1 ] && ENTRY="$ENTRY --smoke_steps 5"
-[ -f $OUT/train_stats.json ] || torchrun --nproc_per_node=1 --master_port=$PORT $ENTRY --geo codebook --item_enc --mfd --geo_ckpt $TOKCK \
+[ -f $OUT/train_stats.json ] || torchrun --nproc_per_node=1 --master_port=$PORT $ENTRY $GEOARGS --mfd --geo_ckpt $TOKCK \
   --geo_report $OUT/geo_init.json --model_class plain \
   --stats_file $OUT/train_stats.json --dataloader_num_workers 2 --run_config_file $OUT/run_config.json \
   --seed $SEED --data_path $RUNS/data --dataset $D --output_dir $OUT --base_model $BASE \
   --per_device_batch_size 256 --gradient_accumulation_steps $GA --learning_rate $LR --epochs $EPOCHS --weight_decay $WD \
   --warmup_ratio $WU --save_and_eval_strategy epoch --logging_step 50 --max_his_len 20 --prompt_num 4 --patient 10 \
-  --index_file $IDX --image_index_file $IDX --tasks seqrec_mv --valid_task seqrec > $OUT/train.log 2>&1
+  --index_file $IDX --image_index_file $IDX --tasks $TASKS --valid_task seqrec > $OUT/train.log 2>&1
 echo "done $OUT"
