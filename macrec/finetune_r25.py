@@ -374,10 +374,31 @@ if __name__ == "__main__":
                 sj = json.load(open(os.path.join(simd, "r25_select.json")))["checkpoints"]
                 dirs = {n: os.path.exists(os.path.join(simd, f"sim__{n}", "seed", "model.safetensors")) for n in sj}
                 rl2 = load_mfd_model(os.path.join(simd, "sim__hr", "seed")).cuda().eval(); rl2.config.use_cache = False
-                sim_ok = stop_all and all(dirs.values()) and len(dirs) == 2 * len(sel.kinds) + 1 and sj["loss"]["epoch"] == 2 \
-                    and sj["loss"]["stopped_at"] == 12 and sj["avg5"]["epochs"] == [8, 12] and sj["hr"]["epoch"] == 2 \
+                # HR rules: the same weights are scored at every pass, but in a near-untrained model (noinit) near-tie ordering on the
+                # GPU moves HR / NDCG between passes (Arts noinit gate 26692700: EMA-0.9999 HR@10 0.0078 at pass 2, 0.0059 at pass 4),
+                # so the rule bookkeeping is checked against a replay of the rule on the values the simulation LOGGED (best = first
+                # strict maximum of (HR@10, NDCG@10), stop = first pass with pass - best >= PATIENCE); loss rules stay fixed (2 / 12)
+                rows = [json.loads(l) for l in open(os.path.join(simd, "r25_select.jsonl"))]
+                hr_rule_ok, exp_all_stop = {}, True
+                for k in sim.kinds:
+                    best = be = stop = None
+                    for row in rows:
+                        if f"{k}_hr10" not in row:
+                            continue
+                        v = (row[f"{k}_hr10"], row[f"{k}_ndcg10"])
+                        if best is None or v > best:
+                            best, be = v, row["epoch"]
+                        elif stop is None and row["epoch"] - be >= PATIENCE:
+                            stop = row["epoch"]
+                    nm = "hr" if k == "raw" else f"{k}hr"
+                    hr_rule_ok[nm] = sj[nm]["epoch"] == be and sj[nm]["stopped_at"] == stop
+                    exp_all_stop = exp_all_stop and stop is not None
+                loss_rules_ok = all(sj["loss" if k == "raw" else f"{k}loss"]["epoch"] == 2
+                                    and sj["loss" if k == "raw" else f"{k}loss"]["stopped_at"] == 12 for k in sim.kinds)
+                sim_ok = stop_all == exp_all_stop and all(dirs.values()) and len(dirs) == 2 * len(sel.kinds) + 1 and loss_rules_ok \
+                    and all(hr_rule_ok.values()) and sj["avg5"]["epochs"] == [8, 12] \
                     and in_tie(sim.opt_ranks(rl2, SMOKE_USERS)) >= 0.99
-                res["select_sim"] = {"stopped_all": stop_all, "saved": dirs, "checkpoints": sj, "ok": sim_ok}
+                res["select_sim"] = {"stopped_all": stop_all, "expected_all_stopped": exp_all_stop, "hr_rule_replay_ok": hr_rule_ok, "saved": dirs, "checkpoints": sj, "ok": sim_ok}
                 res["select"] = {"users": SMOKE_USERS, "loss_hf": hf, "loss_own": own, "loss_abs_diff": abs(hf - own),
                                  "opt_vs_deploy_same_rank_share": float((r_opt == r_dep).float().mean()),
                                  "opt_metrics": metrics(r_opt), "deploy_metrics": metrics(r_dep),
@@ -392,8 +413,10 @@ if __name__ == "__main__":
                 # near-ties: a rank counts as equal when it lies inside the target's tie interval (candidates within TIE of its score);
                 # without codebook init every added SID row starts identical (HF mean-resizing, AGENTS.md §6), so after 5 steps most
                 # candidates of an f bucket tie up to float noise (noinit gate 26597653: exact share 0.84)
+                # class: the smoke process has the geometry wrapper installed, so a non-item model reloads as GeoMFDT5 (same layout,
+                # ranks checked above; noitem gates 26692701/02) -> compared without the "Geo" prefix
                 ok = ok and s["loss_abs_diff"] < 1e-5 and s["opt_vs_deploy_in_tie_share"] >= 0.99 and s["reload_in_tie_share"] >= 0.99 \
-                    and ema_ok and all(v > 0 for v in ema_diff.values()) and len(ema_diff) == len(EMA) and type(b).__name__ == type(rl).__name__ \
+                    and ema_ok and all(v > 0 for v in ema_diff.values()) and len(ema_diff) == len(EMA) and type(b).__name__.removeprefix("Geo") == type(rl).__name__.removeprefix("Geo") \
                     and sim_ok
                 model.train(was)
             res["ok"] = bool(ok)

@@ -44,6 +44,12 @@ if [ "$MODE" = gate ]; then
   done
   [ $FAIL = 0 ] && echo "ALL E-ATTN TOKENIZER GATES OK"; exit $FAIL
 fi
+if [ "$MODE" = debug ]; then   # NaN localisation (tools/eattn_nan_debug.py): replay of the exact training run, checks from epoch START
+  for DD in $D; do O=$RUNS/e_attn/debug/$DD; mkdir -p $O; TD=$(tdim $DD)
+    $SING "$PY && cd $CI && cp $T/eattn_nan_debug.py . && python -u eattn_nan_debug.py $COMMON --data_path $DATA/$DD/$DD.emb-fused-raw.npy \
+           --text_dim $TD --ckpt_dir $O --debug_start=${START:-55} --debug_out=$O" 2>&1 | grep -E "nan_debug|Error|error" | cut -c1-4000
+  done; exit 0
+fi
 [ "$MODE" = train ] || { echo "MODE?"; exit 1; }
 PIDS=()
 for DD in $D; do
