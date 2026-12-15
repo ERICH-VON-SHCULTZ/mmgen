@@ -831,4 +831,5 @@ Also update the "Last updated" date and the status line in §1.
 | `240d55c` | §25.7 gate fix: nomv soft-prompt key rename (seqrec_mv -> seqrec, same prompt) allowed in r25_config_diff; r25_ablate_submit.sh PART=mfd (MFD gates + packs only) |
 | `318e554` | §25.7 gate fix 2: finetune_r25 smoke rank checks tie-aware (rank inside the target's near-tie interval, tol 1e-4; noinit's identical initial SID rows gave exact agreement 0.84); exact shares still logged |
 | `412e030` | §25.8 final main table (TIGER-text row at own lr, lr 1e-3 side row), §25.6 C + EMA final (Games) |
-| (this) | §25.10 E-attn code (tokenizer model / entry / SID wrapper, gates, diagnostics, downstream baseline tiger_feattn, stage + report) and setup |
+| `4d10282`, `20f690d` | §25.10 E-attn code (tokenizer model / entry / SID wrapper, gates, diagnostics, downstream baseline tiger_feattn, stage + report) and setup |
+| (this) | §25.10 tokenizer smoke: wrap the loader for small catalogs (Instruments has 4 batches of 2048; gate 26699484); chain resubmitted |

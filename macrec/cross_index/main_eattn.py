@@ -64,7 +64,10 @@ def smoke(args, trainer, data, loader):
     m.train()
     it = iter(loader)
     for _ in range(args.smoke_steps):
-        x = next(it).to(trainer.device)
+        x = next(it, None)
+        if x is None:                               # small catalogs (Instruments: 4 batches of 2048) -> next epoch, as fit() would
+            it = iter(loader); x = next(it)
+        x = x.to(trainer.device)
         trainer.optimizer.zero_grad()
         out, rq_loss, _ = m(x)
         loss, _ = m.compute_loss(out, rq_loss, xs=x)
