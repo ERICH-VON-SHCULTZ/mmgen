@@ -7,8 +7,12 @@
 set -euo pipefail
 REPO=/scratch/yw8866/mmgen; L=/scratch/yw8866/mmgen_runs/logs/round25_jobs.txt; cd $REPO
 sub() { sbatch --parsable "$@"; }
+# TOK_D=<datasets> skips the (passed) tokenizer gate and retrains only those datasets (2026-12-15: Instruments NaN in 26702013)
+if [ -n "${TOK_D:-}" ]; then TG=skipped; TT=$(sub --export=ALL,MODE=train,D="$TOK_D" sbatch/eattn/eattn_tok.sbatch)
+else
 TG=$(sub --time=01:00:00 --export=ALL,MODE=gate sbatch/eattn/eattn_tok.sbatch)
 TT=$(sub --dependency=afterok:$TG --export=ALL,MODE=train sbatch/eattn/eattn_tok.sbatch)
+fi
 RUNS=""; for D in Arts Instruments Games; do for t in lr5e4 lr1e3; do RUNS="$RUNS $D:tiger_feattn:$t"; done; done
 DG=$(sub --dependency=afterok:$TT --export=ALL,RUNS="${RUNS# }" sbatch/eattn/eattn_down_gate.sbatch)
 EV=""; PK=""

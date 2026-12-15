@@ -7,7 +7,7 @@
 #   MODE=train D=...: trainings concurrently (one GPU), each refuses to start unless its gate passed; then SIDs ->
 #              $DATA/<D>/<D>.index_feattn_tiger.json (index file read by run_baseline.sh B=tiger_feattn) and a frozen copy
 #              mmgen_runs/e_attn/<D>/index.json + index.sha256 + sid_stats.json; then tools/eattn_diag.py (diagnostics)
-# Frozen copy of macrec/cross_index at job start.
+# Frozen copy of macrec/cross_index at job start. MODE=train D=<subset> retrains only those; diagnostics always on all 3 (DIAG_D).
 #SBATCH --account=torch_pr_69_tandon_advanced
 #SBATCH --partition=a100_tandon,h100_tandon,h200_tandon
 #SBATCH --nodes=1
@@ -50,8 +50,10 @@ for DD in $D; do
   python3 -c "import json, sys; sys.exit(0 if json.load(open('$RUNS/e_attn/gate/$DD/tok_diff.json'))['ok'] else 1)" \
     || { echo "E-ATTN GATE NOT PASSED ($DD)"; exit 3; }
   O=$RUNS/e_attn/$DD/tok; mkdir -p $O; TD=$(tdim $DD)
-  ( $SING "$PY && cd $CI && python -u main_eattn.py $COMMON --data_path $DATA/$DD/$DD.emb-fused-raw.npy --text_dim $TD --ckpt_dir $O \
-           > $O/train.log 2>&1 && python -u generate_indices_eattn.py --ckpt_path $O/best_collision_model.pth --content text \
+  # tokenizer training is not bit-deterministic; a NaN loss (Instruments, job 26702013, epoch 63) gets ONE unchanged retry
+  ( $SING "$PY && cd $CI && for a in 1 2; do rm -f $O/*.pth; python -u main_eattn.py $COMMON --data_path $DATA/$DD/$DD.emb-fused-raw.npy \
+           --text_dim $TD --ckpt_dir $O > $O/train.log 2>&1 && break; echo attempt \$a failed; tail -2 $O/train.log; cp $O/train.log $O/train_attempt\$a.log; \
+           [ \$a = 2 ] && exit 1; done && python -u generate_indices_eattn.py --ckpt_path $O/best_collision_model.pth --content text \
            --output_file $DATA/$DD/$DD.index_feattn_tiger.json --stats_file $O/sid_stats.json" \
     && cp $DATA/$DD/$DD.index_feattn_tiger.json $RUNS/e_attn/$DD/index.json && cp $O/sid_stats.json $RUNS/e_attn/$DD/ \
     && (cd $RUNS/e_attn/$DD && sha256sum index.json > index.sha256 && cat index.sha256) ) > $RUNS/logs/eattn_tok_${SLURM_JOB_ID}_$DD.log 2>&1 &
@@ -60,4 +62,4 @@ done
 for P in "${PIDS[@]}"; do wait $P || FAIL=1; done
 [ $FAIL = 0 ] || { echo "a tokenizer failed"; for DD in $D; do tail -5 $RUNS/logs/eattn_tok_${SLURM_JOB_ID}_$DD.log; done; exit 1; }
 for DD in $D; do cat $RUNS/e_attn/$DD/sid_stats.json; echo; done
-$SING "$PY && cd $T && EATTN_CI=$CI python eattn_diag.py $D"
+$SING "$PY && cd $T && EATTN_CI=$CI python eattn_diag.py ${DIAG_D:-Arts Instruments Games}"   # all datasets (a partial retrain keeps the others)
