@@ -1,5 +1,5 @@
 #!/bin/bash
-# One baseline run (inside the container). Env: D (Instruments|Arts|Games), B (tiger_text|tiger_image|tiger_fnorm|tiger_fnormj|tiger_fnormj_ep500|tiger_fraw|mql|mqltext|mqlimage|mdmt122|mdmv122|md*|
+# One baseline run (inside the container). Env: D (Instruments|Arts|Games), B (tiger_text|tiger_image|tiger_fnorm|tiger_fnormj|tiger_fnormj_ep500|tiger_fraw|tiger_feattn|mql|mqltext|mqlimage|mdmt122|mdmv122|md*|
 # macrec|macrecpaper), SEED, STAGE (train|eval|all; default all), NW (dataloader workers; default 2). Fine-tune with MACRec's trainer, then evaluate valid+test with trie beam
 # search (20 beams), single lists and (C/D) the MQL4GRec/MACRec merge (ensemble.py).
 set -euo pipefail
@@ -40,6 +40,7 @@ case $B in
   tiger_fnormj) IDX=.index_fnormj_tiger.json; IIDX=$IDX; TASKS=seqrec; TESTS=seqrec; MC=plain; BS=256; LR=5e-4 ;;
   tiger_fnormj_ep500) IDX=.index_fnormj_ep500_tiger.json; IIDX=$IDX; TASKS=seqrec; TESTS=seqrec; MC=plain; BS=256; LR=5e-4 ;;
   tiger_fraw)  IDX=.index_fraw_tiger.json;   IIDX=$IDX; TASKS=seqrec; TESTS=seqrec; MC=plain; BS=256;  LR=5e-4 ;;
+  tiger_feattn) IDX=.index_feattn_tiger.json; IIDX=$IDX; TASKS=seqrec; TESTS=seqrec; MC=plain; BS=256;  LR=5e-4 ;;   # §25.10 E-attn = E-raw's line, new index
   mql)         IDX=.index_lemb_mql.json; IIDX=.index_vitemb_mql.json
                TASKS=seqrec,seqimage,item2image,image2item,fusionseqrec; TESTS="seqrec seqimage"; MC=plain; BS=256; LR=5e-4 ;;
   # Plug-in (docs/PLUGIN_REPORT.md): MD v1 SID split into a text view [f t..] and an image view [f i..] used as C's two

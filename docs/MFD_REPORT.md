@@ -4440,3 +4440,48 @@ from the same evaluation files (`r21_eval/ranks.pt`, kind `1c`). Test, pooled 3 
 - Means F + 1c: Arts 0.1336 / 0.0975, Instruments 0.1363 / 0.1050, Games 0.1075 / 0.0566 (HR@10 / NDCG@10). A small, consistent gain (smaller
   than on P1a, §20: +0.0013–0.0023); stays an optional appendix setting, the main method is unchanged.
 
+
+### 25.10 E-attn: early fusion with learned cross-attention fusion (running)
+
+**Why.** The early-fusion baselines are weak (E-raw below single-modality TIGER on every dataset; E-norm uses 38–67 of 256 first-level
+codes). E-attn = E with MD-RQ-VAE's learned fusion in place of concatenation, everything else E / TIGER: "with good fusion, how far does
+early fusion get?". New, separate SID set; v1 untouched.
+
+**Tokenizer (`macrec/cross_index/models/eattn.py`, `main_eattn.py`, `generate_indices_eattn.py`).** Start = E-raw's tokenizer (MQL4GRec
+`main_single.py` RQVAE; `tokenizers.sh` E block). Kept exactly: encoder / decoder layer sizes ([2048, 1024, 512, 256, 128, 64], e_dim 32),
+3 levels × 256 + TIGER's appended collision index (`generate_indices_tiger.py`, run unchanged with the model swapped), k-means init,
+no Sinkhorn, AdamW lr 1e-3 / wd 1e-4, batch 2048, 500 epochs, eval every 2, checkpoint = best collision (E-raw's rule), seed 2023,
+inputs = E-raw's own file (raw LLaMA-7B text ‖ raw CLIP ViT-L/14 image). Changed:
+- **Fusion (choice, stated):** per-modality projections = E's encoder MLP applied to each modality separately (4096 → … → 32 and
+  768 → … → 32), then **MD-RQ-VAE v1's cross-attention module verbatim** (`fusion="xattn"`: the two 32-d latents as two tokens,
+  text→image and image→text `MultiheadAttention(32, 4 heads)` + residual + LayerNorm, `Linear(64 → 32)` + LayerNorm; 8,800 parameters,
+  identical to v1's, checked numerically against `MDRQVAE.fuse_latents` in the gate). The fused 32-d vector is the residual quantizer's
+  input. Why here: it is where v1 applies the module and the only place it exists at v1's size (32-d, 4 heads); E's first encoder layer
+  on the concatenation is itself two per-modality projections that are summed (W[x_t; x_i] = W_t x_t + W_i x_i), so E-attn keeps those
+  projections (same first-layer shape, [2048, 4096] + [2048, 768] = E's [2048, 4864]) and replaces the sum (and the shared upper
+  layers) with learned fusion. Cost: the upper encoder layers exist once per modality (≈ +2.8 M parameters, reported by the gate).
+  The alternative (fusing the raw features before E's encoder) would need the module at 2048-d (not v1's size) or a 32-d bottleneck
+  in front of E's encoder.
+- **Reconstruction (the one unavoidable addition):** two heads, text and image, each with its own MSE, equal weights (mse_text +
+  mse_image), from the quantized latent. The decoder is E's decoder unchanged ([32, …, 2048, 4864]); its last Linear is split by rows
+  into the text head (4096) and the image head (768). E's single MSE over the 4864-d concat weighted the modalities by width (4096 : 768).
+- No InfoNCE, no shared / modality-specific split, no dead-code reset (those belong to MD-RQ-VAE).
+- **Gate** (`sbatch/eattn/eattn_tok.sbatch MODE=gate`, `tools/eattn_tok_diff.py`, per dataset): 5 real optimizer steps through the
+  Trainer's optimizer (finite losses, both reconstruction terms), fusion == v1's module (same weights → max |Δ| < 1e-6, same parameter
+  count), the Trainer's own collision validation, save → reload → same codes; diff vs E-raw's checkpoint: training arguments equal
+  except output dir + the new text_dim / fusion_heads / smoke_steps; quantizer and decoder parameter shapes identical; only the encoder
+  → projections + fusion differ.
+- SIDs: `$DATA/<D>/<D>.index_feattn_tiger.json`; frozen copy + hash `mmgen_runs/e_attn/<D>/{index.json, index.sha256, sid_stats.json}`.
+- Diagnostics (`tools/eattn_diag.py` → `e_attn/diagnostics.json`) next to E-raw, E-norm, TIGER-text, TIGER-image, MD v1 1+2+2:
+  utilization per level, collision before de-duplication (MD: before reassignment), reconstruction cosine text / image, AMI of the
+  first-level code with TIGER-text's / TIGER-image's.
+
+**Downstream (exactly E / TIGER).** Baseline `tiger_feattn` in `run_baseline.sh` = E-raw's line with the new index (plain T5, TIGER
+settings, seqrec, trie beam search, 20 beams). Through the §24.4 path at TAG `lr5e4` (default, explicit token) and `lr1e3` →
+`baselines_tuned/<D>/tiger_feattn_<TAG>/seed42`. Gate `sbatch/eattn/eattn_down_gate.sbatch` = §24.4 gate (dry run vs own settings, lr
+diff, 5 real steps) + `tools/eattn_down_diff.py` (dry run == E-raw's except index file / SID vocabulary). lr selected on POOLED
+seed-42 validation HR@10 (tie → 5e-4); seeds 43 / 44 when the selected E-attn's pooled seed-42 validation HR@10 > TIGER-text's (its
+own lr, §25.8) — `sbatch/eattn/eattn_stage.sbatch` (STAGE select → final), report `tools/eattn_report.py` (`--stage`, `--final` →
+`e_attn/report.json`): test + validation HR@1/5/10, NDCG@5/10 vs E-raw, E-norm, TIGER-text, TIGER-image, MD 1+2+2 chain, C, D, F;
+paired MD chain − E-attn, F − E-attn (+ E-attn − TIGER-text, − E-raw). Placement rule: beats TIGER → replaces E-raw in the main table
+(E-raw / E-norm to the appendix); otherwise all three E variants in the appendix. Submission `sbatch/eattn/eattn_submit.sh`.
