@@ -7,7 +7,9 @@ Rows (test; mean ± std over seeds 42/43/44 where present; the seeds used are li
   F+1c     F with the test-time view ensemble on the f term (1c; config chosen on each seed's own validation by r21_eval) [§25.9]
   M        P1a lr 2e-3, no EMA (mfd/<D>/r24_lr2e3)                 P1a   P1a lr 5e-4 (mfd/<D>/mfd122_mv_geoP1a, §19)
   C        MQL4GRec, own (validation-selected) settings, merged list    D   MACRec paper setting, own settings, merged list
-  TIGER-text  lr 1e-3 (validation-selected, §24.4): baselines_tuned/<D>/tiger_text_lr1e3
+  TIGER-text  own lr (5e-4): selected on POOLED 3-dataset seed-42 validation HR@10 (0.1187 vs lr 1e-3 0.1102; §24.4 picked 1e-3 on
+              Arts + Instruments only, Games at 1e-3 valid 0.069 vs 0.099). TIGER-text lr1e-3 = side row (baselines_tuned/<D>/tiger_text_lr1e3),
+              not in the bold comparison
   TIGER-image own settings (lr 5e-4)                               E-raw  early-fusion TIGER on raw text + image features, SEED 42 ONLY
 Metrics HR@1 / HR@5 / HR@10 / NDCG@5 / NDCG@10 from per-user 0-based target ranks (MFD rows: exact ranks of r21_eval; beam-search rows:
 rebuilt from the saved beams by r24_baselines.ranks, checked against each results file's HR@10). Best per dataset and metric marked.
@@ -33,11 +35,12 @@ RB.TASKS.setdefault("tiger_fraw", (("seqrec", ".index_fraw_tiger.json"),))
 K = (("hr1", 1, False), ("hr5", 5, False), ("hr10", 10, False), ("ndcg5", 5, True), ("ndcg10", 10, True))
 FN = {k: (lambda r, n=n, g=g: np.where(r < n, 1.0 / np.log2(np.minimum(r, n) + 2.0), 0.0) if g else (r < n).astype(float))
       for k, n, g in K}
-ROWS = ("F", "F+1c", "M", "P1a", "C", "D", "TIGER-text", "TIGER-image", "E-raw")
+ROWS = ("F", "F+1c", "M", "P1a", "C", "D", "TIGER-text", "TIGER-text lr1e-3", "TIGER-image", "E-raw")
 MAIN = ("F", "M", "P1a", "C", "D", "TIGER-text", "TIGER-image", "E-raw")
 MFD = {"F": ("r25_sel__ema999hr", "plain"), "F+1c": ("r25_sel__ema999hr", "1c"), "M": ("r24_lr2e3", "plain"), "P1a": ("mfd122_mv_geoP1a", "plain")}
 BEAM = {"C": ("mql", "baselines/{D}/mql/seed{S}"), "D": ("macrecpaper", "baselines/{D}/macrecpaper/seed{S}"),
-        "TIGER-text": ("tiger_text", "baselines_tuned/{D}/tiger_text_lr1e3/seed{S}"),
+        "TIGER-text": ("tiger_text", "baselines/{D}/tiger_text/seed{S}"),
+        "TIGER-text lr1e-3": ("tiger_text", "baselines_tuned/{D}/tiger_text_lr1e3/seed{S}"),
         "TIGER-image": ("tiger_image", "baselines/{D}/tiger_image/seed{S}"), "E-raw": ("tiger_fraw", "baselines/{D}/tiger_fraw/seed{S}"),
         "C+EMA": ("mql", "baselines_tuned/{D}/mql_ema__emahr/seed{S}")}
 SEED42_ONLY = {"E-raw", "C+EMA"}
@@ -149,12 +152,12 @@ def main():
         print(f"== {D} test (mean ± std; * = best)            {hdr}")
         for row, x in out["test"][D].items():
             cells = "  ".join(f"{x[k]['mean']:.4f}±{(x[k]['std'] or 0):.4f}{'*' if x[k].get('best') else ' '}" for k, _, _ in K)
-            print(f"  {row:12s} s{','.join(map(str, x['seeds'])):10s} {cells}")
+            print(f"  {row:17s} s{','.join(map(str, x['seeds'])):10s} {cells}")
         for row, x in out["valid"][D].items():
             print(f"  valid {row:6s} s{','.join(map(str, x['seeds'])):10s} " + "  ".join(f"{x[k]['mean']:.4f}" for k, _, _ in K))
     print("== pooled test means (3 datasets)")
     for row, x in out["test_pooled"].items():
-        print(f"  {row:12s} s{','.join(map(str, x['seeds'])):10s} " + "  ".join(f"{k} {x[k]['mean']:.4f}" for k, _, _ in K))
+        print(f"  {row:17s} s{','.join(map(str, x['seeds'])):10s} " + "  ".join(f"{k} {x[k]['mean']:.4f}" for k, _, _ in K))
     for name, sec in (("test", out["paired_test"]), ("valid", out["paired_valid"])):
         print(f"== paired {name} (pooled over 3 datasets x 3 seeds; per dataset over seeds)")
         for c, x in sec.items():
