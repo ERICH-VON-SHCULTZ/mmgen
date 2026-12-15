@@ -4494,3 +4494,56 @@ own lr, §25.8) — `sbatch/eattn/eattn_stage.sbatch` (STAGE select → final), 
 `e_attn/report.json`): test + validation HR@1/5/10, NDCG@5/10 vs E-raw, E-norm, TIGER-text, TIGER-image, MD 1+2+2 chain, C, D, F;
 paired MD chain − E-attn, F − E-attn (+ E-attn − TIGER-text, − E-raw). Placement rule: beats TIGER → replaces E-raw in the main table
 (E-raw / E-norm to the appendix); otherwise all three E variants in the appendix. Submission `sbatch/eattn/eattn_submit.sh`.
+
+
+#### 25.10.1 Tokenizer diagnostics (E-attn with projection pre-norm; `e_attn/diagnostics.json`)
+
+Utilization = codes used per level (of 256; MD: f / t1 / t2 / i1 / i2). Collision = share of items whose code tuple is shared, before
+de-duplication (TIGER's appended index / MD's reassignment). Recon cos = mean cosine of the reconstruction, text / image (E variants
+split at the text width). AMI = adjusted mutual information of the first-level code with TIGER-text's / TIGER-image's first level.
+
+**Arts** (9,416 items)
+
+| tokenizer | utilization per level | collision | max group | recon cos text / image | AMI L1 vs TIGER-text / TIGER-image |
+|---|---|---|---|---|---|
+| E-attn | 63 / 163 / 195 | 9.1% | 28 | 0.947 / 0.838 | 0.509 / 0.388 |
+| E-raw | 81 / 254 / 253 | 8.4% | 18 | 0.956 / 0.793 | 0.675 / 0.287 |
+| E-norm | 42 / 248 / 255 | 7.3% | 16 | 0.945 / 0.844 | 0.526 / 0.400 |
+| TIGER-text | 86 / 254 / 256 | 9.8% | 25 | 0.960 / — | 1.000 / 0.270 |
+| TIGER-image | 144 / 256 / 256 | 7.0% | 63 | — / 0.895 | 0.270 / 1.000 |
+| MD v1 1+2+2 | 256 / 255 / 254 / 255 / 256 | 0.6% | — | 0.968 / 0.914 | 0.354 / 0.304 |
+
+**Instruments** (6,250 items)
+
+| tokenizer | utilization per level | collision | max group | recon cos text / image | AMI L1 vs TIGER-text / TIGER-image |
+|---|---|---|---|---|---|
+| E-attn | 62 / 138 / 175 | 9.0% | 10 | 0.942 / 0.848 | 0.567 / 0.465 |
+| E-raw | 73 / 237 / 248 | 8.0% | 13 | 0.952 / 0.818 | 0.687 / 0.344 |
+| E-norm | 67 / 221 / 248 | 5.3% | 6 | 0.942 / 0.859 | 0.542 / 0.515 |
+| TIGER-text | 84 / 239 / 254 | 6.1% | 15 | 0.953 / — | 1.000 / 0.326 |
+| TIGER-image | 104 / 256 / 256 | 6.1% | 10 | — / 0.902 | 0.326 / 1.000 |
+| MD v1 1+2+2 | 256 / 255 / 255 / 256 / 256 | 0.4% | — | 0.960 / 0.915 | 0.321 / 0.296 |
+
+**Games** (13,839 items)
+
+| tokenizer | utilization per level | collision | max group | recon cos text / image | AMI L1 vs TIGER-text / TIGER-image |
+|---|---|---|---|---|---|
+| E-attn | 45 / 132 / 183 | 28.1% | 70 | 0.920 / 0.858 | 0.460 / 0.502 |
+| E-raw | 98 / 255 / 256 | 7.1% | 13 | 0.941 / 0.835 | 0.624 / 0.390 |
+| E-norm | 38 / 252 / 256 | 12.6% | 105 | 0.929 / 0.873 | 0.465 / 0.535 |
+| TIGER-text | 99 / 256 / 256 | 9.1% | 13 | 0.946 / — | 1.000 / 0.283 |
+| TIGER-image | 115 / 256 / 256 | 27.8% | 2290 | — / 0.905 | 0.283 / 1.000 |
+| MD v1 1+2+2 | 256 / 253 / 255 / 255 / 256 | 1.0% | — | 0.956 / 0.918 | 0.373 / 0.373 |
+
+SID hashes (SHA-256 of `e_attn/<D>/index.json`): Arts `2396cebe…`, Instruments `69e01504…`, Games `7a285995…` (full in
+`index.sha256`). All three runs finished 500 epochs (no NaN); checkpoint = best collision (E-raw's rule).
+
+**Reading.** E-attn's first level sits between the two modalities: its AMI with TIGER-text drops from E-raw's 0.62–0.69 to 0.46–0.57
+and its AMI with TIGER-image rises from 0.29–0.39 to 0.39–0.50 — the learned fusion uses the image far more than E-raw's concatenation
+(where text dominates by width), close to E-norm's balance. Reconstruction moves the same way: image cosine above E-raw on every dataset
+(+0.02 to +0.05), text slightly below (−0.01 to −0.02). The cost is codebook use: 45–63 first-level codes (E-raw 73–98, TIGER 84–144) and
+132–163 / 175–195 at levels 2 / 3 where E-raw / TIGER use nearly all 256, so collisions are higher (9.0–9.1% on Arts / Instruments vs
+E-raw 8.0–8.4%; Games 28.1% vs 7.1%, at TIGER-image's level, 27.8%: Games' shared banner images — 25% of items share an image file —
+now reach the code, largest group 70 items). MD v1 stays far ahead on utilization (all levels ≈ 256) and collisions (0.4–1.0%) with
+the best reconstruction of both modalities. v0 (no pre-norm, Arts / Games) gave nearly the same statistics (Arts collision 9.1%,
+utilization 66 / 160 / 213; Games 18.0%), so the pre-norm does not change the picture except Games' collisions (18.0% → 28.1%).
