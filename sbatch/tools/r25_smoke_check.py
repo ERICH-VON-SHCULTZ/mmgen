@@ -44,7 +44,8 @@ def main():
     if "select" in r:
         x = r["select"]
         print(f"  select: loss hf {x['loss_hf']:.6f} own {x['loss_own']:.6f} (diff {x['loss_abs_diff']:.2e}); P1a-opt vs deploy same rank "
-              f"{x['opt_vs_deploy_same_rank_share']:.4f}; reload same rank {x['reload_same_rank_share']:.4f}; EMA max|ema - raw| "
+              f"{x['opt_vs_deploy_same_rank_share']:.4f} (in tie {x.get('opt_vs_deploy_in_tie_share', float('nan')):.4f}); reload same rank "
+              f"{x['reload_same_rank_share']:.4f} (in tie {x.get('reload_in_tie_share', float('nan')):.4f}); target tied {x.get('target_tied_share', float('nan')):.3f}; EMA max|ema - raw| "
               f"{x['ema_max_abs_diff_vs_raw']}; pass seconds {x['pass']['seconds']:.1f} on {x['users']} users; classes {x['class_baked']} / {x['class_reloaded']}")
     sys.exit(0 if ok else 1)
 

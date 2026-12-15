@@ -576,7 +576,7 @@ the MACRec number. Splits are leave-one-out: train = prefixes of `items[:-2]`, v
 | `tokenizers.sbatch` asks for `gpu:a100` only; job 21251957 waited 17 h for an A100 | submit with `--partition=a100_tandon,h100_tandon,h200_tandon --gres=gpu:1` |
 | HF schedules `epochs × floor(batches / grad_accum)` steps, so runs can end at a fractional epoch (Arts 1+3+3: 21,000 steps = epoch 198.1) | normal; the cosine schedule has finished |
 | MD-RQ-VAE tokenizer training is not bit-deterministic (GPU kernels, sklearn k-means init): a rerun gives SIDs of the same quality but different codes | expected; check it with `docs/MDRQVAE.md` A3.7; use your own NAME/TAG so the official files are not overwritten; for exact v1 use the locked files |
-| HF `resize_token_embeddings` (mean-resizing) gives every added token (all SID codes) the SAME embedding row, so an untrained model cannot distinguish codes | sanity checks on untrained models must re-init the added rows randomly (`mfd_eval.py --random_init`); trained models are unaffected |
+| HF `resize_token_embeddings` (mean-resizing) gives every added token (all SID codes) the SAME embedding row, so an untrained model cannot distinguish codes | sanity checks on untrained models must re-init the added rows randomly (`mfd_eval.py --random_init`); trained models are unaffected ; finetune_r25's 5-step smoke compares ranks inside the near-tie interval (noinit) |
 | C's seed-42 train.log prints `deepspeed='./config/ds_z3_bf16.json'`, but `finetune_contrastive.train()` sets `args.deepspeed = None` right after that print | not a config difference; compare printed args with printed args (`plugin_config_diff.py`) |
 | the chain eval's `save_seqrec_20.json` stores users in sampler order, not dataset order | align by `all_users` (= dataset index), as `sbatch/tools/mfd_paired.py` does |
 | `pack_train.sbatch` (24 CPUs, long time limit) is rejected on h200_tandon ("partition not valid for this job") | train with `--partition=a100_tandon,h100_tandon --gres=gpu:1`; H200 only for evals |
@@ -826,4 +826,5 @@ Update AGENTS.md in the **same commit** as any change that:
 
 Also update the "Last updated" date and the status line in §1.
 | `2441031` | §25.8 main table tool r25_main.py + interim table, §25.9 1c on F, §25.6 interim C + EMA, §25.7 setup, §25.5 Games seed 43 |
-| (this) | §25.7 gate fix: nomv soft-prompt key rename (seqrec_mv -> seqrec, same prompt) allowed in r25_config_diff; r25_ablate_submit.sh PART=mfd (MFD gates + packs only) |
+| `240d55c` | §25.7 gate fix: nomv soft-prompt key rename (seqrec_mv -> seqrec, same prompt) allowed in r25_config_diff; r25_ablate_submit.sh PART=mfd (MFD gates + packs only) |
+| (this) | §25.7 gate fix 2: finetune_r25 smoke rank checks tie-aware (rank inside the target's near-tie interval, tol 1e-4; noinit's identical initial SID rows gave exact agreement 0.84); exact shares still logged |
