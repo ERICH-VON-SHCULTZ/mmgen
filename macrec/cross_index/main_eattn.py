@@ -47,6 +47,7 @@ def parse_args():
     parser.add_argument("--text_dim", type=int, required=True, help="width of the text block of the concat input")
     parser.add_argument("--fusion_heads", type=int, default=4)
     parser.add_argument("--smoke_steps", type=int, default=0)
+    parser.add_argument("--pre_ln", type=int, default=1, help="LayerNorm on each projection before the fusion (models/eattn.py)")
     return parser.parse_args()
 
 
@@ -54,7 +55,7 @@ def build(args, in_dim):
     return EAttnRQVAE(text_dim=args.text_dim, in_dim=in_dim, num_emb_list=args.num_emb_list, e_dim=args.e_dim, layers=args.layers,
                       dropout_prob=args.dropout_prob, bn=args.bn, loss_type=args.loss_type, quant_loss_weight=args.quant_loss_weight,
                       kmeans_init=args.kmeans_init, kmeans_iters=args.kmeans_iters, sk_epsilons=args.sk_epsilons, sk_iters=args.sk_iters,
-                      heads=args.fusion_heads)
+                      heads=args.fusion_heads, pre_ln=getattr(args, "pre_ln", 0))   # checkpoints without the arg = v0 (no pre-norm)
 
 
 def smoke(args, trainer, data, loader):
@@ -84,7 +85,8 @@ def smoke(args, trainer, data, loader):
         z_t, z_i = torch.randn(64, args.e_dim, device=trainer.device), torch.randn(64, args.e_dim, device=trainer.device)
         fdiff = float((m.fuse_latents(z_t, z_i) - md.fuse_latents(z_t, z_i)).abs().max())
         mod_params = {k: sum(p.numel() for p in getattr(m, k).parameters()) for k in ("text_encoder", "image_encoder", "t2i", "i2t",
-                                                                                         "ln_t", "ln_i", "ln_f", "fuse", "rq", "decoder")}
+                                                                                         "ln_t", "ln_i", "ln_f", "fuse", "rq", "decoder")
+                       + (("ln_zt", "ln_zi") if m.pre_ln else ())}
         md_fusion = sum(p.numel() for k in ("t2i", "i2t", "ln_t", "ln_i", "ln_f", "fuse") for p in getattr(md, k).parameters())
     # the Trainer's own validation (collision rate over the whole catalog) and checkpoint save -> reload -> same codes
     maxv, minv, coll = trainer._valid_epoch(loader)

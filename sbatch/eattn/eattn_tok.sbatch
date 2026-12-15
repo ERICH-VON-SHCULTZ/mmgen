@@ -56,10 +56,9 @@ for DD in $D; do
   python3 -c "import json, sys; sys.exit(0 if json.load(open('$RUNS/e_attn/gate/$DD/tok_diff.json'))['ok'] else 1)" \
     || { echo "E-ATTN GATE NOT PASSED ($DD)"; exit 3; }
   O=$RUNS/e_attn/$DD/tok; mkdir -p $O; TD=$(tdim $DD)
-  # tokenizer training is not bit-deterministic; a NaN loss (Instruments, job 26702013, epoch 63) gets ONE unchanged retry
-  ( $SING "$PY && cd $CI && for a in 1 2; do rm -f $O/*.pth; python -u main_eattn.py $COMMON --data_path $DATA/$DD/$DD.emb-fused-raw.npy \
-           --text_dim $TD --ckpt_dir $O > $O/train.log 2>&1 && break; echo attempt \$a failed; tail -2 $O/train.log; cp $O/train.log $O/train_attempt\$a.log; \
-           [ \$a = 2 ] && exit 1; done && python -u generate_indices_eattn.py --ckpt_path $O/best_collision_model.pth --content text \
+  # the run is deterministic (seed 2023): a retry repeats a NaN exactly (26709853), so there is none; v1 model = projection pre-norm
+  ( $SING "$PY && cd $CI && rm -f $O/*.pth && python -u main_eattn.py $COMMON --data_path $DATA/$DD/$DD.emb-fused-raw.npy \
+           --text_dim $TD --ckpt_dir $O > $O/train.log 2>&1 && python -u generate_indices_eattn.py --ckpt_path $O/best_collision_model.pth --content text \
            --output_file $DATA/$DD/$DD.index_feattn_tiger.json --stats_file $O/sid_stats.json" \
     && cp $DATA/$DD/$DD.index_feattn_tiger.json $RUNS/e_attn/$DD/index.json && cp $O/sid_stats.json $RUNS/e_attn/$DD/ \
     && (cd $RUNS/e_attn/$DD && sha256sum index.json > index.sha256 && cat index.sha256) ) > $RUNS/logs/eattn_tok_${SLURM_JOB_ID}_$DD.log 2>&1 &

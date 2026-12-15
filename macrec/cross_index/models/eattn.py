@@ -27,7 +27,7 @@ from .rq import ResidualVectorQuantizer
 
 class EAttnRQVAE(nn.Module):
     def __init__(self, text_dim, in_dim, num_emb_list=None, e_dim=32, layers=None, dropout_prob=0.0, bn=False, loss_type="mse",
-                 quant_loss_weight=1.0, kmeans_init=False, kmeans_iters=100, sk_epsilons=None, sk_iters=100, use_linear=0, heads=4):
+                 quant_loss_weight=1.0, kmeans_init=False, kmeans_iters=100, sk_epsilons=None, sk_iters=100, use_linear=0, heads=4, pre_ln=0):
         super().__init__()
         assert loss_type == "mse", loss_type
         self.text_dim, self.image_dim, self.in_dim = text_dim, in_dim - text_dim, in_dim
@@ -36,6 +36,13 @@ class EAttnRQVAE(nn.Module):
         # per-modality projections (E's encoder sizes)
         self.text_encoder = MLPLayers(layers=[self.text_dim] + layers + [e_dim], dropout=dropout_prob, bn=bn)
         self.image_encoder = MLPLayers(layers=[self.image_dim] + layers + [e_dim], dropout=dropout_prob, bn=bn)
+        # pre-norm of the projections (2026-12-15, pre_ln=1): without MD-RQ-VAE's text / image branches and InfoNCE, every path from
+        # z_t / z_i to the loss is LayerNorm'd (scale-invariant), so their norm drifts (Instruments: 4.6k -> 24k over epochs 60-62)
+        # until the attention logits overflow and the gradients go inf (NaN at epoch 63, tools/eattn_nan_debug.py). LayerNorm on each
+        # projection bounds the fusion input; the fusion module itself stays v1's. pre_ln=0 = the first (v0) runs.
+        self.pre_ln = int(pre_ln)
+        if self.pre_ln:
+            self.ln_zt, self.ln_zi = nn.LayerNorm(e_dim), nn.LayerNorm(e_dim)
         # MD-RQ-VAE v1 cross-attention fusion (models/mdrqvae.py, fusion="xattn"), same attribute names and sizes
         self.t2i = nn.MultiheadAttention(e_dim, heads, batch_first=True)
         self.i2t = nn.MultiheadAttention(e_dim, heads, batch_first=True)
@@ -53,7 +60,10 @@ class EAttnRQVAE(nn.Module):
         return self.ln_f(self.fuse(torch.cat([a_t, a_i], dim=-1)))
 
     def encode(self, x):
-        return self.fuse_latents(self.text_encoder(x[:, :self.text_dim]), self.image_encoder(x[:, self.text_dim:]))
+        z_t, z_i = self.text_encoder(x[:, :self.text_dim]), self.image_encoder(x[:, self.text_dim:])
+        if self.pre_ln:
+            z_t, z_i = self.ln_zt(z_t), self.ln_zi(z_i)
+        return self.fuse_latents(z_t, z_i)
 
     def forward(self, x, use_sk=True):
         x_q, rq_loss, indices, distances = self.rq(self.encode(x), use_sk=use_sk)

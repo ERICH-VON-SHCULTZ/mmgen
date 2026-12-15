@@ -10,5 +10,5 @@ from models.eattn import EAttnRQVAE
 
 ck_path = sys.argv[sys.argv.index("--ckpt_path") + 1]
 a = torch.load(ck_path, map_location="cpu", weights_only=False)["args"]
-G.RQVAE = lambda **kw: EAttnRQVAE(text_dim=a.text_dim, heads=a.fusion_heads, **kw)
+G.RQVAE = lambda **kw: EAttnRQVAE(text_dim=a.text_dim, heads=a.fusion_heads, pre_ln=getattr(a, "pre_ln", 0), **kw)
 G.main()

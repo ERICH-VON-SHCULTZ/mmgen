@@ -4466,6 +4466,15 @@ inputs = E-raw's own file (raw LLaMA-7B text ‖ raw CLIP ViT-L/14 image). Chang
   mse_image), from the quantized latent. The decoder is E's decoder unchanged ([32, …, 2048, 4864]); its last Linear is split by rows
   into the text head (4096) and the image head (768). E's single MSE over the 4864-d concat weighted the modalities by width (4096 : 768).
 - No InfoNCE, no shared / modality-specific split, no dead-code reset (those belong to MD-RQ-VAE).
+- **Projection pre-norm (added 2026-12-15, after a NaN; choice, stated):** a LayerNorm(32) on each projection before the fusion
+  (128 parameters; the fusion module itself is still v1's). Why: the first run (v0, no pre-norm) diverged on Instruments at epoch 63,
+  deterministically (seed 2023; two unchanged reruns reproduced every epoch). Localisation (`tools/eattn_nan_debug.py`, replay with
+  per-step checks): no forward NaN; the gradients of both projections and `i2t`'s input projection went 0.15 → 2.6e3 → 2e11 → inf
+  over epochs 62–63 while the projection norms grew 4.6k → 24k. In v1 the per-modality latents also feed the text / image branches
+  and InfoNCE, which tie their scale to the loss; without those every path from z_t / z_i to the loss is LayerNorm'd (scale-invariant),
+  so their norm drifts until the attention logits overflow. Arts / Games v0 finished (collision 9.1% / 18.0%) but drift the same way;
+  all three datasets were retrained with the pre-norm so the set is one model. Gradient clipping / a lower lr would not stop the drift.
+  v0 SIDs and checkpoints kept as controls in `mmgen_runs/e_attn/v0_nopreln/`.
 - **Gate** (`sbatch/eattn/eattn_tok.sbatch MODE=gate`, `tools/eattn_tok_diff.py`, per dataset): 5 real optimizer steps through the
   Trainer's optimizer (finite losses, both reconstruction terms), fusion == v1's module (same weights → max |Δ| < 1e-6, same parameter
   count), the Trainer's own collision validation, save → reload → same codes; diff vs E-raw's checkpoint: training arguments equal

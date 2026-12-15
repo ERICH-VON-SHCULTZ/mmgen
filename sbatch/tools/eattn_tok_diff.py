@@ -21,12 +21,12 @@ ref = torch.load(f"{R}/baselines/{D}/tok/tiger_fraw/best_collision_model.pth", m
 new = torch.load(f"{G}/smoke/smoke.pth", map_location="cpu", weights_only=False)
 sm = json.load(open(f"{G}/smoke/smoke.json"))
 ra, na = vars(ref["args"]), vars(new["args"])
-NEW_OK, PATH = {"text_dim", "fusion_heads", "smoke_steps"}, {"ckpt_dir"}
+NEW_OK, PATH = {"text_dim", "fusion_heads", "smoke_steps", "pre_ln"}, {"ckpt_dir"}   # pre_ln: projection pre-norm (models/eattn.py)
 arg_diff = {k: [ra.get(k, "<absent>"), na.get(k, "<absent>")] for k in sorted(set(ra) | set(na)) if ra.get(k, "<absent>") != na.get(k, "<absent>")}
 args_unintended = {k: v for k, v in arg_diff.items() if k not in NEW_OK | PATH}
 rs = {k: tuple(v.shape) for k, v in ref["state_dict"].items()}
 ns = {k: tuple(v.shape) for k, v in new["state_dict"].items()}
-FUSION = ("text_encoder.", "image_encoder.", "t2i.", "i2t.", "ln_t.", "ln_i.", "ln_f.", "fuse.")
+FUSION = ("text_encoder.", "image_encoder.", "ln_zt.", "ln_zi.", "t2i.", "i2t.", "ln_t.", "ln_i.", "ln_f.", "fuse.")
 shape_unintended = {}
 for k in sorted(set(rs) | set(ns)):
     a, b = rs.get(k), ns.get(k)
