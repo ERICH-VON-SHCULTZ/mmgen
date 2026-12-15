@@ -4454,7 +4454,7 @@ no Sinkhorn, AdamW lr 1e-3 / wd 1e-4, batch 2048, 500 epochs, eval every 2, chec
 inputs = E-raw's own file (raw LLaMA-7B text ‖ raw CLIP ViT-L/14 image). Changed:
 - **Fusion (choice, stated):** per-modality projections = E's encoder MLP applied to each modality separately (4096 → … → 32 and
   768 → … → 32), then **MD-RQ-VAE v1's cross-attention module verbatim** (`fusion="xattn"`: the two 32-d latents as two tokens,
-  text→image and image→text `MultiheadAttention(32, 4 heads)` + residual + LayerNorm, `Linear(64 → 32)` + LayerNorm; 8,800 parameters,
+  text→image and image→text `MultiheadAttention(32, 4 heads)` + residual + LayerNorm, `Linear(64 → 32)` + LayerNorm; 10,720 parameters,
   identical to v1's, checked numerically against `MDRQVAE.fuse_latents` in the gate). The fused 32-d vector is the residual quantizer's
   input. Why here: it is where v1 applies the module and the only place it exists at v1's size (32-d, 4 heads); E's first encoder layer
   on the concatenation is itself two per-modality projections that are summed (W[x_t; x_i] = W_t x_t + W_i x_i), so E-attn keeps those
