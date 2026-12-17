@@ -22,7 +22,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MACRec | baseline | 3 | 0.1255 / 0.0893 | 0.1310 / 0.1011 | 0.1020 / 0.0539 | (MD-MFD − MACRec +0.0055 [+0.0043, +0.0067]) | done | MFD §25.8 |
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
-| BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
+| BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -263,34 +263,65 @@ src: MFD §24.4, §24.5, §25.8; BASELINE §12.
 
 ## 4. Main results
 
-### 4.1 Test, mean ± std over seeds 42 / 43 / 44
+### 4.1 Test, mean ± std over seeds 42 / 43 / 44 (generated: `sbatch/tools/paper_main_table.py` → `mmgen_runs/paper/main_table.md`)
 
 | dataset | method | HR@1 | HR@5 | HR@10 | NDCG@5 | NDCG@10 |
 |---|---|---|---|---|---|---|
-| Arts | TIGER (text) | 0.0407 ± .0040 | 0.0763 ± .0056 | 0.0986 ± .0068 | 0.0589 ± .0049 | 0.0661 ± .0052 |
-| | TIGER (image) | 0.0425 ± .0026 | 0.0739 ± .0017 | 0.0957 ± .0015 | 0.0587 ± .0020 | 0.0657 ± .0019 |
-| | MACRec | 0.0621 ± .0015 | 0.0987 ± .0026 | 0.1255 ± .0027 | 0.0807 ± .0020 | 0.0893 ± .0021 |
-| | MQL4GRec | 0.0624 ± .0011 | 0.0996 ± .0011 | 0.1262 ± .0012 | 0.0813 ± .0011 | 0.0898 ± .0011 |
-| | **MD-MFD** | **0.0704 ± .0018*** | **0.1053 ± .0012*** | **0.1329 ± .0013*** | **0.0881 ± .0013*** | **0.0970 ± .0013*** |
-| | rel. impr. vs best baseline | +12.8% | +5.7% | +5.3% | +8.4% | +8.0% |
-| Instruments | TIGER (text) | 0.0669 ± .0013 | 0.0940 ± .0011 | 0.1154 ± .0022 | 0.0807 ± .0012 | 0.0876 ± .0015 |
-| | TIGER (image) | 0.0696 ± .0006 | 0.0937 ± .0020 | 0.1139 ± .0019 | 0.0818 ± .0015 | 0.0883 ± .0014 |
-| | MACRec | 0.0785 ± .0012 | 0.1082 ± .0009 | 0.1310 ± .0009 | 0.0938 ± .0008 | 0.1011 ± .0009 |
-| | MQL4GRec | 0.0787 ± .0006 | 0.1069 ± .0005 | 0.1310 ± .0012 | 0.0929 ± .0007 | 0.1006 ± .0008 |
-| | **MD-MFD** | **0.0820 ± .0007*** | **0.1114 ± .0008*** | **0.1359 ± .0009*** | **0.0970 ± .0004*** | **0.1048 ± .0003*** |
-| | rel. impr. vs best baseline | +4.2% | +3.0% | +3.7% | +3.4% | +3.7% |
-| Games | TIGER (text) | 0.0178 ± .0007 | 0.0552 ± .0011 | 0.0885 ± .0018 | 0.0365 ± .0009 | 0.0471 ± .0011 |
-| | TIGER (image) | 0.0157 ± .0010 | 0.0485 ± .0022 | 0.0782 ± .0030 | 0.0319 ± .0015 | 0.0415 ± .0018 |
-| | MACRec | 0.0202 ± .0007 | 0.0623 ± .0007 | 0.1020 ± .0019 | 0.0412 ± .0006 | 0.0539 ± .0010 |
-| | MQL4GRec | **0.0205 ± .0003** | 0.0627 ± .0014 | 0.1007 ± .0008 | 0.0415 ± .0009 | 0.0537 ± .0007 |
-| | **MD-MFD** | 0.0203 ± .0006 | **0.0658 ± .0011*** | **0.1067 ± .0011*** | **0.0431 ± .0007*** | **0.0562 ± .0006*** |
-| | rel. impr. vs best baseline | −1.0% | +4.9% | +4.6% | +3.9% | +4.3% |
+| Arts | BERT4Rec† | 0.0289 | 0.0697 | 0.0922 | 0.0502 | 0.0575 |
+|  | SASRec† | 0.0212 | 0.0951 | 0.1250 | 0.0610 | 0.0706 |
+|  | FDSA† | 0.0380 | 0.0832 | 0.1190 | 0.0583 | 0.0695 |
+|  | S3-Rec† | 0.0172 | 0.0739 | 0.1030 | 0.0511 | 0.0630 |
+|  | MISSRec† | 0.0479 | <u>0.1021</u> | <u>0.1321</u> | 0.0699 | 0.0815 |
+|  | P5-CID† | 0.0421 | 0.0713 | 0.0994 | 0.0607 | 0.0662 |
+|  | VIP5† | 0.0474 | 0.0704 | 0.0959 | 0.0586 | 0.0635 |
+|  | TIGER (text) | 0.0407 ± .0040 | 0.0763 ± .0056 | 0.0986 ± .0068 | 0.0589 ± .0049 | 0.0661 ± .0052 |
+|  | TIGER (image) | 0.0425 ± .0026 | 0.0739 ± .0017 | 0.0957 ± .0015 | 0.0587 ± .0020 | 0.0657 ± .0019 |
+|  | MACRec | 0.0621 ± .0015 | 0.0987 ± .0026 | 0.1255 ± .0027 | 0.0807 ± .0020 | 0.0893 ± .0021 |
+|  | MQL4GRec | <u>0.0624 ± .0011</u> | 0.0996 ± .0011 | 0.1262 ± .0012 | <u>0.0813 ± .0011</u> | <u>0.0898 ± .0011</u> |
+|  | MD-MFD | **0.0704 ± .0018*** | **0.1053 ± .0012*** | **0.1329 ± .0013*** | **0.0881 ± .0013*** | **0.0970 ± .0013*** |
+| | rel. impr. vs best other row | +12.8% | +3.1% | +0.6% | +8.4% | +8.0% |
+| Instruments | BERT4Rec† | 0.0450 | 0.0856 | 0.1081 | 0.0667 | 0.0739 |
+|  | SASRec† | 0.0318 | 0.0946 | 0.1233 | 0.0654 | 0.0746 |
+|  | FDSA† | 0.0530 | 0.0987 | 0.1249 | 0.0775 | 0.0859 |
+|  | S3-Rec† | 0.0339 | 0.0937 | 0.1123 | 0.0693 | 0.0743 |
+|  | MISSRec† | 0.0723 | <u>0.1089</u> | **0.1361** | 0.0797 | 0.0880 |
+|  | P5-CID† | 0.0512 | 0.0839 | 0.1119 | 0.0678 | 0.0704 |
+|  | VIP5† | 0.0737 | 0.0892 | 0.1071 | 0.0815 | 0.0872 |
+|  | TIGER (text) | 0.0669 ± .0013 | 0.0940 ± .0011 | 0.1154 ± .0022 | 0.0807 ± .0012 | 0.0876 ± .0015 |
+|  | TIGER (image) | 0.0696 ± .0006 | 0.0937 ± .0020 | 0.1139 ± .0019 | 0.0818 ± .0015 | 0.0883 ± .0014 |
+|  | MACRec | 0.0785 ± .0012 | 0.1082 ± .0009 | 0.1310 ± .0009 | <u>0.0938 ± .0008</u> | <u>0.1011 ± .0009</u> |
+|  | MQL4GRec | <u>0.0787 ± .0006</u> | 0.1069 ± .0005 | 0.1310 ± .0012 | 0.0929 ± .0007 | 0.1006 ± .0008 |
+|  | MD-MFD | **0.0820 ± .0007*** | **0.1114 ± .0008*** | <u>0.1359 ± .0009*</u> | **0.0970 ± .0004*** | **0.1048 ± .0003*** |
+| | rel. impr. vs best other row | +4.2% | +2.3% | -0.1% | +3.4% | +3.7% |
+| Games | BERT4Rec† | 0.0115 | 0.0426 | 0.0725 | 0.0270 | 0.0366 |
+|  | SASRec† | 0.0069 | 0.0587 | 0.0985 | 0.0333 | 0.0461 |
+|  | FDSA† | 0.0163 | 0.0614 | 0.0988 | 0.0389 | 0.0509 |
+|  | S3-Rec† | 0.0136 | 0.0527 | 0.0903 | 0.0351 | 0.0468 |
+|  | MISSRec† | 0.0201 | **0.0674** | <u>0.1048</u> | 0.0385 | 0.0499 |
+|  | P5-CID† | 0.0169 | 0.0532 | 0.0824 | 0.0331 | 0.0454 |
+|  | VIP5† | 0.0173 | 0.0480 | 0.0758 | 0.0328 | 0.0418 |
+|  | TIGER (text) | 0.0178 ± .0007 | 0.0552 ± .0011 | 0.0885 ± .0018 | 0.0365 ± .0009 | 0.0471 ± .0011 |
+|  | TIGER (image) | 0.0157 ± .0010 | 0.0485 ± .0022 | 0.0782 ± .0030 | 0.0319 ± .0015 | 0.0415 ± .0018 |
+|  | MACRec | 0.0202 ± .0007 | 0.0623 ± .0007 | 0.1020 ± .0019 | 0.0412 ± .0006 | <u>0.0539 ± .0010</u> |
+|  | MQL4GRec | **0.0205 ± .0003** | 0.0627 ± .0014 | 0.1007 ± .0008 | <u>0.0415 ± .0009</u> | 0.0537 ± .0007 |
+|  | MD-MFD | <u>0.0203 ± .0006</u> | <u>0.0658 ± .0011*</u> | **0.1067 ± .0011*** | **0.0431 ± .0007*** | **0.0562 ± .0006*** |
+| | rel. impr. vs best other row | -1.0% | -2.4% | +1.8% | +3.9% | +4.3% |
 
-- **Bold** = best per dataset and metric.
-- \* = paired 95% CI vs both MQL4GRec and MACRec above 0 (3 seeds pooled per dataset).
-- Relative improvement = MD-MFD mean / best baseline mean − 1, from the rounded means above.
+- **Row blocks.** † = numbers reported in MACRec (arXiv:2511.15122v2, Table 2), not reproduced by us; provenance in §4.4. They are
+  listed above our reproduced baselines. TIGER, MACRec and MQL4GRec are our own runs (3 seeds, mean ± std).
+- **Marks.** **Bold** = best across ALL rows (incl. †) per dataset and metric; <u>underline</u> = second best. Ranking is on the
+  shown 4-decimal values; ties share the mark.
+- **Significance.** \* = MD-MFD's paired 95% CI (3 seeds, per dataset) above 0 vs both MQL4GRec and MACRec. No tests are possible
+  against † rows (no per-user ranks).
+- **Relative improvement** = MD-MFD / best other row (incl. †) − 1, from the shown values.
+- **Count.** MD-MFD is strictly best in **12 of 15** cells. Exceptions:
+  - Instruments HR@10: MISSRec† 0.1361 vs 0.1359;
+  - Games HR@5: MISSRec† 0.0674 vs 0.0658;
+  - Games HR@1: our MQL4GRec 0.0205 vs 0.0203 (paired CI [−0.0011, +0.0007], a tie).
+  - Against the † rows alone, MD-MFD is above in 13 of 15 cells.
 
-src: MFD §25.8 (`geo/r25_main.json`, CSV `mmgen_runs/paper/r25_main_{test,valid}.csv`); 3 seeds.
+src: MFD §25.8 (`geo/r25_main.json`, `mmgen_runs/paper/r25_main_test.csv`); BASELINE §13 (`docs/data/reported_macrec_table2.csv`);
+3 seeds (ours), as reported (†).
 
 ### 4.2 Paired differences, test (3 datasets × 3 seeds)
 
@@ -321,37 +352,35 @@ src: MFD §25.8, §25.5; 3 seeds.
 Every per-dataset validation HR@10 CI is above 0. Validation and test agree in sign and size. src: MFD §25.8; 3 seeds.
 
 
-### 4.4 Baselines we did not run (as reported in MACRec, Table 2; not reproduced)
+### 4.4 Reported baselines (†): source and provenance
 
-Same datasets (identical statistics), leave-one-out, full ranking, same five metrics. Not stated there: history length, beam size,
-whether these numbers were rerun or copied (they equal MQL4GRec's paper, Table 1), seeds. No paired tests are possible. MD-MFD
-(3-seed mean) repeated for reference; **bold** = best of the reported rows.
+- **Which rows.** BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID and VIP5 are the baselines we did not run. Their numbers are copied
+  digit for digit from MACRec Table 2 and appear in §4.1 marked †.
+- **Comparability.** Same datasets (identical statistics), leave-one-out, full ranking, same five metrics. Not stated in MACRec:
+  history length, beam size, seeds, or whether these baseline numbers were rerun or copied.
+- **Our own runs.** TIGER, MACRec and MQL4GRec always use our reproduced numbers. MACRec's reported numbers for its own method are in
+  §9 for reference.
 
-| dataset | metric | BERT4Rec | SASRec | FDSA | S3-Rec | MISSRec | P5-CID | VIP5 | MD-MFD (ours) |
-|---|---|---|---|---|---|---|---|---|---|
-| Arts | HR@1 | 0.0289 | 0.0212 | 0.0380 | 0.0172 | **0.0479** | 0.0421 | 0.0474 | 0.0704 |
-| | HR@5 | 0.0697 | 0.0951 | 0.0832 | 0.0739 | **0.1021** | 0.0713 | 0.0704 | 0.1053 |
-| | HR@10 | 0.0922 | 0.1250 | 0.1190 | 0.1030 | **0.1321** | 0.0994 | 0.0959 | 0.1329 |
-| | NDCG@5 | 0.0502 | 0.0610 | 0.0583 | 0.0511 | **0.0699** | 0.0607 | 0.0586 | 0.0881 |
-| | NDCG@10 | 0.0575 | 0.0706 | 0.0695 | 0.0630 | **0.0815** | 0.0662 | 0.0635 | 0.0970 |
-| Instruments | HR@1 | 0.0450 | 0.0318 | 0.0530 | 0.0339 | 0.0723 | 0.0512 | **0.0737** | 0.0820 |
-| | HR@5 | 0.0856 | 0.0946 | 0.0987 | 0.0937 | **0.1089** | 0.0839 | 0.0892 | 0.1114 |
-| | HR@10 | 0.1081 | 0.1233 | 0.1249 | 0.1123 | **0.1361** | 0.1119 | 0.1071 | 0.1359 |
-| | NDCG@5 | 0.0667 | 0.0654 | 0.0775 | 0.0693 | 0.0797 | 0.0678 | **0.0815** | 0.0970 |
-| | NDCG@10 | 0.0739 | 0.0746 | 0.0859 | 0.0743 | **0.0880** | 0.0704 | 0.0872 | 0.1048 |
-| Games | HR@1 | 0.0115 | 0.0069 | 0.0163 | 0.0136 | **0.0201** | 0.0169 | 0.0173 | 0.0203 |
-| | HR@5 | 0.0426 | 0.0587 | 0.0614 | 0.0527 | **0.0674** | 0.0532 | 0.0480 | 0.0658 |
-| | HR@10 | 0.0725 | 0.0985 | 0.0988 | 0.0903 | **0.1048** | 0.0824 | 0.0758 | 0.1067 |
-| | NDCG@5 | 0.0270 | 0.0333 | **0.0389** | 0.0351 | 0.0385 | 0.0331 | 0.0328 | 0.0431 |
-| | NDCG@10 | 0.0366 | 0.0461 | **0.0509** | 0.0468 | 0.0499 | 0.0454 | 0.0418 | 0.0562 |
+**Provenance of MISSRec†** (all † rows: copied, not reproduced):
+- The MISSRec numbers are copied from MACRec Table 2 (arXiv:2511.15122v2) and are identical to the MISSRec column of MQL4GRec
+  Table 1 (arXiv:2504.05314v1).
+- MISSRec is not in MACRec's codebase, MQL4GRec's codebase, or our fork. Neither paper documents its configuration on these splits.
+  MQL4GRec's Appendix B has one sentence ("a multi-modal pre-training and transfer learning framework for sequential
+  recommendation"). No setup was found in the main text, the appendix (arXiv HTML, read in full), the README, or the issues (0 hits for
+  "MISSRec" / "baseline"). The arXiv / ICLR PDFs could not be text-extracted here; the HTML is the same arXiv v1.
+- The original MISSRec paper (Wang et al., ACM MM 2023, arXiv:2308.11175):
+  - pre-trains on 5 other Amazon domains (Food, CDs, Kindle, Movies, Home) and fine-tunes adapters + item-ID embeddings;
+  - uses frozen CLIP-B/32 features;
+  - uses different preprocessing (Instruments 24,962 users / 9,964 items vs. our 17,112 / 6,250; Arts 45,486 / 21,019 vs. 22,171 /
+    9,416);
+  - reports R@10/50 and N@10/50;
+  - has no Games.
+- Whether the reported numbers on these splits used cross-domain pre-training is unknown.
+- MACRec states that it did not use pre-training for MQL4GRec "to ensure a fair comparison". Its MISSRec numbers are the same as in
+  MQL4GRec's table.
 
-- MD-MFD is above the best reported row in 13 of 15 cells. The two exceptions are both MISSRec: Instruments HR@10 0.1361 vs 0.1359
-  (+0.0002) and Games HR@5 0.0674 vs 0.0658 (+0.0016).
-- Games NDCG@5 / NDCG@10: the best reported row is FDSA (0.0389 / 0.0509), not MISSRec.
-- In the paper's combined table, mark these rows "reported in [MACRec]"; the relative-improvement row in §4.1 stays against the
-  reproduced baselines.
-
-src: BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2); MFD §25.8.
+src: BASELINE §13; MACRec arXiv:2511.15122v2 (Table 2, Implementation Details); MQL4GRec arXiv:2504.05314v1 (Table 1, Appendix B);
+MISSRec arXiv:2308.11175v2 (Table 1, §3, §4.2).
 
 ---
 
@@ -607,6 +636,27 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
   - all metrics per seed in `geo/r25_main.json` and `mmgen_runs/paper/r25_main_test.csv`;
   - baselines per seed in BASELINE §2.
   - src: MFD §25.5, §25.8.
+- **MACRec reproduction gap** (our MACRec = official code with the paper's configuration, `macrecpaper`; 3-seed mean, test, vs
+  MACRec Table 2):
+
+  | dataset | metric | ours (3 seeds) | MACRec paper | abs. gap | rel. gap |
+  |---|---|---|---|---|---|
+  | Arts | HR@10 | 0.1255 | 0.1329 | -0.0074 | -5.6% |
+  | Arts | NDCG@10 | 0.0893 | 0.0953 | -0.0060 | -6.3% |
+  | Instruments | HR@10 | 0.1310 | 0.1363 | -0.0053 | -3.9% |
+  | Instruments | NDCG@10 | 0.1011 | 0.1046 | -0.0035 | -3.4% |
+  | Games | HR@10 | 0.1020 | 0.1078 | -0.0058 | -5.4% |
+  | Games | NDCG@10 | 0.0539 | 0.0565 | -0.0026 | -4.5% |
+
+  The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. (MACRec's repository config
+  as shipped is further off: Instruments −10.4% / −9.3%, 1 seed, BASELINE §1.) src: BASELINE §2, §13; `paper_main_table.py`.
+- **Draft paper text** (numbers checked against the generated table and MACRec Table 2):
+  - Table note: "† Numbers reported by MACRec, identical to those in MQL4GRec. Neither paper describes MISSRec's configuration on
+    these splits; the original MISSRec pre-trains on five additional Amazon domains, whereas all models we train use only
+    target-domain data."
+  - Main text: "MD-MFD achieves the best result in 12 of the 15 dataset–metric cells. The exceptions are MISSRec† on Instruments
+    HR@10 (0.1361 vs. 0.1359) and Games HR@5 (0.0674 vs. 0.0658), and our reproduced MQL4GRec on Games HR@1 (0.0205 vs. 0.0203;
+    the difference is not significant)."
 - **Plug-in:** MD-RQ-VAE IDs split into a text view [*s t₁ t₂*] and an image view [*s v₁ v₂*] and trained with MQL4GRec's exact
   multi-task recipe lose to MQL4GRec (merged test HR@10 −0.0055 Instruments, −0.0095 Arts, seed 42, CIs < 0). src: PLUGIN_REPORT,
   AGENTS §1.
@@ -674,6 +724,11 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
   - The view-disagreement observation (optional) is left out: it was measured with the excluded view-consistency variant.
   - §13 task mix, dense head, smoothing, region prior, auxiliary heads, E7–E10, A01 / C033 / combos, capacity, T2 schedules,
     Track B, soft labels and f-loss weighting are excluded as instructed.
+- **Main-table convention (user, 2026-12-17).** † reported rows (MACRec Table 2, only for methods we did not run) form a block
+  above our reproduced baselines; bold / underline are taken over all rows incl. †. The table is generated by
+  `sbatch/tools/paper_main_table.py`, never hand-edited.
+- **12 vs 13 of 15.** The requested sentence said 13 of 15. The generated table gives 12 of 15 over all rows: our reproduced
+  MQL4GRec is above MD-MFD on Games HR@1 (a tie by its CI). 13 of 15 holds against the † rows alone. The draft text uses 12 of 15.
 - **TIGER (text) row.** The main row is its own lr (5e-4), selected on pooled 3-dataset validation; lr 1e-3 (the Arts + Instruments
   choice) is a side row.
 - **Ladder.**
