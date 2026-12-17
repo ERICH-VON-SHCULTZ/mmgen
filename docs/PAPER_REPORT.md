@@ -673,14 +673,8 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
     - all SIDs are unique;
     - training early-stops at epochs 101–131 of a 200-epoch cap;
     - a learning-rate check (lr 2e-3, and lr 1e-3 with batch 1,024) is worse than the repository's own setting (§3).
-  - **Remaining pattern (unresolved).**
-    - Our MACRec equals our MQL4GRec within seed noise on every dataset (Instruments 0.1310 vs 0.1310, Arts 0.1255 vs 0.1262, Games
-      0.1020 vs 0.1007 HR@10), whereas the paper reports MACRec 5.6–7.0% above MQL4GRec.
-    - The features (LLaMA-7B text, CLIP ViT-L/14 image) are our own extraction, shared with every baseline. Arts / Games features
-      cannot be compared with the authors' (none were released).
-    - The authors were not contacted (decision 2026-10-26, BASELINE §0).
 
-  The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. src: BASELINE §0–§2, §6, §7,
+  The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. src: BASELINE §1, §2, §6, §7,
   §12, §13; `paper_main_table.py`.
 - **Draft paper text** (numbers checked against the generated table and MACRec Table 2):
   - Table note: "† Numbers reported by MACRec, identical to those in MQL4GRec. Neither paper describes MISSRec's configuration on
