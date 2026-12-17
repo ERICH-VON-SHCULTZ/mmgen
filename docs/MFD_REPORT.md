@@ -4365,6 +4365,23 @@ Second row per ablation = the same model at **lr 5e-4** (+ EMA + HR rule; `*_lr5
   26588622–24; chain f gates 26588617–19 → train 26588620 → stage 26588621; chain f5e4 gates 26588625–27 → train 26588628 → stage 26588629.
 - Report (when they land): pooled and per-dataset test HR@10 / NDCG@10 for F and each ablation at both lrs, paired bootstrap F − ablation,
   gradient-norm stats; plus the progression rows (chain → MFD + multi-view → V2-MFD → P1a → M → F) with their seeds and recipes.
+- **Resubmission (2026-12-15, commit `15030f7`)** after two gate-only failures (§6 gotchas: tie-aware ranks, HR-rule replay, `Geo` class
+  prefix): gates 26710510–12 passed for all six variants on all three datasets; F-recipe packs 26710513 (Arts) / 26710514 (Instruments)
+  done, 26710515 (Games) queued; lr-5e-4 packs 26710517 / 18 / 20 queued. Chain f: Arts / Games HR rule done (best validation HR@10 0.0935
+  at epoch 44 / 0.0526 at epoch 36), Instruments round 3 (26820703–05 → 26820706); chain f5e4: snapshot evaluations 26747902–04 done,
+  26747905–10 → 26747911.
+
+**Interim results (2026-12-17; seed 42; F-recipe rows; merged evaluation `r21_eval/eval.json`, plain K_f 50; no paired CIs yet):**
+
+| run | Arts valid HR@10 / NDCG@10 | Arts test HR@10 / NDCG@10 | Instruments valid | Instruments test |
+|---|---|---|---|---|
+| F (`r25_sel__ema999hr`) | 0.1511 / 0.1083 | 0.1343 / 0.0979 | 0.1658 / 0.1248 | 0.1355 / 0.1045 |
+| F − codebook init (`r25_sel_noinit__ema999hr`) | 0.1380 / 0.0956 | 0.1188 / 0.0833 | 0.1433 / 0.1098 | 0.1141 / 0.0887 |
+| F − item-level input (`r25_sel_noitem__ema999hr`) | 0.1460 / 0.1014 | 0.1278 / 0.0898 | 0.1466 / 0.1082 | 0.1138 / 0.0864 |
+| F − multi-view history (`r25_sel_nomv__ema999hr`) | 0.1453 / 0.1048 | 0.1285 / 0.0948 | 0.1636 / 0.1233 | 0.1323 / 0.1033 |
+
+Test HR@10 F − ablation: codebook init +0.0155 (Arts) / +0.0214 (Instruments), item-level input +0.0065 / +0.0217, multi-view +0.0058 /
++0.0032; validation agrees in sign everywhere. Games and the lr-5e-4 rows pending; paired bootstrap + gradient-norm stats when all land.
 
 ### 25.8 Main table (test, 3 seeds, every metric) — final 2026-12-15
 
