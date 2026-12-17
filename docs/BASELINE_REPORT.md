@@ -415,3 +415,42 @@ a 256 × 4 batch, TIGER-text at lr 1e-3 / 2e-3, everything else at each baseline
 selection on pooled validation HR@10. **C and D are best at their own settings** (the numbers in this report), TIGER-text gains a
 little at lr 1e-3. No run diverged. Full grid, gates and paired tests: `docs/MFD_REPORT.md` §24.4 and §24.5; tuned runs in
 `mmgen_runs/baselines_tuned/<D>/<baseline>_<TAG>/seed42/` (the `baselines/` tree is unchanged).
+
+## 13. Baselines we did not run: numbers as reported in MACRec (added 2026-12-17; copied, NOT reproduced)
+
+Source: "Multi-Aspect Cross-modal Quantization for Generative Recommendation" (MACRec), arXiv:2511.15122v2, **Table 2** ("Performance
+comparison of methods on three datasets. The best and second-best results are in bold and underlined, respectively. * denotes
+statistical significance (p-value < 0.05) against the best baseline."), read from https://arxiv.org/html/2511.15122v2 on 2026-12-17,
+values copied digit for digit from the page text. We work in a fork of MACRec's codebase, so this is the reference table.
+**Rule (user, 2026-12-17): only baselines we did NOT run ourselves are taken from it.** Its TIGER, MQL4GRec and MACRec columns are
+NOT used; for those our own reproduced numbers (§2) are the reference. Check: those three columns equal the published targets used
+in §2 (TIGER 0.1221 / 0.0950, MQL4GRec 0.1291 / 0.0997, MACRec 0.1363 / 0.1046 on Instruments; likewise Arts / Games), so the columns
+are aligned. MACRec's MQL4GRec is without cross-domain pre-training ("we did not utilize pre-training ... to ensure a fair comparison").
+
+**Protocol comparability.** Same three datasets with identical statistics (Table 1 of the paper: 17,112 / 6,250 / 136,226; 22,171 /
+9,416 / 174,079; 42,259 / 13,839 / 373,514), leave-one-out, full ranking over all items, HR@K and NDCG@K for K = 1, 5, 10: all five
+metrics comparable. Not stated in the paper: maximum history length, beam size, and whether these baseline numbers were rerun or
+copied (they equal the corresponding values in MQL4GRec's paper, arXiv:2504.05314, Table 1). Its own results are "averaged over five
+random seeds"; seeds for the baselines are not stated. No paired test against them is possible (no per-user ranks).
+
+| dataset | metric | BERT4Rec | SASRec | FDSA | S3-Rec | MISSRec | P5-CID | VIP5 |
+|---|---|---|---|---|---|---|---|---|
+| Instruments | HR@1 | 0.0450 | 0.0318 | 0.0530 | 0.0339 | 0.0723 | 0.0512 | 0.0737 |
+| | HR@5 | 0.0856 | 0.0946 | 0.0987 | 0.0937 | 0.1089 | 0.0839 | 0.0892 |
+| | HR@10 | 0.1081 | 0.1233 | 0.1249 | 0.1123 | 0.1361 | 0.1119 | 0.1071 |
+| | NDCG@5 | 0.0667 | 0.0654 | 0.0775 | 0.0693 | 0.0797 | 0.0678 | 0.0815 |
+| | NDCG@10 | 0.0739 | 0.0746 | 0.0859 | 0.0743 | 0.0880 | 0.0704 | 0.0872 |
+| Arts | HR@1 | 0.0289 | 0.0212 | 0.0380 | 0.0172 | 0.0479 | 0.0421 | 0.0474 |
+| | HR@5 | 0.0697 | 0.0951 | 0.0832 | 0.0739 | 0.1021 | 0.0713 | 0.0704 |
+| | HR@10 | 0.0922 | 0.1250 | 0.1190 | 0.1030 | 0.1321 | 0.0994 | 0.0959 |
+| | NDCG@5 | 0.0502 | 0.0610 | 0.0583 | 0.0511 | 0.0699 | 0.0607 | 0.0586 |
+| | NDCG@10 | 0.0575 | 0.0706 | 0.0695 | 0.0630 | 0.0815 | 0.0662 | 0.0635 |
+| Games | HR@1 | 0.0115 | 0.0069 | 0.0163 | 0.0136 | 0.0201 | 0.0169 | 0.0173 |
+| | HR@5 | 0.0426 | 0.0587 | 0.0614 | 0.0527 | 0.0674 | 0.0532 | 0.0480 |
+| | HR@10 | 0.0725 | 0.0985 | 0.0988 | 0.0903 | 0.1048 | 0.0824 | 0.0758 |
+| | NDCG@5 | 0.0270 | 0.0333 | 0.0389 | 0.0351 | 0.0385 | 0.0331 | 0.0328 |
+| | NDCG@10 | 0.0366 | 0.0461 | 0.0509 | 0.0468 | 0.0499 | 0.0454 | 0.0418 |
+
+Against MD-MFD (3-seed means, `docs/PAPER_REPORT.md` §4): the best reported value is below MD-MFD in 13 of the 15 dataset-metric
+cells. Above it: MISSRec Instruments HR@10 0.1361 vs 0.1359 (+0.0002) and Games HR@5 0.0674 vs 0.0658 (+0.0016). MISSRec is also
+the strongest of these rows on most cells.

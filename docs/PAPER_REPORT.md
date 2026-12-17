@@ -22,6 +22,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MACRec | baseline | 3 | 0.1255 / 0.0893 | 0.1310 / 0.1011 | 0.1020 / 0.0539 | (MD-MFD − MACRec +0.0055 [+0.0043, +0.0067]) | done | MFD §25.8 |
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
+| BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -232,6 +233,10 @@ chosen EMA checkpoint is at epoch 54 / 40 / 70. Over the run this is about 20,20
 
 Our reproduced numbers are the reference everywhere. src: BASELINE §0–§2.
 
+**Baselines we did not run** (BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5) are taken as reported in MACRec's paper (Table 2,
+arXiv:2511.15122v2; our code is a fork of MACRec's codebase). TIGER, MQL4GRec and MACRec always use our own reproduced numbers, never
+the reported ones. src: BASELINE §13.
+
 **Learning-rate check** (Arts + Instruments, seed 42, selected on pooled validation HR@10):
 
 | baseline | grid | selected |
@@ -314,6 +319,39 @@ src: MFD §25.8, §25.5; 3 seeds.
 | MACRec | 0.1441 / 0.1016 | 0.1588 / 0.1201 | 0.1156 / 0.0618 | +0.0062 |
 
 Every per-dataset validation HR@10 CI is above 0. Validation and test agree in sign and size. src: MFD §25.8; 3 seeds.
+
+
+### 4.4 Baselines we did not run (as reported in MACRec, Table 2; not reproduced)
+
+Same datasets (identical statistics), leave-one-out, full ranking, same five metrics. Not stated there: history length, beam size,
+whether these numbers were rerun or copied (they equal MQL4GRec's paper, Table 1), seeds. No paired tests are possible. MD-MFD
+(3-seed mean) repeated for reference; **bold** = best of the reported rows.
+
+| dataset | metric | BERT4Rec | SASRec | FDSA | S3-Rec | MISSRec | P5-CID | VIP5 | MD-MFD (ours) |
+|---|---|---|---|---|---|---|---|---|---|
+| Arts | HR@1 | 0.0289 | 0.0212 | 0.0380 | 0.0172 | **0.0479** | 0.0421 | 0.0474 | 0.0704 |
+| | HR@5 | 0.0697 | 0.0951 | 0.0832 | 0.0739 | **0.1021** | 0.0713 | 0.0704 | 0.1053 |
+| | HR@10 | 0.0922 | 0.1250 | 0.1190 | 0.1030 | **0.1321** | 0.0994 | 0.0959 | 0.1329 |
+| | NDCG@5 | 0.0502 | 0.0610 | 0.0583 | 0.0511 | **0.0699** | 0.0607 | 0.0586 | 0.0881 |
+| | NDCG@10 | 0.0575 | 0.0706 | 0.0695 | 0.0630 | **0.0815** | 0.0662 | 0.0635 | 0.0970 |
+| Instruments | HR@1 | 0.0450 | 0.0318 | 0.0530 | 0.0339 | 0.0723 | 0.0512 | **0.0737** | 0.0820 |
+| | HR@5 | 0.0856 | 0.0946 | 0.0987 | 0.0937 | **0.1089** | 0.0839 | 0.0892 | 0.1114 |
+| | HR@10 | 0.1081 | 0.1233 | 0.1249 | 0.1123 | **0.1361** | 0.1119 | 0.1071 | 0.1359 |
+| | NDCG@5 | 0.0667 | 0.0654 | 0.0775 | 0.0693 | 0.0797 | 0.0678 | **0.0815** | 0.0970 |
+| | NDCG@10 | 0.0739 | 0.0746 | 0.0859 | 0.0743 | **0.0880** | 0.0704 | 0.0872 | 0.1048 |
+| Games | HR@1 | 0.0115 | 0.0069 | 0.0163 | 0.0136 | **0.0201** | 0.0169 | 0.0173 | 0.0203 |
+| | HR@5 | 0.0426 | 0.0587 | 0.0614 | 0.0527 | **0.0674** | 0.0532 | 0.0480 | 0.0658 |
+| | HR@10 | 0.0725 | 0.0985 | 0.0988 | 0.0903 | **0.1048** | 0.0824 | 0.0758 | 0.1067 |
+| | NDCG@5 | 0.0270 | 0.0333 | **0.0389** | 0.0351 | 0.0385 | 0.0331 | 0.0328 | 0.0431 |
+| | NDCG@10 | 0.0366 | 0.0461 | **0.0509** | 0.0468 | 0.0499 | 0.0454 | 0.0418 | 0.0562 |
+
+- MD-MFD is above the best reported row in 13 of 15 cells. The two exceptions are both MISSRec: Instruments HR@10 0.1361 vs 0.1359
+  (+0.0002) and Games HR@5 0.0674 vs 0.0658 (+0.0016).
+- Games NDCG@5 / NDCG@10: the best reported row is FDSA (0.0389 / 0.0509), not MISSRec.
+- In the paper's combined table, mark these rows "reported in [MACRec]"; the relative-improvement row in §4.1 stays against the
+  reproduced baselines.
+
+src: BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2); MFD §25.8.
 
 ---
 
@@ -606,6 +644,7 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
 | E4 / E6 | granularity analysis / repeat- vs new-interest analysis |
 | A01 | "earlier variant with a view-consistency loss" (§8.1 only) |
 | plug122 | plug-in (§9) |
+| (none: not run by us) | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 = reported in MACRec (§4.4) |
 | `ema999loss`, `avg5`, `hr`, `ema9999hr` | checkpoint rules of §5.4 |
 
 ### 10.2 Paper section → source
@@ -619,7 +658,7 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
 | §2.6 | MFD §24.7.2, §25.0, §25.2; AGENTS §6 |
 | §2.7 | MFD §23.2, §23.3 |
 | §3 | BASELINE §0–§2, §12; MFD §24.4, §24.5, §25.6, §25.8 |
-| §4 | MFD §25.5, §25.8 |
+| §4 | MFD §25.5, §25.8; §4.4 BASELINE §13 |
 | §5.1 | MDRQVAE_REPORT §5, §5.1; MFD §19.10, §24.6.1, §24.7.5, §25.8 |
 | §5.2 | MFD §25.7 |
 | §5.3 | MFD §24.6, §24.6.1 |
