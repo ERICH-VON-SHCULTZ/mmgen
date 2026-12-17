@@ -648,8 +648,40 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
   | Games | HR@10 | 0.1020 | 0.1078 | -0.0058 | -5.4% |
   | Games | NDCG@10 | 0.0539 | 0.0565 | -0.0026 | -4.5% |
 
-  The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. (MACRec's repository config
-  as shipped is further off: Instruments −10.4% / −9.3%, 1 seed, BASELINE §1.) src: BASELINE §2, §13; `paper_main_table.py`.
+  **Statement for the paper:** "We reproduce MACRec with its official repository under both the shipped configuration and the
+  configuration reported in the paper; neither reaches the reported numbers (gap 3.4–6.3% under the paper configuration, larger under
+  the shipped one). We report the paper-configuration results, averaged over 3 seeds, in the main table."
+
+  What was done, for a reviewer (all from BASELINE §1, §6, §7, §12):
+  - **Shipped configuration** (`cross_index/run_rqvae.sh` exactly as in the repository). Instruments, seed 42: test HR@10 / NDCG@10
+    0.1221 / 0.0949 vs 0.1363 / 0.1046 reported (−10.4% / −9.3%). It was not extended to Arts / Games or more seeds, because the paper
+    configuration is closer.
+    - The script applies the cross-modal contrast on all RQ levels (`begin_cross_layer 0`), not on levels 2–3 as the paper describes.
+    - `main.py` parses the contrast-weight flags but never passes them to the model, so defaults 1.0 / 1.0 / 0.001 apply instead of
+      the paper's 0.1 / 0.1 / 0.001.
+  - **Paper configuration** (`macrecpaper`, used in the main table). Contrast on levels 2–3 with weights 0.1 / 0.1 / 0.001. These are
+    applied through a wrapper that sets the constructor defaults; no repository file is edited.
+    - The rest is the repository's own settings: tokenizer 1,000 epochs, fine-tuning lr 1e-3, effective batch 4,096 (one GPU with
+      gradient accumulation 4 = the repository's 2 GPUs × accumulation 2).
+    - 3 seeds on all three datasets.
+  - **Checks that rule out the obvious causes:**
+    - dataset statistics match the paper exactly;
+    - split, full ranking and trie beam search (20 beams) are the same code path as our MQL4GRec, which reproduces its paper (0.0%
+      to +1.4% HR@10);
+    - the paper configuration's Instruments tokenizer collision rates (2.54% / 3.17%) match the published 2.38% / 3.23% (the shipped
+      one gives 0.58% / 2.64%);
+    - all SIDs are unique;
+    - training early-stops at epochs 101–131 of a 200-epoch cap;
+    - a learning-rate check (lr 2e-3, and lr 1e-3 with batch 1,024) is worse than the repository's own setting (§3).
+  - **Remaining pattern (unresolved).**
+    - Our MACRec equals our MQL4GRec within seed noise on every dataset (Instruments 0.1310 vs 0.1310, Arts 0.1255 vs 0.1262, Games
+      0.1020 vs 0.1007 HR@10), whereas the paper reports MACRec 5.6–7.0% above MQL4GRec.
+    - The features (LLaMA-7B text, CLIP ViT-L/14 image) are our own extraction, shared with every baseline. Arts / Games features
+      cannot be compared with the authors' (none were released).
+    - The authors were not contacted (decision 2026-10-26, BASELINE §0).
+
+  The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. src: BASELINE §0–§2, §6, §7,
+  §12, §13; `paper_main_table.py`.
 - **Draft paper text** (numbers checked against the generated table and MACRec Table 2):
   - Table note: "† Numbers reported by MACRec, identical to those in MQL4GRec. Neither paper describes MISSRec's configuration on
     these splits; the original MISSRec pre-trains on five additional Amazon domains, whereas all models we train use only
