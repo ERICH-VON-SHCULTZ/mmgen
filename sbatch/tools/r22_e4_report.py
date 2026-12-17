@@ -16,7 +16,11 @@ TIGER A text level 1, TIGER B image level 1.
   split over f codes (number of f codes it spans; share of its items in the target's f), and whether the f codes A01 ranked
   above the target f contain items of that bucket (share of such codes vs the share of ALL f codes that do = chance).
 Out: geo/r22_e4.json + printed tables.
+Args (2026-12-17, PAPER_REPORT §8.1 re-run on MD-MFD): --run <mfd run dir> (default r21_A01) --fdump <file stem in geo/r22/<D>/ for
+the model's f distribution> (default e4_A01; MD-MFD: fdump_r25_sel__ema999hr_s42, the same r22_e4_first --kind mfd output) --ds "<datasets>"
+--out <json> (default geo/r22_e4.json). The label "A01 f" in the output means "the given model's f" whatever --run is.
 """
+import argparse
 import json
 import os
 import sys
@@ -86,11 +90,14 @@ def codes(arr):
     return inv
 
 
+A = argparse.Namespace(run="r21_A01", fdump="e4_A01", ds="Arts Instruments", out=f"{R}/geo/r22_e4.json")
+
+
 def run(D):
     inter = json.load(open(f"{R}/data/{D}/{D}.inter.json"))
     tg = np.array([inter[u][-1] for u in inter])
     U = len(tg)
-    A01 = torch.load(f"{R}/mfd/{D}/r21_A01/seed42/r21_eval/ranks.pt", weights_only=False)["test"]["plain"].numpy()
+    A01 = torch.load(f"{R}/mfd/{D}/{A.run}/seed42/r21_eval/ranks.pt", weights_only=False)["test"]["plain"].numpy()
     Cl = c_lists(D, "test")
     rc = {n: rank_of(Cl[n], tg) for n in Cl}
     final = {"A01 f": A01, "C text": rc["text"], "C image": rc["image"]}
@@ -99,7 +106,8 @@ def run(D):
             final[name] = rank_of(single_list(D, run_, fn), tg)
     sets = {"all": np.ones(U, bool), "C_hit_A01_miss": (rc["merged"] < 10) & (A01 >= 10),
             "A01_hit_C_miss": (A01 < 10) & (rc["merged"] >= 10)}
-    E = {m: torch.load(f"{R}/geo/r22/{D}/e4_{m}.pt", weights_only=False) for m in ("A01", "C", "A", "B")}
+    E = {m: torch.load(f"{R}/geo/r22/{D}/e4_{m}.pt", weights_only=False) for m in ("C", "A", "B")}
+    E["A01"] = torch.load(f"{R}/geo/r22/{D}/{A.fdump}.pt", weights_only=False)
     L1, Y, LP, RK, info = {}, {}, {}, {}, {}
     for name, (m, key, fn, _) in PARTS.items():
         e = E[m][key]
@@ -191,12 +199,18 @@ def show(D, r):
 
 
 def main():
-    out = {}
-    for D in ("Arts", "Instruments"):
+    p = argparse.ArgumentParser()
+    for k, v in vars(A).items():
+        p.add_argument(f"--{k}", default=v)
+    A.__dict__.update(vars(p.parse_args()))
+    out = {"run": A.run, "fdump": A.fdump}
+    for D in A.ds.replace("+", " ").split():
         if os.path.exists(f"{R}/geo/r22/{D}/e4_B.pt"):
             out[D] = run(D)
             show(D, out[D])
-    json.dump(out, open(f"{R}/geo/r22_e4.json", "w"), indent=1)
+        else:
+            print(f"{D}: e4 baseline dumps missing, skipped")
+    json.dump(out, open(A.out, "w"), indent=1)
 
 
 if __name__ == "__main__":
