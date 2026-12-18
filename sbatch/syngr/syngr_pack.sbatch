@@ -28,6 +28,18 @@ LOGD=$RUNS_DIR/logs/syngr_$SLURM_JOB_ID; mkdir -p $LOGD
 echo "job $SLURM_JOB_ID on $(hostname) RUNS=$RUNS SMOKE=${SMOKE:-0} commit $(cd $REPO && git rev-parse --short HEAD) syngr $(cat $SG/SYNGR_COMMIT)"
 nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader,nounits -l 10 > $LOGD/gpu_util.csv &
 START=$(date +%s); PIDS=()
+# GATE_FIRST=1 (2026-12-18): the 5-step gate (smoke.json checks) runs in the same job right before training (one run per GPU: SynGR's
+# per-example masking loop is many tiny kernels, and runs sharing a GPU time-slice them; the code setting needs > 54 GB alone).
+if [ "${GATE_FIRST:-0}" = 1 ] && [ "${SMOKE:-0}" = 0 ]; then
+  for R in $RUNS; do
+    IFS=: read D S ST TV <<< "$R"; ST=${ST:-code}; TV=${TV:-447}
+    singularity exec --nv --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c \
+      "source /ext3/env.sh && conda activate py310 && D=$D SEED=$S SG=$SG W=$W SMOKE=5 SETTING=$ST TFV=$TV bash $TMPDIR/syngr_run.sh" > $LOGD/gate_${D}_${S}_$ST$TV.log 2>&1 || true
+    python3 -c "
+import json,sys; r=json.load(open('$RUNS_DIR/syngr/gate/$ST$TV/$D/smoke.json')); print('gate $D $ST$TV', 'ok' if r['ok'] else 'FAIL', 'sec/step', r['sec_per_step'], 'peak GB', r['peak_mem_gb'])
+sys.exit(0 if r['ok'] else 1)" || { echo "gate failed: $R"; exit 1; }
+  done
+fi
 for R in $RUNS; do
   IFS=: read D S ST TV <<< "$R"; ST=${ST:-code}; TV=${TV:-447}
   singularity exec --nv --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c \
