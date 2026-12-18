@@ -426,6 +426,8 @@ mmgen/
     │                              data/<D>/<D>.index_{lemb,vitemb}_syngr.json; syngr/syngr_pack.sbatch + syngr_run.sh = SynGR fine-tuning (shipped
     │                              finetune.sh minus --load_model_name; 1 GPU x 2048 x accum 4 = its 2 x 2048 x 2), RUNS="<D>:<SEED> ...", SMOKE=5 = gate;
     │                              evaluation = run_baseline.sh B=syngr STAGE=eval OUTROOT=mmgen_runs/syngr/<D> (own rule) or <run>/snaps/ep<EEE>
+    │                              syngr_eval.sbatch (EVALS="<D>:<S>:<OUTROOT>:<SPLITS> ...", sequential), syngr_stage.sbatch (CPU, SEEDS=42 or 42+43+44:
+    │                              plan -> eval waves -> report); tools/syngr_report.py plan|report -> geo/r26_syngr{_plan}.json (both rules, paired vs MD-MFD / MQL4GRec, T2 gate)
     ├── mfd/round20_collect.sbatch §20 Tasks 2/3 + Task 0-dense collection (CPU, tools/round20_collect.py: per-seed CIs vs C of the same seed, dense CIs, rescue split -> geo/round20_<D>.json)
     ├── mfd/timing_h200.sbatch     ms/user on an H200 into a separate folder (MODE=mfd one setting | MODE=c C's test beam search)
     ├── expl/expl.sbatch           exploration jobs (STEP=first|infer|group|firstc|topk|decomp); tools/expl_part1.py = C-vs-ours per-user error analysis (CPU);
@@ -860,3 +862,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | round 26 T1 setup: SynGR vendored (third_party/SynGR @60c76cb, PROVENANCE), syngr_wrap/syngr_train.py, sbatch/syngr/ (tokenizer on CPU, gate + pack), run_baseline.sh B=syngr (eval only) |
 | (this) | round 26 T3: r23_timing --dtype fp32/fp16/bf16 (weights cast; anchor stays fp32), --b64_users (fixed batch-64 subset), SynGR beam method; r23_p1aopt fp16-safe (RMS norm cast + bias dtype as HF; fp32 unchanged); r23_job STEP=time26 -> timing/r26/ |
 | (this) | round 26 T4 wording (PAPER_REPORT §1.1 target-domain-only note, §2.1 shared-specific framing, §3 exclusions + SynGR row, §4.4 / §9 MISSRec factual note, §6.1 caveat, master rows); MFD_REPORT §26.0 (SynGR alignment table, code-vs-paper list, T3 protocol) |
+| (this) | round 26 T1: syngr_eval / syngr_stage sbatch, tools/syngr_report.py (snapshot plan, both selection rules, paired CIs vs MD-MFD / MQL4GRec, T2 gate) |
