@@ -51,3 +51,13 @@ The configs of these runs live in `legacy/grid/configs/experiment/` (`md_rqvae_t
 `md_rqvae_inference_flat.yaml`, `tiger_mb_train_flat.yaml`, `tiger_mb_mfd_flat.yaml`, ...)
 and in their launch scripts, `legacy/grid/sbatchfiles/` (`train_mdrqvae.sbatch`, `train_mfd_pmq_qf.sbatch`,
 `seed_variance.sbatch`, ...).
+
+## third_party/SynGR (round 26, baseline)
+
+| field | value |
+|---|---|
+| Source | https://github.com/gxingyu/SynGR (code of SynGR, ICML 2026, arXiv:2605.18920) |
+| Commit | `60c76cb48880ed4580fb77d3a53365321111dd20` (2026-08-12; also `third_party/SynGR.COMMIT`) |
+| Vendored | 2026-12-17, files unchanged, upstream `.git` removed (kept at `/scratch/yw8866/tmp/syngr_upstream_git/`) |
+| License | none shipped |
+| Use | never edited; wrappers in `third_party/syngr_wrap/`, jobs in `sbatch/syngr/`; transformers 4.45.0 (its README pin) from `/scratch/yw8866/envs/syngr_tf445` |
