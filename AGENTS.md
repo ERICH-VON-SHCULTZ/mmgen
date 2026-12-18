@@ -866,3 +866,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | round 26 T1: syngr_eval / syngr_stage sbatch, tools/syngr_report.py (snapshot plan, both selection rules, paired CIs vs MD-MFD / MQL4GRec, T2 gate) |
 | `7768341`, `a5e147a`, (this) | syngr_stage in-flight markers (no duplicate evaluations between stages); §26.1 SynGR tokenizer results (all SIDs unique; collisions text 2.6–4.8%, image 3.3–25.7%) |
 | (this) | round 26 T1 change (user): SynGR code vs paper setting under our transformers 4.47, seed 42 first; wrapper turns off 4.47's model_accepts_loss_kwargs (SynGR's **kwargs forward would pass num_items_in_batch to T5) = how 4.47 trains our plain-T5 baselines; run dirs syngr/<D>/<SETTING><TFV>/; report / stage / timing take the run name |
+| (this) | MFD_REPORT §26.2 (code vs paper setting, job chain), PAPER_REPORT master-table job IDs |

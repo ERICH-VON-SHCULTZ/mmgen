@@ -4653,3 +4653,17 @@ MD-MFD's by ≥ 0.001.
 Levels 2–4 use all 256 codes. Checkpoint = lowest collision rate per modality (SynGR's rule). Files `data/<D>/<D>.index_{lemb,vitemb}_syngr.json`,
 hashes in `mmgen_runs/syngr/<D>/tok/index.sha256`, stats `sid_stats_{text,image}.json`. The rates are close to MACRec's paper-configuration tokenizer
 on Instruments (2.54% / 3.17%, BASELINE §6); Games' image collisions come from its shared banner images, as in every image tokenizer.
+
+### 26.2 T1 change (2026-12-17, user): code setting vs paper setting, our transformers, seed 42 first
+
+Both settings: target domain only, SynGR's code unchanged (pad-as-mask, pooling scope and loss scope NOT fixed), transformers 4.47 (our
+overlay, as every baseline; the 4.45 runs were cancelled before starting).
+- **code** (`code447`): the shipped `script/finetune.sh`: batch 8,192 (2048 × accum 4), alpha 0.1.
+- **paper** (`paper447`): batch 1,024 (256 × accum 4, our baselines' 1-GPU convention) and λ = 0.003 (the paper's best value, given for
+  Games). Everything the paper leaves unchosen stays at the code's value: lr 5e-4 and wd 0.01 (inside its grids), warmup 0.01, mask ratio 0.3
+  (inside its best range 0.2–0.4), τ 0.07, 200 epochs with early stopping.
+- 4.47 compatibility: transformers ≥ 4.46 passes `num_items_in_batch` to any forward with `**kwargs`; SynGR's forward hands it on to
+  T5's forward, which rejects it. The wrapper sets `model_accepts_loss_kwargs = False`, which is exactly how 4.47 trains our plain-T5
+  baselines (incl. the summed-loss accumulation of the §6 gotcha). No SynGR file is changed.
+- Jobs: code gate 26999857 → pack 26999858 → stage 26999860; paper gate 26999861 → pack 26999862 → stage 26999863. Seeds 43 / 44 only
+  after the user picks a setting. SynGR latency (inference is the same in both settings) on the code447 checkpoint: 26999864–66.

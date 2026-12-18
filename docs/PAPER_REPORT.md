@@ -23,7 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
-| SynGR (target domain only, official code) | baseline | s42 → 3 | — | — | — | — | pending results (round 26 T1: tokenizer 26994373 → gate 26994528 → seed-42 pack 26994531; seeds 43/44 after) | MFD §26 |
+| SynGR (target domain only, official code) | baseline | s42 → 3 | — | — | — | — | pending results (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, gates 26999857 / 61 → packs 26999858 / 62; user picks the setting, then seeds 43/44) | MFD §26 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -48,7 +48,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Early fusion (cross-attention) | tokenizer-level | s42 | — | — | — | — | tokenizer done (§6.2); downstream pending results (evals 26710659/60/63/66/68/69 → stage 26710671; seeds 43/44 only if it beats TIGER (text) on pooled validation) | MFD §25.10 |
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
-| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR after its training) | MFD §26 |
+| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR 26999864–66 after its training) | MFD §26 |
 | granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | — | — | done on an earlier variant (see §8.1) | MFD §22.4 |
 | repeat- vs new-interest analysis | analysis | s42 | §8.2 | §8.2 | §8.2 | — | done on MD-MFD | MFD §25.2 data (`geo/r25_report.json`) |
 
