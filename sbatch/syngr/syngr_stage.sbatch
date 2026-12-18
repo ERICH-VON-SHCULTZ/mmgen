@@ -30,19 +30,32 @@ if not all(p["trained"] for p in plan.values()):
     print("UNTRAINED"); raise SystemExit(0)
 CH = {"Arts": 3, "Instruments": 4, "Games": 2}            # merged evaluations per job (< 2 h); valid+test counts twice
 ids = []
+# in-flight guard: an evaluation already queued / running in another stage's job (marker <OUTROOT>/seed<S>/eval/inflight_<job>) is skipped
+active = set(subprocess.run(["squeue", "-h", "-u", os.environ["USER"], "-o", "%i"], capture_output=True, text=True).stdout.split())
+def inflight(t):
+    d = f"{t[2]}/seed{t[1]}/eval"
+    return any(f.split("_", 1)[1] in active for f in (os.listdir(d) if os.path.isdir(d) else []) if f.startswith("inflight_"))
+def mark(batch, job):
+    for d_, s_, o_, sp_ in batch:
+        d = f"{o_}/seed{s_}/eval"; os.makedirs(d, exist_ok=True); open(f"{d}/inflight_{job}", "w").write(sp_)
 for D in ("Arts", "Instruments", "Games"):
-    items = [t for p in plan.values() for t in p["todo"] if t[0] == D]
+    items = [t for p in plan.values() for t in p["todo"] if t[0] == D and not inflight(t)]
     w = lambda t: 2 if "+" in t[3] else 1
     cur, n = [], 0
     for t in items + [None]:
         if t is None or (cur and n + w(t) > CH[D]):
             if cur:
                 ev = " ".join(f"{d}:{s}:{o}:{sp}" for d, s, o, sp in cur)
-                ids.append(subprocess.run(["sbatch", "--parsable", f"--export=ALL,EVALS={ev}", f"{REPO}/sbatch/syngr/syngr_eval.sbatch"],
-                                          capture_output=True, text=True, check=True).stdout.strip())
+                j = subprocess.run(["sbatch", "--parsable", f"--export=ALL,EVALS={ev}", f"{REPO}/sbatch/syngr/syngr_eval.sbatch"],
+                                   capture_output=True, text=True, check=True).stdout.strip()
+                ids.append(j); mark(cur, j)
             cur, n = [], 0
         if t is not None:
             cur.append(t); n += w(t)
+if not ids:                                                # nothing new, but other stages' evaluations still running -> wait for them
+    waiting = sorted({f.split("_", 1)[1] for p in plan.values() for t in p["todo"] if inflight(t)
+                      for f in os.listdir(f"{t[2]}/seed{t[1]}/eval") if f.startswith("inflight_") and f.split("_", 1)[1] in active})
+    ids = waiting
 print(" ".join(ids))
 PY
 )
