@@ -23,6 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
+| SynGR (target domain only, official code) | baseline | s42 → 3 | — | — | — | — | pending results (round 26 T1: tokenizer 26994373 → gate 26994528 → seed-42 pack 26994531; seeds 43/44 after) | MFD §26 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -47,6 +48,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Early fusion (cross-attention) | tokenizer-level | s42 | — | — | — | — | tokenizer done (§6.2); downstream pending results (evals 26710659/60/63/66/68/69 → stage 26710671; seeds 43/44 only if it beats TIGER (text) on pooled validation) | MFD §25.10 |
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
+| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR after its training) | MFD §26 |
 | granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | — | — | done on an earlier variant (see §8.1) | MFD §22.4 |
 | repeat- vs new-interest analysis | analysis | s42 | §8.2 | §8.2 | §8.2 | — | done on MD-MFD | MFD §25.2 data (`geo/r25_report.json`) |
 
@@ -61,6 +63,9 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 - Every selection (learning rate, checkpoint, inference setting) is made on validation only; test is evaluated once per selected
   configuration.
 - Seeds 42 / 43 / 44 for the main table; single-seed (42) rows are marked.
+- **Target-domain data only.** All our models and all reproduced baselines (TIGER, MQL4GRec, MACRec, SynGR) are trained on the target
+  dataset alone: no cross-domain pre-training and no pre-trained recommendation checkpoint. Cross-domain pre-training is orthogonal to
+  the method and is not studied here.
 
 ### 1.2 Datasets and features
 
@@ -86,6 +91,13 @@ an identical image file with another item (a generic banner). src: BASELINE §8.
 ## 2. Method
 
 ### 2.1 MD-RQ-VAE (tokenizer)
+
+**Framing.** MD-RQ-VAE adopts the shared-specific decomposition used by recent multimodal tokenizers (MusicRec, AAAI 2026; Hi-SAM,
+KDD 2026; MMQ, WSDM 2026); the decomposition itself is not claimed as new. Our specifics:
+- one SID with a single shared code *s* followed by the text and image chains (not separate per-modality IDs);
+- the shared latent comes from cross-attention fusion of the two modality latents;
+- each modality branch quantizes [shared residual; modality latent];
+- InfoNCE between the shared latent and each modality latent.
 
 **Structure.** SID = [*s* | *t₁ t₂* | *v₁ v₂*] (1 + 2 + 2, length 5). 256 codes per level, 32-d codes.
 
@@ -230,12 +242,17 @@ chosen EMA checkpoint is at epoch 54 / 40 / 70. Over the run this is about 20,20
 | MQL4GRec | text and image SIDs, multi-task T5 (5 tasks), two beam searches, merged | match: +1.4% / +0.9%, +0.6% / 0.0%, 0.0% / −0.2% |
 | MACRec | cross-modal RQ-VAE tokenizers + multi-task T5 (paper setting), merged | Instruments −3.9% / −3.4% (match); Arts −5.6% / −6.3%, Games −5.4% / −4.5% (miss, reported as reproduced) |
 | Early fusion (3 variants) | TIGER on a fused item feature (§6) | — |
+| SynGR (ICML 2026) | MQL4GRec's framework (two SID lists, multi-task T5, beam search 20) + synergy objective; official code, target domain only (no pre-training), shipped hyperparameters | pending results (round 26 T1; published numbers use 6-domain pre-training) |
 
 Our reproduced numbers are the reference everywhere. src: BASELINE §0–§2.
 
 **Baselines we did not run** (BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5) are taken as reported in MACRec's paper (Table 2,
 arXiv:2511.15122v2; our code is a fork of MACRec's codebase). TIGER, MQL4GRec and MACRec always use our own reproduced numbers, never
 the reported ones. src: BASELINE §13.
+
+**Methods not included.** MusicRec's reported numbers are not included: it uses a different information setting (collaborative
+embeddings from a pre-trained SASRec inside the tokenizer). The same holds for RoFiGR (a MISSRec teacher). SynGR is included as a
+reproduced baseline (round 26 T1).
 
 **Learning-rate check** (Arts + Instruments, seed 42, selected on pooled validation HR@10):
 
@@ -375,7 +392,7 @@ Every per-dataset validation HR@10 CI is above 0. Validation and test agree in s
     9,416);
   - reports R@10/50 and N@10/50;
   - has no Games.
-- Whether the reported numbers on these splits used cross-domain pre-training is unknown.
+- The setup behind the reported numbers on these splits is not documented (including whether pre-training was used).
 - MACRec states that it did not use pre-training for MQL4GRec "to ensure a fair comparison". Its MISSRec numbers are the same as in
   MQL4GRec's table.
 
@@ -473,6 +490,9 @@ src: MFD §25.2, §25.8; seed 42 (3 × 3 line: 3 seeds).
 ## 6. Tokenizer-level comparison (same sequential decoder: T5, TIGER recipe, trie beam search, 20 beams)
 
 ### 6.1 Results (seed 42, test HR@10 / NDCG@10)
+
+Caveat: the TIGER and early-fusion rows resolve collisions with an appended collision index, while MD-RQ-VAE uses distance-based
+reassignment, so this table is diagnostic only.
 
 | tokenizer | SID | Arts | Instruments | Games |
 |---|---|---|---|---|
@@ -677,9 +697,9 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
   The main table reports our own reproduced numbers. The paper's numbers are listed here for reference. src: BASELINE §1, §2, §6, §7,
   §12, §13; `paper_main_table.py`.
 - **Draft paper text** (numbers checked against the generated table and MACRec Table 2):
-  - Table note: "† Numbers reported by MACRec, identical to those in MQL4GRec. Neither paper describes MISSRec's configuration on
-    these splits; the original MISSRec pre-trains on five additional Amazon domains, whereas all models we train use only
-    target-domain data."
+  - Table note: "† Numbers reported by MACRec, identical to those in MQL4GRec. The original MISSRec paper pre-trains on five other
+    Amazon domains; the setup behind the reported numbers on these splits is not documented. All models we train use target-domain
+    data only."
   - Main text: "MD-MFD achieves the best result in 12 of the 15 dataset–metric cells. The exceptions are MISSRec† on Instruments
     HR@10 (0.1361 vs. 0.1359) and Games HR@5 (0.0674 vs. 0.0658), and our reproduced MQL4GRec on Games HR@1 (0.0205 vs. 0.0203;
     the difference is not significant)."

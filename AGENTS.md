@@ -859,3 +859,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | PAPER_REPORT §9: "remaining pattern" bullet removed from the MACRec reproduction note (user: minor, not for the paper) |
 | (this) | round 26 T1 setup: SynGR vendored (third_party/SynGR @60c76cb, PROVENANCE), syngr_wrap/syngr_train.py, sbatch/syngr/ (tokenizer on CPU, gate + pack), run_baseline.sh B=syngr (eval only) |
 | (this) | round 26 T3: r23_timing --dtype fp32/fp16/bf16 (weights cast; anchor stays fp32), --b64_users (fixed batch-64 subset), SynGR beam method; r23_p1aopt fp16-safe (RMS norm cast + bias dtype as HF; fp32 unchanged); r23_job STEP=time26 -> timing/r26/ |
+| (this) | round 26 T4 wording (PAPER_REPORT §1.1 target-domain-only note, §2.1 shared-specific framing, §3 exclusions + SynGR row, §4.4 / §9 MISSRec factual note, §6.1 caveat, master rows); MFD_REPORT §26.0 (SynGR alignment table, code-vs-paper list, T3 protocol) |

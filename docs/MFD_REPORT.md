@@ -4564,3 +4564,80 @@ E-raw 8.0–8.4%; Games 28.1% vs 7.1%, at TIGER-image's level, 27.8%: Games' sha
 now reach the code, largest group 70 items). MD v1 stays far ahead on utilization (all levels ≈ 256) and collisions (0.4–1.0%) with
 the best reconstruction of both modalities. v0 (no pre-norm, Arts / Games) gave nearly the same statistics (Arts collision 9.1%,
 utilization 66 / 160 / 213; Games 18.0%), so the pre-norm does not change the picture except Games' collisions (18.0% → 28.1%).
+
+---
+
+## 26. Round 26: SynGR (target domain only), FP32 / FP16 latency, wording
+
+Jobs: `mmgen_runs/logs/round26_jobs.txt`. Queued round-25 jobs keep running (not touched).
+
+### 26.0 Setup (2026-12-17)
+
+**T1 SynGR.** Official code https://github.com/gxingyu/SynGR vendored unchanged at `third_party/SynGR` @`60c76cb48880ed4580fb77d3a53365321111dd20`
+(2026-08-12; `third_party/SynGR.COMMIT`, PROVENANCE.md). Never edited; every job runs a copy. Wrapper
+`third_party/syngr_wrap/syngr_train.py` = SynGR's `finetune_mask.train(args)` with its own argument parsers + one callback (eval loss per
+epoch, weight snapshot every 2 epochs for our selection rule) + a 5-step smoke mode. Transformers 4.45.0 (its README pin: "if the
+transformers version is higher than 4.45.0, the model's metrics show a significant decline") from a side directory
+(`/scratch/yw8866/envs/syngr_tf445`, PYTHONPATH); the overlay (4.47) is untouched. Evaluation goes through our shared path
+(`run_baseline.sh B=syngr STAGE=eval` = MACRec's `test_ddp_save` via `eval_split.py` + `ensemble.py`, the code path of our MQL4GRec):
+SynGR's own `test_ddp_save.py` differs from it by one import line, its `ensemble.py` only in an equivalent target comparison
+(`== text_target[0]` vs `in text_target`).
+
+Alignment check (before training):
+
+| item | SynGR | ours | aligned? |
+|---|---|---|---|
+| users / items / interactions | Table 2: Arts 22,171 / 9,416 / 174,079; Instruments 17,112 / 6,250 / 136,226; Games 42,259 / 13,839 / 373,514 | identical (counted from our `*.inter.json` / `*.item.json`) | yes; we use our files (`mmgen_runs/data/<D>/`) |
+| split | leave-one-out (`data.py`: train = prefixes of items[:−2], valid items[−2], test items[−1]) | same code (MQL4GRec / MACRec `SeqRecDataset`) | yes |
+| max history | 20 (`--max_his_len 20`) | 20 | yes |
+| text feature | LLaMA, `data_process/amazon_text_emb.py` | LLaMA-7B mean-pooled title + description, 4096-d, from the same script | identical code (0-line diff with MACRec's and MQL4GRec's) → ours used |
+| image feature | CLIP ViT-L/14, `data_process/clip_feature.py` | CLIP ViT-L/14, 768-d, same script | identical code → ours used |
+| tokenizer | cross-modal RQ-VAE (`index/main.py`, `models/cross_rqvae.py` = MACRec's CrossRQVAE family), 4 levels × 256 per modality, cross-modal contrast from level 0, Sinkhorn ε 0.003 on the last level, batch 4096, 500 epochs, checkpoint = lowest collision rate per modality | the same script and settings, `--datasets <D>` only (shipped: 9 domains jointly) | target domain only (the only change) |
+| collisions | distance-based reassignment of the last two levels (`generate_indices_distance_mul.py`) | same script (numpy-2 printing set to legacy so its string de-dup works, as for MQL4GRec) | yes |
+| fine-tuning | `script/finetune.sh`: 6 tasks (seqrec, seqimage, seqitem2image, seqimage2item, masktext, maskimg), lr 5e-4, 200 epochs, wd 0.01, early stopping patience 10 on validation (seqrec) loss, best-loss checkpoint, fp16, alpha 0.1, mask ratio 0.3, prompt_num 4, 2 GPUs × 2048 × grad-accum 2 | same command without `--load_model_name` (no pre-trained checkpoint, no source-domain stage); 1 GPU × 2048 × accum 4 (same 8,192 per step; 4.45 averages over accumulation) | yes (target domain only) |
+| inference | two trie beam searches (20 beams, seqrec / seqimage) + MQL4GRec merge | same code path | yes |
+
+**Selection.** (a) SynGR's own rule: the model it saves at the end (lowest validation loss, early stopping patience 10). (b) Ours: best
+merged validation HR@10 over the snapshots (every 2 epochs, as MD-MFD's rule), evaluated afterwards. Test once per selected checkpoint.
+
+**Differences between SynGR's code and its paper (arXiv:2605.18920v2)** (also for the reply):
+1. Tokenizer data: `index/script/run_cross_rqvae.sh` trains one tokenizer on 9 domains jointly (the 3 targets + 6 pre-training
+   domains); the paper omits tokenizer training.
+2. Tokenizer pipeline is inconsistent: the README runs `index/script/run.sh` (a text-only MQL4GRec RQ-VAE) and then `gen_code_dis.sh`,
+   which loads cross-RQ-VAE checkpoints that only `run_cross_rqvae.sh` writes; `script/finetune.sh` reads
+   `.index_lemb_256_dis_all_right.json`, a name no script writes. We use `run_cross_rqvae.sh` + `gen_code_dis.sh` (the only consistent
+   pair).
+3. SID depth: code 4 levels × 256 per modality; the paper says D = 3 (§4.1) and 4 layers (App. C).
+4. Tokenizer contrast weights: `--text_contrast_weight 0.001 --image_contrast_weight 0.001` are parsed but not passed to the model
+   (defaults 1.0 / 1.0 / 0.001 apply, the MACRec quirk); the SID script rebuilds the model with constructor defaults.
+5. Collision handling (distance-based reassignment) is not described in the paper.
+6. Contrastive weight λ: shipped `--alpha 0.1`; paper grid {0.001, …, 0.009}, best 0.003 on Games.
+7. `--temperature` is parsed but never passed to the model; τ = 0.07 always (= the paper's value).
+8. Masking: paper replaces salient tokens with [MASK]; code writes the pad id and rebuilds the attention mask from pad, so masked tokens
+   are removed from attention.
+9. Pooling: paper = mean over non-pad target positions (Eq. 12); code = plain mean over all decoder positions.
+10. Scope: whenever a batch contains a masktext / maskimg example (almost every batch of the shuffled 6-task mix), the code runs the
+    masked + unimodal views and the contrastive loss for EVERY example in the batch; other tasks get an empty unimodal input (only
+    `</s>`), and the dominant-modality mask assumes 8 tokens per history item (4 text + 4 image) also for single-modality histories.
+    The paper describes the loss for the textual and visual sub-tasks.
+11. Cross-entropy on all three views (Eq. 14) holds in code, but also for the examples of item. 10 (CE from an empty input).
+12. Batch: paper 1,024; code 2 × 2,048 × accumulation 2 = 8,192 per optimizer step.
+13. Tasks: code fine-tunes on 6 tasks; the paper describes next-item generation only.
+14. Warmup: code 0.01 (utils default); paper grid {0, 0.05, 0.1}.
+15. Early stopping (patience 10 on validation loss) and the best-loss checkpoint are not in the paper ("trained for 200 epochs").
+16. Backbone: config d_model 128, 4 + 4 layers, 6 heads (d_kv 64), d_ff 1024; paper "hidden dimension of d = 64 per layer" and
+    "feature dimension 256".
+17. Merging the text and image lists (MQL4GRec's rule) and the transformers pin are not in the paper.
+
+**T3 latency.** One H200 per (dataset) job, `r23_job.sbatch STEP=time26` (each job: per precision a 256-user smoke pass, then batch 1 on
+the fixed round-23 2,000-user subset and batch 64 on the first 6,400 users of test_ddp_save's order, 3 passes, fp32 anchor). The
+full-test batch-64 protocol of §23 does not fit one job (Python-trie beam search keeps the GPU ~12% busy; jobs over 2 h are
+cancelled), so batch 64 uses a fixed subset. FP16 = weights cast to float16 (HF keeps the beam log-softmax in fp32; P1a-opt's
+log-softmax is fp32 as before; its RMS norm now casts back to the weight dtype like HF's T5LayerNorm, fp32 unchanged). Methods:
+MD-MFD on the P1a-opt path (K = 50), MQL4GRec on the GPU-trie path (C-fast, output-identical to MQL4GRec), SynGR with its official
+inference (Python trie, no optimization; jobs after its training, with MD-MFD repeated in the same job). Existing §23 FP32 numbers
+stay the reference.
+
+**Status (2026-12-17):** tokenizer 26994373 (CPU) → gate 26994528 (5 real steps per dataset) → seed-42 pack 26994531; latency jobs
+26994964 / 66 / 68 (MD-MFD + C-fast, fp32 + fp16). T2 (fusion) only if SynGR's pooled validation HR@10 (our rule, seed 42) is above
+MD-MFD's by ≥ 0.001.

@@ -472,6 +472,6 @@ Over ALL rows incl. our reproduced baselines, MD-MFD is strictly best in 12 of 1
     9,416);
   - reports R@10/50 and N@10/50;
   - has no Games.
-- Whether the reported numbers on these splits used cross-domain pre-training is unknown.
+- The setup behind the reported numbers on these splits is not documented (including whether pre-training was used).
 - MACRec states that it did not use pre-training for MQL4GRec "to ensure a fair comparison". Its MISSRec numbers are the same as in
   MQL4GRec's table.
