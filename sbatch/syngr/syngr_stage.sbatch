@@ -18,14 +18,14 @@ SIF=/share/apps/images/cuda12.1.1-cudnn8.9.0-devel-ubuntu22.04.2.sif
 OVERLAY=/scratch/yw8866/envs/macrec/overlay-25GB-500K.ext3
 export TMPDIR=/scratch/yw8866/tmp/slurm_$SLURM_JOB_ID; mkdir -p "$TMPDIR"
 T=$TMPDIR/tools; mkdir -p $T; cp $REPO/sbatch/tools/*.py $T/
-SEEDS=${SEEDS:-42}; ROUND=${ROUND:-1}
+SEEDS=${SEEDS:-42}; ROUND=${ROUND:-1}; RUN=${RUN:-code447}   # RUN = <SETTING><TFV> (syngr_run.sh)
 tool() { singularity exec --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c "
 source /ext3/env.sh && conda activate py310 && cd $T && TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 python -u syngr_report.py $*"; }
-tool plan $SEEDS
-JOBS=$(RUNS=$RUNS REPO=$REPO python3 - <<'PY'
+tool plan $SEEDS $RUN
+JOBS=$(RUNS=$RUNS REPO=$REPO RUN=$RUN python3 - <<'PY'
 import json, os, subprocess
 R, REPO = os.environ["RUNS"], os.environ["REPO"]
-plan = json.load(open(f"{R}/geo/r26_syngr_plan.json"))
+plan = json.load(open(f"{R}/geo/r26_syngr_{os.environ['RUN']}_plan.json"))
 if not all(p["trained"] for p in plan.values()):
     print("UNTRAINED"); raise SystemExit(0)
 CH = {"Arts": 3, "Instruments": 4, "Games": 2}            # merged evaluations per job (< 2 h); valid+test counts twice
@@ -59,12 +59,12 @@ if not ids:                                                # nothing new, but ot
 print(" ".join(ids))
 PY
 )
-if [ "$JOBS" = UNTRAINED ]; then echo "--- $(date +%F) T1 syngr stage seeds $SEEDS: a training is missing (plan geo/r26_syngr_plan.json), nothing chained" | tee -a $L; exit 1; fi
+if [ "$JOBS" = UNTRAINED ]; then echo "--- $(date +%F) T1 syngr stage $RUN seeds $SEEDS: a training is missing (plan geo/r26_syngr_${RUN}_plan.json), nothing chained" | tee -a $L; exit 1; fi
 if [ -n "$JOBS" ]; then
-  if [ $ROUND -ge 8 ]; then echo "--- $(date +%F) T1 syngr stage seeds $SEEDS round $ROUND: still missing after 8 rounds, stopping" | tee -a $L; exit 1; fi
-  S=$(sbatch --parsable --dependency=afterany:${JOBS// /:} --export=ALL,SEEDS=$SEEDS,ROUND=$((ROUND + 1)) $REPO/sbatch/syngr/syngr_stage.sbatch)
-  echo "--- $(date +%F) T1 syngr stage seeds $SEEDS round $ROUND: evals $JOBS; next round $S" | tee -a $L
+  if [ $ROUND -ge 8 ]; then echo "--- $(date +%F) T1 syngr stage $RUN seeds $SEEDS round $ROUND: still missing after 8 rounds, stopping" | tee -a $L; exit 1; fi
+  S=$(sbatch --parsable --dependency=afterany:${JOBS// /:} --export=ALL,SEEDS=$SEEDS,RUN=$RUN,ROUND=$((ROUND + 1)) $REPO/sbatch/syngr/syngr_stage.sbatch)
+  echo "--- $(date +%F) T1 syngr stage $RUN seeds $SEEDS round $ROUND: evals $JOBS; next round $S" | tee -a $L
 else
-  tool report $SEEDS > $RUNS/geo/r26_syngr_report_${SEEDS}.txt
-  echo "--- $(date +%F) T1 syngr stage seeds $SEEDS round $ROUND: all results in -> geo/r26_syngr.json, geo/r26_syngr_report_${SEEDS}.txt" | tee -a $L
+  tool report $SEEDS $RUN > $RUNS/geo/r26_syngr_report_${RUN}_${SEEDS}.txt
+  echo "--- $(date +%F) T1 syngr stage $RUN seeds $SEEDS round $ROUND: all results in -> geo/r26_syngr_$RUN.json, geo/r26_syngr_report_${RUN}_${SEEDS}.txt" | tee -a $L
 fi

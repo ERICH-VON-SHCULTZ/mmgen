@@ -49,7 +49,7 @@ case $B in
   plug122|plug122s|plug133|plug133s) IDX=.index_${B}_text.json; IIDX=.index_${B}_image.json
                TASKS=seqrec,seqimage,item2image,image2item,fusionseqrec; TESTS="seqrec seqimage"; MC=plain; BS=256; LR=5e-4 ;;
   # Round 26 T1: SynGR (third_party/SynGR, target domain only), EVALUATION ONLY here (trained by sbatch/syngr/syngr_run.sh through
-  # third_party/syngr_wrap/syngr_train.py); OUTROOT=mmgen_runs/syngr/<D> (own rule) or .../seed<S>/snaps/ep<EEE> (snapshots).
+  # third_party/syngr_wrap/syngr_train.py); OUTROOT=mmgen_runs/syngr/<D>/<SETTING><TFV> (own rule) or .../seed<S>/snaps/ep<EEE> (snapshots).
   syngr)       IDX=.index_lemb_syngr.json; IIDX=.index_vitemb_syngr.json
                TASKS=seqrec,seqimage,seqitem2image,seqimage2item,masktext,maskimg; TESTS="seqrec seqimage"; MC=plain; BS=2048; LR=5e-4
                [ "$STAGE" = eval ] || { echo "B=syngr: evaluation only (STAGE=eval); train with sbatch/syngr/syngr_run.sh"; exit 2; } ;;

@@ -1,9 +1,10 @@
 """Round 26 T1 (docs/MFD_REPORT.md §26): SynGR (target domain only) planning + report (CPU).
 
-  plan   <seeds>  -> geo/r26_syngr_plan.json: per (dataset, seed) which evaluations are still missing
+  usage: syngr_report.py plan|report <seeds, + separated> <run = SETTING+TFV, e.g. code447 | paper447>
+  plan   <seeds>  -> geo/r26_syngr_<run>_plan.json: per (dataset, seed) which evaluations are still missing
                      (own rule = the run dir: valid + test; every snapshot snaps/ep<EEE>: valid; our rule = best merged validation HR@10
                      over the snapshots, ties -> earliest: test, only once every snapshot's validation is in).
-  report <seeds>  -> geo/r26_syngr.json + a printed table: valid / test HR@1/5/10, NDCG@5/10 for both rules, curves, paired differences
+  report <seeds>  -> geo/r26_syngr_<run>.json + a printed table: valid / test HR@1/5/10, NDCG@5/10 for both rules, curves, paired differences
                      vs MD-MFD (F) and MQL4GRec (C), per dataset and pooled (stratified bootstrap, r22_e10_report.strat_boot; over seeds:
                      per-user difference averaged first), and the T2 gate (pooled validation HR@10, our rule, seed 42: SynGR - F >= 0.001).
 Ranks come from the saved beam outputs merged with the MQL4GRec rule (r24_baselines.ranks, checked against the results file).
@@ -27,8 +28,11 @@ K = RM.K
 FN = RM.FN
 
 
+RUN = "code447"                                            # <SETTING><TFV> (sbatch/syngr/syngr_run.sh), set from argv
+
+
 def rd(D, S):
-    return f"{R}/syngr/{D}/seed{S}"
+    return f"{R}/syngr/{D}/{RUN}/seed{S}"
 
 
 def merged(d, sp):
@@ -79,7 +83,7 @@ def plan(seeds):
             if p["trained"]:
                 miss = [sp for sp in ("valid", "test") if not merged(rd(D, S), sp)]
                 if miss:
-                    p["todo"].append([D, S, f"{R}/syngr/{D}", "+".join(miss)])
+                    p["todo"].append([D, S, f"{R}/syngr/{D}/{RUN}", "+".join(miss)])
                 b, sn = best_snapshot(D, S)
                 for e, d in sn.items():
                     if not merged(d, "valid"):
@@ -90,7 +94,7 @@ def plan(seeds):
                         p["todo"].append([D, S, os.path.dirname(sn[b]), "test"])
                 p["snapshots"] = sorted(sn)
             out[f"{D}:{S}"] = p
-    json.dump(out, open(f"{R}/geo/r26_syngr_plan.json", "w"), indent=1)
+    json.dump(out, open(f"{R}/geo/r26_syngr_{RUN}_plan.json", "w"), indent=1)
     print(json.dumps({k: {"trained": v["trained"], "todo": len(v["todo"]), "best_epoch_hr": v.get("best_epoch_hr")} for k, v in out.items()}))
     return out
 
@@ -115,7 +119,7 @@ def mets(r):
 
 def report(seeds):
     rng = np.random.default_rng(0)
-    res = {"seeds": seeds, "per_run": {}, "contrasts": {}, "means": {}}
+    res = {"run": RUN, "seeds": seeds, "per_run": {}, "contrasts": {}, "means": {}}
     for S in seeds:
         for D in DS:
             if not trained(D, S):
@@ -165,7 +169,7 @@ def report(seeds):
     g = res["contrasts"].get("SynGR[hr] - F (valid)", {}).get("hr10", {}).get("per_seed", {}).get("42")
     res["t2_gate"] = None if not g or len(g["pooled_over"]) < 3 else {"diff": g["pooled"]["diff"], "ci95": g["pooled"]["ci95"],
                                                                       "fires": g["pooled"]["diff"] >= 0.001}
-    json.dump(res, open(f"{R}/geo/r26_syngr.json", "w"), indent=1, default=float)
+    json.dump(res, open(f"{R}/geo/r26_syngr_{RUN}.json", "w"), indent=1, default=float)
     # printed summary
     for S in seeds:
         for D in DS:
@@ -189,4 +193,5 @@ def report(seeds):
 
 if __name__ == "__main__":
     mode, seeds = sys.argv[1], [int(s) for s in (sys.argv[2] if len(sys.argv) > 2 else "42").split("+")]
+    RUN = sys.argv[3] if len(sys.argv) > 3 else RUN
     (plan if mode == "plan" else report)(seeds)

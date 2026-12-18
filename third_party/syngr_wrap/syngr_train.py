@@ -1,7 +1,8 @@
 """Round 26 T1 (docs/MFD_REPORT.md §26): SynGR fine-tuning, target domain only, through SynGR's OWN code unchanged.
 
 Run with cwd = a snapshot copy of third_party/SynGR (its imports are relative: models.model, utils, collator, data) and
-transformers 4.45.0 first on PYTHONPATH (SynGR's README pins it; /scratch/yw8866/envs/syngr_tf445).
+transformers 4.47.0 (our overlay, all our baselines; default since 2026-12-17) or 4.45.0 (SynGR's README pin, /scratch/yw8866/envs/syngr_tf445
+first on PYTHONPATH); SYNGR_TF_EXPECT = the version the smoke check expects.
 
 This file only
   * calls finetune_mask.train(args) with the args parsed by SynGR's own parsers (same CLI as its script/finetune.sh);
@@ -83,6 +84,10 @@ class SnapCallback(TrainerCallback):
 class WrappedTrainer(_Trainer):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
+        # transformers >= 4.46 passes num_items_in_batch into any forward with **kwargs (SynergisticT5 has one); SynGR forwards it to
+        # T5ForConditionalGeneration.forward, which rejects it. Off = exactly how 4.47 trains a plain T5 (all our baselines). 4.45: no attribute.
+        if hasattr(self, "model_accepts_loss_kwargs"):
+            self.model_accepts_loss_kwargs = False
         self.snap_cb = SnapCallback(self)
         self.add_callback(self.snap_cb)
         if SMOKE:
@@ -98,6 +103,7 @@ class WrappedTrainer(_Trainer):
         batch = self.data_collator([self.train_dataset[i] for i in range(len(self.train_dataset) - 8, len(self.train_dataset))])
         self._smoke = {
             "transformers": transformers.__version__, "torch": torch.__version__,
+            "model_accepts_loss_kwargs": getattr(self, "model_accepts_loss_kwargs", "n/a (<4.46)"),
             "per_device_batch": a.per_device_train_batch_size, "grad_accum": a.gradient_accumulation_steps,
             "world_size": a.world_size, "effective_batch": a.per_device_train_batch_size * a.gradient_accumulation_steps * a.world_size,
             "lr": a.learning_rate, "epochs": a.num_train_epochs, "warmup_ratio": a.warmup_ratio, "weight_decay": a.weight_decay,
@@ -155,7 +161,7 @@ def main():
         nan = any(l is not None and l != l for l in res["losses"])
         masks = any(t in args.tasks.split(",") for t in ("masktext", "maskimg"))
         res["unimodal_present"] = res["last_examples_batch"]["unimodal_input_ids"] is not None
-        res["ok"] = bool(res["steps_done"] >= SMOKE and res["reload_same_params"] and not nan and res["transformers"] == "4.45.0"
+        res["ok"] = bool(res["steps_done"] >= SMOKE and res["reload_same_params"] and not nan and res["transformers"] == os.environ.get("SYNGR_TF_EXPECT", "4.45.0")
                          and (res["unimodal_present"] or not masks))
         json.dump(res, open(os.path.join(args.output_dir, "smoke.json"), "w"), indent=1, default=str)
         print("[smoke]", json.dumps(res, default=str)[:3000], flush=True)

@@ -62,7 +62,7 @@ BEAM = {   # method -> (baseline dir, text index, image index, lists)
     # round 26: SynGR (third_party/SynGR, target domain only); official inference = MQL4GRec's (two trie beam searches + merge)
     "SynGR": ("syngr", ".index_lemb_syngr.json", ".index_vitemb_syngr.json", ("seqrec", "seqimage")),
 }
-CKDIR = {"syngr": f"{R}/syngr/{{D}}/seed42"}    # run dirs outside baselines/ (round 26); default f"{R}/baselines/{D}/{b}/seed42"
+CKDIR = {"syngr": f"{R}/syngr/{{D}}/{os.environ.get('SYNGR_RUN', 'code447')}/seed42"}   # SYNGR_RUN = <SETTING><TFV>    # run dirs outside baselines/ (round 26); default f"{R}/baselines/{D}/{b}/seed42"
 # round 26: inference precision of every timed method (--dtype); the anchor always runs fp32 (comparable across jobs)
 DTYPE = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}
 CUR = {"dtype": "fp32"}

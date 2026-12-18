@@ -1,6 +1,6 @@
 #!/bin/bash
-# Round 26 T1: SynGR runs CONCURRENTLY on one GPU (utilisation policy). RUNS="<D>:<SEED> ...". SMOKE=5 = gate (5 real optimizer steps
-# per run + checks -> mmgen_runs/syngr/gate/<D>/smoke.json). Code = snapshots of third_party/SynGR + third_party/syngr_wrap at job start.
+# Round 26 T1: SynGR runs CONCURRENTLY on one GPU (utilisation policy). RUNS="<D>:<SEED>:<SETTING>:<TFV> ..." (SETTING code|paper,
+# TFV 447|445; sbatch/syngr/syngr_run.sh). SMOKE=5 = gate (5 real optimizer steps per run + checks -> mmgen_runs/syngr/gate/<SETTING><TFV>/<D>/smoke.json). Code = snapshots of third_party/SynGR + third_party/syngr_wrap at job start.
 #SBATCH --account=torch_pr_69_tandon_advanced
 #SBATCH --partition=a100_tandon,h100_tandon
 #SBATCH --nodes=1
@@ -29,17 +29,17 @@ echo "job $SLURM_JOB_ID on $(hostname) RUNS=$RUNS SMOKE=${SMOKE:-0} commit $(cd 
 nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader,nounits -l 10 > $LOGD/gpu_util.csv &
 START=$(date +%s); PIDS=()
 for R in $RUNS; do
-  IFS=: read D S <<< "$R"
+  IFS=: read D S ST TV <<< "$R"; ST=${ST:-code}; TV=${TV:-447}
   singularity exec --nv --bind /scratch/yw8866 --overlay "$OVERLAY":ro "$SIF" /bin/bash -c \
-    "source /ext3/env.sh && conda activate py310 && D=$D SEED=$S SG=$SG W=$W SMOKE=${SMOKE:-0} bash $TMPDIR/syngr_run.sh" > $LOGD/${D}_$S.log 2>&1 &
+    "source /ext3/env.sh && conda activate py310 && D=$D SEED=$S SG=$SG W=$W SMOKE=${SMOKE:-0} SETTING=$ST TFV=$TV bash $TMPDIR/syngr_run.sh" > $LOGD/${D}_${S}_$ST$TV.log 2>&1 &
   PIDS+=($!); sleep 10
 done
 FAIL=0; for P in "${PIDS[@]}"; do wait $P || FAIL=1; done
 awk -F', ' '{u+=$2; n++} END {printf "mean GPU util over job: %.1f%% (%d samples)\n", u/n, n}' $LOGD/gpu_util.csv
 echo "job wall time: $(( $(date +%s) - START )) s  fail=$FAIL"
 if [ "${SMOKE:-0}" != 0 ]; then
-  for R in $RUNS; do IFS=: read D S <<< "$R"; python3 -c "
-import json,sys; r=json.load(open('$RUNS_DIR/syngr/gate/$D/smoke.json')); print('$D', 'ok' if r['ok'] else 'FAIL', r['sec_per_step'], r['peak_mem_gb'], r['train_examples_per_task'])
+  for R in $RUNS; do IFS=: read D S ST TV <<< "$R"; ST=${ST:-code}; TV=${TV:-447}; python3 -c "
+import json,sys; r=json.load(open('$RUNS_DIR/syngr/gate/$ST$TV/$D/smoke.json')); print('$D $ST$TV', 'ok' if r['ok'] else 'FAIL', r['sec_per_step'], r['peak_mem_gb'], r['train_examples_per_task'])
 sys.exit(0 if r['ok'] else 1)" || FAIL=1; done
 fi
 exit $FAIL

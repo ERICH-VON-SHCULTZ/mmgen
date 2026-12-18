@@ -424,7 +424,8 @@ mmgen/
     ├── eattn/eattn_tok.sbatch, eattn_down_gate.sbatch, eattn_stage.sbatch, eattn_submit.sh   §25.10 E-attn: tokenizer (MODE gate | train: SIDs -> $DATA/<D>/<D>.index_feattn_tiger.json + mmgen_runs/e_attn/<D>/index.json + index.sha256, diagnostics), downstream gate (r24_base gate + E-raw dry-run diff), stage (lr select on pooled seed-42 valid -> seeds 43/44 iff > TIGER-text -> final); tools/eattn_tok_diff.py, eattn_diag.py, eattn_down_diff.py, eattn_report.py; `TOK_D=Instruments bash sbatch/eattn/eattn_submit.sh` = retrain a subset, then the downstream chain; MODE=debug + tools/eattn_nan_debug.py = replay with per-step NaN checks (seed 2023 makes the tokenizer run deterministic, so an unchanged retry repeats a NaN); baseline B=tiger_feattn in run_baseline.sh; r24_base.sh TAG token lr5e4 (explicit default)
     ├── syngr/syngr_tok.sbatch + syngr_tok.sh   round 26 T1: SynGR tokenizer (its cross RQ-VAE, shipped settings, --datasets <D> only; CPU) ->
     │                              data/<D>/<D>.index_{lemb,vitemb}_syngr.json; syngr/syngr_pack.sbatch + syngr_run.sh = SynGR fine-tuning (shipped
-    │                              finetune.sh minus --load_model_name; 1 GPU x 2048 x accum 4 = its 2 x 2048 x 2), RUNS="<D>:<SEED> ...", SMOKE=5 = gate;
+    │                              finetune.sh minus --load_model_name), RUNS="<D>:<SEED>:<SETTING>:<TFV> ..." (SETTING code = shipped 2048 x 4, alpha 0.1 |
+    │                              paper = batch 1,024 (256 x 4), lambda 0.003; TFV 447 = our transformers (default) | 445 = README pin), SMOKE=5 = gate;
     │                              evaluation = run_baseline.sh B=syngr STAGE=eval OUTROOT=mmgen_runs/syngr/<D> (own rule) or <run>/snaps/ep<EEE>
     │                              syngr_eval.sbatch (EVALS="<D>:<S>:<OUTROOT>:<SPLITS> ...", sequential), syngr_stage.sbatch (CPU, SEEDS=42 or 42+43+44:
     │                              plan -> eval waves -> report); tools/syngr_report.py plan|report -> geo/r26_syngr{_plan}.json (both rules, paired vs MD-MFD / MQL4GRec, T2 gate)
@@ -463,7 +464,7 @@ Where to look for what:
 | baseline data (processed + features + SID index files) | `/scratch/yw8866/mmgen_runs/data/<D>/` |
 | raw Amazon-18 meta + downloaded images | `/scratch/yw8866/mmgen_runs/raw/amazon18/{Metadata,Images}` |
 | tuned baselines (§24.4; never in `baselines/`, which `collect_baselines.py` globs) | `/scratch/yw8866/mmgen_runs/baselines_tuned/<D>/<baseline>_<TAG>/seed42/` |
-| SynGR runs (round 26) | `/scratch/yw8866/mmgen_runs/syngr/<D>/{tok,seed<S>}/` (own-rule model at the run dir top, snapshots `snaps/ep<EEE>/seed<S>/`, gate `syngr/gate/<D>/`); transformers 4.45 side dir `/scratch/yw8866/envs/syngr_tf445` |
+| SynGR runs (round 26) | `/scratch/yw8866/mmgen_runs/syngr/<D>/tok/`, `.../<D>/<SETTING><TFV>/seed<S>/` (e.g. code447, paper447) (own-rule model at the run dir top, snapshots `snaps/ep<EEE>/seed<S>/`, gate `syngr/gate/<D>/`); transformers 4.45 side dir `/scratch/yw8866/envs/syngr_tf445` |
 | baseline runs | `/scratch/yw8866/mmgen_runs/baselines/<D>/<baseline>/seed<S>/` (`run_summary.json`) and `.../<D>/tok/` |
 | MD-RQ-VAE tokenizer runs | `/scratch/yw8866/mmgen_runs/md/<D>/tok/<attempt>/` |
 | frozen MD SID sets (official) | `/scratch/yw8866/mmgen_runs/md/sids/v1/<D>/1+X+X/` (see `docs/MDRQVAE.md` §A2) |
@@ -864,3 +865,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | round 26 T4 wording (PAPER_REPORT §1.1 target-domain-only note, §2.1 shared-specific framing, §3 exclusions + SynGR row, §4.4 / §9 MISSRec factual note, §6.1 caveat, master rows); MFD_REPORT §26.0 (SynGR alignment table, code-vs-paper list, T3 protocol) |
 | (this) | round 26 T1: syngr_eval / syngr_stage sbatch, tools/syngr_report.py (snapshot plan, both selection rules, paired CIs vs MD-MFD / MQL4GRec, T2 gate) |
 | `7768341`, `a5e147a`, (this) | syngr_stage in-flight markers (no duplicate evaluations between stages); §26.1 SynGR tokenizer results (all SIDs unique; collisions text 2.6–4.8%, image 3.3–25.7%) |
+| (this) | round 26 T1 change (user): SynGR code vs paper setting under our transformers 4.47, seed 42 first; wrapper turns off 4.47's model_accepts_loss_kwargs (SynGR's **kwargs forward would pass num_items_in_batch to T5) = how 4.47 trains our plain-T5 baselines; run dirs syngr/<D>/<SETTING><TFV>/; report / stage / timing take the run name |
