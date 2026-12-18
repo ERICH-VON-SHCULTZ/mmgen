@@ -59,7 +59,17 @@ BEAM = {   # method -> (baseline dir, text index, image index, lists)
     "D": ("macrecpaper", ".index_lemb_macrecpaper.json", ".index_vitemb_macrecpaper.json", ("seqrec", "seqimage")),
     "TIGER": ("tiger_text", ".index_lemb_tiger.json", ".index_lemb_tiger.json", ("seqrec",)),
     "chain": ("md122_a05_ep500_reassign", I122, I122, ("seqrec",)),
+    # round 26: SynGR (third_party/SynGR, target domain only); official inference = MQL4GRec's (two trie beam searches + merge)
+    "SynGR": ("syngr", ".index_lemb_syngr.json", ".index_vitemb_syngr.json", ("seqrec", "seqimage")),
 }
+CKDIR = {"syngr": f"{R}/syngr/{{D}}/seed42"}    # run dirs outside baselines/ (round 26); default f"{R}/baselines/{D}/{b}/seed42"
+# round 26: inference precision of every timed method (--dtype); the anchor always runs fp32 (comparable across jobs)
+DTYPE = {"fp32": torch.float32, "fp16": torch.float16, "bf16": torch.bfloat16}
+CUR = {"dtype": "fp32"}
+
+
+def to_dtype(model):
+    return model if CUR["dtype"] == "fp32" else model.to(DTYPE[CUR["dtype"]])
 MFD = {"P1a": "mfd122_mv_geoP1a", "A01": "r21_A01", "P1aopt": "mfd122_mv_geoP1a", "P1aoptr": "mfd122_mv_geoP1a"}
 # P1aopt = r23_p1aopt.P1aOpt (exact, same scores as P1a up to rounding); P1aoptr = its restricted-normaliser variant (not exact)
 NB = 20
@@ -132,9 +142,9 @@ class BeamMethod:
         self.fast = name.endswith("fast")
         base = name[:-4] if self.fast else name
         b, idx, iidx, tasks = BEAM[base]
-        self.ck = f"{R}/baselines/{D}/{b}/seed42"
+        self.ck = CKDIR[b].format(D=D) if b in CKDIR else f"{R}/baselines/{D}/{b}/seed42"
         self.tok = T5Tokenizer.from_pretrained(self.ck)
-        self.model = T5ForConditionalGeneration.from_pretrained(self.ck).cuda().eval()
+        self.model = to_dtype(T5ForConditionalGeneration.from_pretrained(self.ck).cuda().eval())
         self.lists = [BeamList(D, self.ck, idx, iidx, t, self.tok) for t in tasks]
         assert all(l.targets == self.lists[0].targets for l in self.lists)
         self.targets = self.lists[0].targets
@@ -348,7 +358,7 @@ class MFDMethod:
         self.ck = f"{R}/mfd/{D}/{run[4:]}/seed{seed}" if run.startswith("opt@") else f"{R}/mfd/{D}/{MFD[run]}/seed{seed}"
         self.args = mk_args(D, I122, I122, ["--max_his_len", "20", "--tasks", "seqrec_mv", "--prompt_num", "4"])
         self.tok = T5Tokenizer.from_pretrained(self.ck)
-        self.model = load_mfd_model(self.ck).cuda().eval()
+        self.model = to_dtype(load_mfd_model(self.ck).cuda().eval())
         self.model.config.use_cache = False
         self.cat = Catalog(self.args, self.tok, "cuda")
         self.T, self.I = self.tok.convert_tokens_to_ids(list(BRANCH_TOKENS))
@@ -531,7 +541,7 @@ def reported_hr10(D, name):
         return (ref[key]["hr10"] if key in ref else None), f"r23_prep exact-scoring ranks ({key}; not a reported run)"
     base = name[:-4] if name.endswith("fast") else name
     b, _, _, tasks = BEAM[base]
-    e = f"{R}/baselines/{D}/{b}/seed42/eval/test"
+    e = (CKDIR[b].format(D=D) if b in CKDIR else f"{R}/baselines/{D}/{b}/seed42") + "/eval/test"
     f = f"{e}/results_ensemble_20.json" if len(tasks) == 2 else f"{e}/results_seqrec_20.json"
     d = json.load(open(f))
     return d.get("mean_results", d)["hit@10"], f
@@ -552,28 +562,31 @@ def env_info():
     return {"host": socket.gethostname(), "gpu": torch.cuda.get_device_name(0), "nvidia_smi": smi, "torch": torch.__version__,
             "cuda_torch": torch.version.cuda, "cudnn": torch.backends.cudnn.version(), "python": platform.python_version(),
             "transformers": __import__("transformers").__version__, "cpu": cpu, "slurm_cpus": os.environ.get("SLURM_CPUS_PER_TASK"),
-            "job": os.environ.get("SLURM_JOB_ID"), "precision": "fp32 (tf32 matmul %s)" % torch.backends.cuda.matmul.allow_tf32,
+            "job": os.environ.get("SLURM_JOB_ID"), "precision": "%s (tf32 matmul %s)" % (CUR["dtype"], torch.backends.cuda.matmul.allow_tf32),
             "torch_compile": False, "cuda_graphs": False}
 
 
 def anchor(D):
     """Short fixed measurement repeated in every job (compare hardware / node between jobs)."""
     out = {}
+    keep, CUR["dtype"] = CUR["dtype"], "fp32"
     for name, n in (("P1a:50", 2048), ("C", 512)):
         m = make(D, name)
         secs, _, _, _ = timed_passes(m, m.order[:n], 64, 1, 200)
         out[name] = {"users": n, "ms_per_user": 1000 * secs[0] / n}
         del m
         torch.cuda.empty_cache()
+    CUR["dtype"] = keep
     return out
 
 
 def subset(D):
-    return json.load(open(f"{OUT_DIR}/{D}/prep.json"))["batch1_subset"]
+    return json.load(open(f"{R}/timing/r23/{D}/prep.json"))["batch1_subset"]   # the fixed round-23 2,000-user subset (any R23_OUT)
 
 
 def mode_time(a):
-    res = {"env": env_info(), "dataset": a.dataset, "repeats": a.repeats, "warmup_users": a.warmup, "runs": {}}
+    res = {"env": env_info(), "dataset": a.dataset, "repeats": a.repeats, "warmup_users": a.warmup, "runs": {},
+           "dtype": CUR["dtype"], "b64_users": a.b64_users}
     if a.anchor:
         res["anchor"] = anchor(a.dataset)
         print("[anchor]", json.dumps(res["anchor"]), flush=True)
@@ -583,6 +596,9 @@ def mode_time(a):
         m = make(a.dataset, name)
         for bs in [int(x) for x in a.batches.split(",")]:
             order = sub if bs == 1 else m.order
+            if bs != 1 and a.b64_users:            # round 26: fixed subset = first N users of test_ddp_save's order, each method in its own order
+                keep_u = set(sampler_order(m.U)[:a.b64_users])
+                order = [u for u in m.order if u in keep_u]
             if a.limit:
                 order = order[:a.limit]
             used, (secs, lists, peak, peak_res) = run_bs(m, order, bs, a.repeats, a.warmup)
@@ -605,6 +621,10 @@ def mode_time(a):
                     print(f"[copt] {m.base} replay model FLOPs == real beam search: {ok} "
                           f"(enc {fr['encoder_gflop_per_user']:.4f}/{fb['encoder_gflop_per_user']:.4f}, "
                           f"dec {fr['decoder_incl_lm_head_gflop_per_user']:.4f}/{fb['decoder_incl_lm_head_gflop_per_user']:.4f} GFLOP/user)", flush=True)
+            elif a.b64_users and not a.limit:      # round 26: lists of both batch sizes (FP16 vs FP32 equality), no reported-HR check
+                lf = f"{OUT_DIR}/{a.dataset}/lists/{name.replace(':', '_K').replace('@', '-')}_b{bs}_{CUR['dtype']}.pt"
+                torch.save({"order": order, "top10": lists, "targets": tg}, lf)
+                r["lists_file"] = lf
             elif bs != 1 and not a.limit:
                 rep, src = reported_hr10(a.dataset, name)
                 r["hr10_reported"], r["hr10_reported_source"] = rep, src
@@ -824,7 +844,10 @@ def main():
     p.add_argument("--gpu_prof_users", type=int, default=640)
     p.add_argument("--limit", type=int, default=0, help="smoke test only: first N users of every order")
     p.add_argument("--out_file", required=True)
+    p.add_argument("--dtype", choices=tuple(DTYPE), default="fp32", help="round 26: inference precision of the timed methods (model weights cast)")
+    p.add_argument("--b64_users", type=int, default=0, help="round 26: batch > 1 on the first N users of test_ddp_save's order (0 = all)")
     a = p.parse_args()
+    CUR["dtype"] = a.dtype
     torch.backends.cuda.matmul.allow_tf32 = False                # torch default, stated explicitly (fp32 for every method)
     os.makedirs(os.path.dirname(a.out_file), exist_ok=True)
     (mode_time if a.mode == "time" else mode_profile)(a)

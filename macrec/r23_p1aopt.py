@@ -37,7 +37,10 @@ from mfd_mv_infer import encode
 
 def _rms(x, w, eps):
     var = x.to(torch.float32).pow(2).mean(-1, keepdim=True)
-    return w * (x * torch.rsqrt(var + eps))
+    y = x * torch.rsqrt(var + eps)
+    if w.dtype in (torch.float16, torch.bfloat16):          # = HF T5LayerNorm (round 26 FP16 timing); fp32 models unchanged
+        y = y.to(w.dtype)
+    return w * y
 
 
 class P1aOpt:
@@ -68,8 +71,10 @@ class P1aOpt:
         self.Wt = self.W.t().contiguous()
         with torch.no_grad():                                  # (H, 4, 4): bias of query position p over keys 0..p
             self.pos_bias = dec.block[0].layer[0].SelfAttention.compute_bias(4, 4)[0].float()
-        neg = torch.finfo(torch.float32).min                   # decoder causal mask as HF adds it (finfo.min)
-        self.causal = torch.triu(torch.full((4, 4), neg, device=self.pos_bias.device), 1)
+        dt = self.E.dtype                                      # round 26: fp16 / bf16 models keep the bias in their dtype (fp32 unchanged)
+        self.pos_bias = self.pos_bias.to(dt)
+        neg = torch.finfo(dt).min                              # decoder causal mask as HF adds it (finfo(dtype).min)
+        self.causal = torch.triu(torch.full((4, 4), neg, device=self.pos_bias.device, dtype=dt), 1)
         self.start = cfg.decoder_start_token_id
 
     # ---------------------------------------------------------------- building blocks

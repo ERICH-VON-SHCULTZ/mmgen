@@ -3,6 +3,7 @@
 #   STEP=prep     macrec/r23_prep.py      (batch-1 subset, C-fast == C on the full test set, reimplementation / instrumentation
 #                                          checks, P1a reference ranks) -> mmgen_runs/timing/r23/<D>/prep.json
 #   STEP=time     macrec/r23_timing.py --mode time    METHODS=.. BATCHES=.. TAG=.. [REPEATS=3]  -> timing/r23/<D>/time_<TAG>.json (+ anchor)
+#   STEP=time26   round 26 T3: METHODS=.. TAG=.. DTYPES="fp32 fp16" B64=6400 -> timing/r26/<D>/time_<TAG>_<dtype>.json (smoke first)
 #   STEP=profile  macrec/r23_timing.py --mode profile METHODS=.. STAGEB=64,1        -> timing/r23/<D>/profile_<TAG>.json
 # CODE = frozen code snapshot made by sbatch/r23/r23_submit.sh (every job of the round runs the same code).
 #SBATCH --account=torch_pr_69_tandon_advanced
@@ -35,6 +36,16 @@ case $STEP in
   prep)    CMD="python -u r23_prep.py --dataset $D ${PREPARGS:-}" ;;   # Games: PREPARGS="--skip cfast", then "--resume --skip p1a_ref,reimpl,instrumented"
   time)    CMD="python -u r23_timing.py --mode time --dataset $D --methods $METHODS --batches ${BATCHES:-64,256} --repeats ${REPEATS:-3} \
                 --warmup 200 --anchor --out_file $OUT/time_${TAG}.json" ;;
+  time26)  # round 26 T3: FP32 / FP16 latency -> timing/r26/<D>/time_<TAG>_<dtype>.json (+ lists for the equality check). Per dtype in
+           # DTYPES: a 256-user smoke pass (1 repeat; fails fast), then batch 1 (fixed 2,000-user subset) and 64 (first B64 users), 3 passes.
+           O26=$RUNS/timing/r26/$D; mkdir -p $O26; CMD="export R23_OUT=$RUNS/timing/r26; "
+           for DT in ${DTYPES:-fp32 fp16}; do
+             CMD="$CMD python -u r23_timing.py --mode time --dataset $D --methods $METHODS --batches 1,64 --repeats 1 --warmup 64 --limit 256 \
+                    --dtype $DT --b64_users ${B64:-6400} --out_file $O26/smoke_${TAG}_$DT.json && \
+                  python -u r23_timing.py --mode time --dataset $D --methods $METHODS --batches 1,64 --repeats ${REPEATS:-3} --warmup 200 --anchor \
+                    --dtype $DT --b64_users ${B64:-6400} --out_file $O26/time_${TAG}_$DT.json && "
+           done
+           CMD="$CMD true" ;;
   profile) CMD="python -u r23_timing.py --mode profile --dataset $D --methods $METHODS ${STAGEB:+--stage_batches $STAGEB} \
                 --out_file $OUT/profile_${TAG}.json" ;;
   smoke)   # every code path on a few users, outputs under tmp_smoke (never the real r23 folder)
