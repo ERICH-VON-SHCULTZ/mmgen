@@ -863,3 +863,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | round 26 T3: r23_timing --dtype fp32/fp16/bf16 (weights cast; anchor stays fp32), --b64_users (fixed batch-64 subset), SynGR beam method; r23_p1aopt fp16-safe (RMS norm cast + bias dtype as HF; fp32 unchanged); r23_job STEP=time26 -> timing/r26/ |
 | (this) | round 26 T4 wording (PAPER_REPORT §1.1 target-domain-only note, §2.1 shared-specific framing, §3 exclusions + SynGR row, §4.4 / §9 MISSRec factual note, §6.1 caveat, master rows); MFD_REPORT §26.0 (SynGR alignment table, code-vs-paper list, T3 protocol) |
 | (this) | round 26 T1: syngr_eval / syngr_stage sbatch, tools/syngr_report.py (snapshot plan, both selection rules, paired CIs vs MD-MFD / MQL4GRec, T2 gate) |
+| `7768341`, `a5e147a`, (this) | syngr_stage in-flight markers (no duplicate evaluations between stages); §26.1 SynGR tokenizer results (all SIDs unique; collisions text 2.6–4.8%, image 3.3–25.7%) |
