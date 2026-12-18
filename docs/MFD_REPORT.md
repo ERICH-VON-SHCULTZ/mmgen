@@ -4638,6 +4638,18 @@ MD-MFD on the P1a-opt path (K = 50), MQL4GRec on the GPU-trie path (C-fast, outp
 inference (Python trie, no optimization; jobs after its training, with MD-MFD repeated in the same job). Existing §23 FP32 numbers
 stay the reference.
 
-**Status (2026-12-17):** tokenizer 26994373 (CPU) → gate 26994528 (5 real steps per dataset) → seed-42 pack 26994531; latency jobs
+**Status (2026-12-17):** tokenizer 26994373 done (§26.1) → gate 26994528 (5 real steps per dataset) → seed-42 pack 26994531; latency jobs
 26994964 / 66 / 68 (MD-MFD + C-fast, fp32 + fp16). T2 (fusion) only if SynGR's pooled validation HR@10 (our rule, seed 42) is above
 MD-MFD's by ≥ 0.001.
+
+### 26.1 T1 SynGR tokenizer, target domain only (done 2026-12-17, job 26994373, CPU, 39 min for all three)
+
+| dataset | text: collision before reassignment, level-1 codes used | image: collision before, level-1 codes used | SIDs unique after reassignment |
+|---|---|---|---|
+| Arts | 3.93%, 130 / 256 | 5.65%, 163 / 256 | yes / yes |
+| Instruments | 2.62%, 39 / 256 | 3.31%, 171 / 256 | yes / yes |
+| Games | 4.80%, 104 / 256 | 25.72%, 242 / 256 | yes / yes |
+
+Levels 2–4 use all 256 codes. Checkpoint = lowest collision rate per modality (SynGR's rule). Files `data/<D>/<D>.index_{lemb,vitemb}_syngr.json`,
+hashes in `mmgen_runs/syngr/<D>/tok/index.sha256`, stats `sid_stats_{text,image}.json`. The rates are close to MACRec's paper-configuration tokenizer
+on Instruments (2.54% / 3.17%, BASELINE §6); Games' image collisions come from its shared banner images, as in every image tokenizer.
