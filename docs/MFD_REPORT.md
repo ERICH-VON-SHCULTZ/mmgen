@@ -4383,6 +4383,22 @@ Second row per ablation = the same model at **lr 5e-4** (+ EMA + HR rule; `*_lr5
 Test HR@10 F − ablation: codebook init +0.0155 (Arts) / +0.0214 (Instruments), item-level input +0.0065 / +0.0217, multi-view +0.0058 /
 +0.0032; validation agrees in sign everywhere. Games and the lr-5e-4 rows pending; paired bootstrap + gradient-norm stats when all land.
 
+**Update 2026-12-18: ablations PAUSED (user) until SynGR settles; MD-MFD may change after §26 T2, so they would be rerun.**
+- Games pack at lr 2e-3 (26710515): TIMEOUT at its 24 h limit, no test result. w/o codebook init: trained, its evaluation wrote nothing in
+  1 h 40 min (cause unknown). w/o item-level encoder: crashed at launch (EADDRINUSE, master port). w/o multi-view: cut off at epoch 107 with
+  the EMA validation HR@10 still improving (0.1168). Not resubmitted.
+- lr 5e-4 runs, test HR@10 / NDCG@10 (validation HR@10), point estimates, no CI yet. MD-MFD seed 42: Arts 0.1343 / 0.0979 (0.1511),
+  Instruments 0.1355 / 0.1045 (0.1658).
+
+  | ablation | Arts, lr 5e-4 | Instruments, lr 5e-4 | Instruments, lr 2e-3 (above) |
+  |---|---|---|---|
+  | w/o codebook init | running (26710517) | 0.1304 / 0.1008 (0.1587) | 0.1141 / 0.0887 (0.1433) |
+  | w/o item-level encoder | 0.1214 / 0.0860 (0.1414) | 0.1277 / 0.0990 (0.1586) | 0.1138 / 0.0864 (0.1466) |
+  | w/o multi-view | running (26710517) | 0.1197 / 0.0955 (0.1505) | 0.1323 / 0.1033 (0.1636) |
+
+  On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder; at that lr MD-MFD's lead is +0.0051 / +0.0078
+  instead of +0.0214 / +0.0217, so the lr 2e-3 rows alone overstate these components. Games lr 5e-4: running (26710520).
+
 ### 25.8 Main table (test, 3 seeds, every metric) — final 2026-12-15
 
 Tool `sbatch/tools/r25_main.py` → `geo/r25_main.json`, CSV `mmgen_runs/paper/r25_main_{test,valid}.csv`. All rows from per-user ranks
@@ -4667,3 +4683,9 @@ overlay, as every baseline; the 4.45 runs were cancelled before starting).
   baselines (incl. the summed-loss accumulation of the §6 gotcha). No SynGR file is changed.
 - Jobs: code gate 26999857 → pack 26999858 → stage 26999860; paper gate 26999861 → pack 26999862 → stage 26999863. Seeds 43 / 44 only
   after the user picks a setting. SynGR latency (inference is the same in both settings) on the code447 checkpoint: 26999864–66.
+
+**2026-12-18.** The code gate failed (OOM: one run needs > 54 GB, three shared a GPU); the paper gate passed but ran at 5–7 s / step with three
+runs per GPU. Replaced by ONE run per GPU with the 5-step gate inside the job: code Games / Arts / Instruments 27067754 / 56 / 58 → stage
+27067778; paper 27067755 / 57 / 63 → stage 27067779; SynGR latency 27067780–82 (code447 checkpoint). User priority: SynGR seed 42 + its
+evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself cannot be changed). Watcher: `sbatch/tools/syngr_watch.py`
+(events in `logs/syngr_watch.log`).

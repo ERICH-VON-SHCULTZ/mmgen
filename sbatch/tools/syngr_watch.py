@@ -1,0 +1,181 @@
+"""Round 26 watcher for the SynGR chain + T3 latency jobs (login node, stdlib only, read-only: never submits or cancels).
+
+  python3 syngr_watch.py [--once] [--interval 180]
+Follows every job named mmgen_syngr / mmgen_syngr_eval / mmgen_syngr_stage since 2026-12-18 09:00 (so jobs submitted by the stages are
+picked up by themselves) and the T3 jobs T3. Prints the new events and EXITS when there is at least one (restart it to go on watching).
+State = mmgen_runs/logs/syngr_watch_state.json (an event is reported once, also across sessions), log = logs/syngr_watch.log.
+Events: START, DONE (outputs checked), FAILED (any bad end state incl. TIMEOUT / CANCELLED / OOM), EMPTY (finished without its outputs),
+STUCK (running, but no log growth for 30 min), TIME (>= 85% of the time limit used), LOWUTIL (mean GPU use < 60% over the last hour: the
+cluster may cancel after 2 h), NEVER (dependency can never be met), SPEED (first epochs of a training: hours / epoch).
+"""
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+R = "/scratch/yw8866/mmgen_runs"
+ST, LOG = f"{R}/logs/syngr_watch_state.json", f"{R}/logs/syngr_watch.log"
+NAMES = {"mmgen_syngr", "mmgen_syngr_eval", "mmgen_syngr_stage"}
+T3 = {"26994964": ("Arts", "mdmfd_cfast"), "26994966": ("Instruments", "mdmfd_cfast"), "26994968": ("Games", "mdmfd_cfast"),
+      "27067780": ("Arts", "mdmfd_syngr"), "27067781": ("Instruments", "mdmfd_syngr"), "27067782": ("Games", "mdmfd_syngr")}
+TRAIN = {"27067754": ("Games", "code447"), "27067755": ("Games", "paper447"), "27067756": ("Arts", "code447"),
+         "27067757": ("Arts", "paper447"), "27067758": ("Instruments", "code447"), "27067763": ("Instruments", "paper447")}
+LIVE = {"PENDING", "RUNNING", "COMPLETING", "CONFIGURING", "REQUEUED", "SUSPENDED"}
+
+
+def sh(*c):
+    p = subprocess.run(c, capture_output=True, text=True, timeout=120)
+    if p.returncode:
+        raise RuntimeError(f"{c[0]}: {p.stderr.strip()[:200]}")
+    return p.stdout
+
+
+def secs(t):
+    d, _, h = t.rpartition("-")
+    x = [int(v) for v in h.split(":")]
+    while len(x) < 3:
+        x.insert(0, 0)
+    return int(d or 0) * 86400 + x[0] * 3600 + x[1] * 60 + x[2]
+
+
+def full(f):
+    return os.path.isfile(f) and os.path.getsize(f) > 0
+
+
+def text(f):
+    return open(f, errors="replace").read() if os.path.exists(f) else ""
+
+
+def train_of(j, out):
+    """(dataset, run) of a training job: the known table, else its log's RUNS=<D>:<S>:<SETTING>:<TFV>; + seed"""
+    m = re.search(r"RUNS=(\w+):(\d+):(\w+):(\d+)", out)
+    if m:
+        return m[1], m[3] + m[4], m[2]
+    return (*TRAIN[j], "42") if j in TRAIN else None
+
+
+def label(j, name, out):
+    if j in T3:
+        return f"T3 latency {T3[j][0]} {T3[j][1]}"
+    if name == "mmgen_syngr":
+        t = train_of(j, out)
+        return f"SynGR training {t[0]} {t[1]} s{t[2]}" if t else "SynGR training"
+    return {"mmgen_syngr_eval": "SynGR evaluation", "mmgen_syngr_stage": "SynGR stage"}[name]
+
+
+def missing(j, name, out):
+    """expected outputs of a COMPLETED job that are absent or empty"""
+    if j in T3:
+        D, tag = T3[j]
+        return [f for dt in ("fp32", "fp16") for f in [f"{R}/timing/r26/{D}/time_{tag}_{dt}.json"] if not full(f)]
+    if name == "mmgen_syngr":
+        t = train_of(j, out)
+        if not t:
+            return ["RUNS line in the job log"]
+        d = f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}"
+        miss = [f for f in (f"{d}/model.safetensors", f"{d}/trainer_state.json", f"{d}/syngr_evals.jsonl") if not full(f)]
+        return miss + ([] if glob.glob(f"{d}/snaps/ep*/seed*/model.safetensors") else [f"{d}/snaps/*"])
+    if name == "mmgen_syngr_eval":
+        m = re.search(r"EVALS=(.*?) commit ", out)
+        if not m:
+            return ["EVALS line in the job log"]
+        fs = []
+        for e in m[1].split():
+            D, S, o, sp = e.split(":")
+            fs += [f"{o}/seed{S}/eval/{x}/results_ensemble_20.json" for x in sp.split("+")]
+        return [f for f in fs if not full(f)]
+    if not re.search(r"next round \d+|all results in", out):
+        return ["neither a next round nor a report in the stage log"]
+    m = re.search(r"geo/r26_syngr_report_\S+\.txt", out)
+    return [f"{R}/{m[0]}"] if m and not full(f"{R}/{m[0]}") else []
+
+
+def activity(j, name, out):
+    fs = glob.glob(f"{R}/logs/*_{j}.out") + [f for f in glob.glob(f"{R}/logs/syngr*_{j}/*") if not f.endswith("gpu_util.csv")]
+    t = train_of(j, out) if name == "mmgen_syngr" else None
+    if t:
+        fs += glob.glob(f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}/*") + glob.glob(f"{R}/syngr/gate/{t[1]}/{t[0]}/*")
+    if name == "mmgen_syngr_eval":
+        for e in re.findall(r"\w+:\d+:(\S+?):(?:valid|test)", out):
+            fs += glob.glob(f"{e}/seed*/eval/*/*")
+    return max([os.path.getmtime(f) for f in fs if os.path.exists(f)] or [0])
+
+
+def scan(old):
+    """-> [(key, message)] of all conditions that hold now"""
+    # by ID: `sacct -u` omits jobs still waiting on a dependency. IDs = known + the live queue + every job seen before (state file)
+    q = [x.split("|") for x in sh("squeue", "-u", os.environ["USER"], "-h", "-o", "%i|%j|%r").splitlines()]
+    why = {i: r for i, _, r in q}
+    recent = [x.split("|") for x in sh("sacct", "-u", os.environ["USER"], "-S", "2026-12-18T09:00", "-X", "-n", "-P", "-o", "JobID,JobName").splitlines()]
+    ids = set(T3) | set(TRAIN) | {"27067778", "27067779"} | set(old.get("_seen", []))
+    ids |= {i for i, n, *_ in q + recent if n in NAMES and int(i) >= 27067754}
+    old["_seen"] = sorted(ids)
+    rows = sh("sacct", "-j", ",".join(sorted(ids)), "-X", "-n", "-P", "-o", "JobID,JobName,State,ElapsedRaw,Timelimit,ExitCode").splitlines()
+    lost = ids - {x.split("|")[0] for x in rows}
+    if lost:
+        raise RuntimeError(f"no accounting record for {sorted(lost)}")
+    ev, live = [], 0
+    for j, (name, state, el, lim, code) in {x.split("|")[0]: x.split("|")[1:] for x in rows}.items():
+        out = text(next(iter(glob.glob(f"{R}/logs/*_{j}.out")), ""))
+        s, lab, el = state.split()[0], f"{label(j, name, out)} ({j})", int(el or 0)
+        live += s in LIVE
+        if s == "PENDING":
+            if "NeverSatisfied" in why.get(j, ""):
+                ev.append((f"{j}:NEVER", f"NEVER {lab}: its dependency failed, it can never start"))
+        elif s == "RUNNING":
+            ev.append((f"{j}:START", f"START {lab}"))
+            if el > 2700 and time.time() - activity(j, name, out) > 1800:
+                ev.append((f"{j}:STUCK", f"STUCK {lab}: no output for 30 min after {el / 3600:.1f} h"))
+            if el >= 0.85 * secs(lim):
+                ev.append((f"{j}:TIME", f"TIME {lab}: {el / 3600:.1f} h of {secs(lim) / 3600:.1f} h used"))
+            u = [int(m) for m in re.findall(r"^[^,\n]+, (\d+), \d+$", text(f"{R}/logs/syngr_{j}/gpu_util.csv"), re.M)]   # every 10 s
+            if name == "mmgen_syngr" and len(u) >= 360 and sum(u[-360:]) / 360 < 60:
+                ev.append((f"{j}:LOWUTIL", f"LOWUTIL {lab}: mean GPU use {sum(u[-360:]) / 360:.0f}% over the last hour (risk of cancellation)"))
+            t = train_of(j, out) if name == "mmgen_syngr" else None
+            if t:
+                e = [json.loads(x) for x in text(f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}/syngr_evals.jsonl").splitlines() if x.endswith("}")]
+                if len(e) >= 2:
+                    h = (e[1]["wall_s"] - e[0]["wall_s"]) / 3600
+                    ev.append((f"{j}:SPEED", f"SPEED {lab}: {h:.2f} h per epoch -> about {47 / h:.0f} epochs in the 47 h limit" if h > 0 else f"SPEED {lab}: n/a"))
+        elif s == "COMPLETED":
+            miss = missing(j, name, out)
+            ev.append((f"{j}:END", f"EMPTY {lab}: finished, but missing or empty: {miss[:3]}" if miss else f"DONE {lab}: {el / 3600:.1f} h, outputs present"))
+        elif s not in LIVE:
+            ev.append((f"{j}:END", f"FAILED {lab}: {state} exit {code} after {el / 3600:.1f} h"))
+    return ev, live
+
+
+def main():
+    gap = int(sys.argv[sys.argv.index("--interval") + 1]) if "--interval" in sys.argv else 180
+    bad = 0
+    while True:
+        old = json.load(open(ST)) if os.path.exists(ST) else {}
+        try:
+            ev, live = scan(old)
+            bad = 0
+        except Exception as e:                                  # a Slurm hiccup is retried; a lasting one is reported
+            bad += 1
+            if bad >= 5 or "--once" in sys.argv:
+                print(f"WATCHER ERROR ({bad}x): {type(e).__name__}: {e}")
+                sys.exit(1)
+            time.sleep(gap)
+            continue
+        new = [(k, m) for k, m in ev if k not in old]
+        for k, m in new:
+            old[k] = time.strftime("%F %T")
+            print(m, flush=True)
+            with open(LOG, "a") as f:
+                f.write(f"{old[k]} {m}\n")
+        json.dump(old, open(ST + ".tmp", "w"), indent=1)
+        os.replace(ST + ".tmp", ST)
+        if new or "--once" in sys.argv or not live:
+            print(f"[{time.strftime('%F %T')}] {live} watched jobs still queued or running")
+            return
+        time.sleep(gap)
+
+
+if __name__ == "__main__":
+    main()

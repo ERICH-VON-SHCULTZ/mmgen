@@ -23,7 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
-| SynGR (target domain only, official code) | baseline | s42 → 3 | — | — | — | — | pending results (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, gates 26999857 / 61 → packs 26999858 / 62; user picks the setting, then seeds 43/44) | MFD §26 |
+| SynGR (target domain only, official code) | baseline | s42 → 3 | — | — | — | — | pending results (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, one job per run, code 27067754 / 56 / 58, paper 27067755 / 57 / 63; user picks the setting, then seeds 43/44) | MFD §26 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -33,11 +33,11 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Ladder 4: + item-level encoder (= MD-MFD w/o training recipe) | ablation (ladder) | 3 | 0.1233 / 0.0909 | 0.1294 / 0.1010 | 0.1004 / 0.0531 | — | done | MFD §25.8 |
 | Ladder 5: + lr 2e-3 (= MD-MFD w/o EMA) | ablation (ladder) | 3 | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 | +0.0019 [+0.0007, +0.0030] | done | MFD §24.7.5, §25.8 |
 | Ladder 6: + EMA + checkpoint by validation HR@10 (= MD-MFD) | main | 3 | 0.1329 / 0.0970 | 0.1359 / 0.1048 | 0.1067 / 0.0562 | +0.0060 [+0.0048, +0.0072] | done | MFD §25.8 |
-| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games pending results (pack 26710515) | MFD §25.7 |
-| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games pending results (26710515) | MFD §25.7 |
-| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games pending results (26710515) | MFD §25.7 |
+| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
+| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
+| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | — | — | — | — | pending results (Instruments evals 26820703–05 → 26820706; Arts / Games checkpoint chosen, test pending) | MFD §25.7 |
-| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | pending results (packs 26710517 / 18 / 20; sequential 26747905–10 → 26747911); dropped first if time runs out | MFD §25.7 |
+| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | pending results (packs 26710517 / 18 / 20; sequential stage 27009271); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs until SynGR settles | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -48,7 +48,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Early fusion (cross-attention) | tokenizer-level | s42 | — | — | — | — | tokenizer done (§6.2); downstream pending results (evals 26710659/60/63/66/68/69 → stage 26710671; seeds 43/44 only if it beats TIGER (text) on pooled validation) | MFD §25.10 |
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
-| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR 26999864–66 after its training) | MFD §26 |
+| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR 27067780–82 after its training) | MFD §26 |
 | granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | — | — | done on an earlier variant (see §8.1) | MFD §22.4 |
 | repeat- vs new-interest analysis | analysis | s42 | §8.2 | §8.2 | §8.2 | — | done on MD-MFD | MFD §25.2 data (`geo/r25_report.json`) |
 
@@ -428,9 +428,9 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | model | Arts | Instruments | Games | Δ HR@10 vs MD-MFD (Arts / Instruments) |
 |---|---|---|---|---|
 | MD-MFD | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 | — |
-| w/o codebook-initialized embeddings | 0.1188 / 0.0833 | 0.1141 / 0.0887 | pending results (26710515) | −0.0155 / −0.0214 |
-| w/o item-level encoder | 0.1278 / 0.0898 | 0.1138 / 0.0864 | pending results (26710515) | −0.0065 / −0.0217 |
-| w/o multi-view history | 0.1285 / 0.0948 | 0.1323 / 0.1033 | pending results (26710515) | −0.0058 / −0.0032 |
+| w/o codebook-initialized embeddings | 0.1188 / 0.0833 | 0.1141 / 0.0887 | paused | −0.0155 / −0.0214 |
+| w/o item-level encoder | 0.1278 / 0.0898 | 0.1138 / 0.0864 | paused | −0.0065 / −0.0217 |
+| w/o multi-view history | 0.1285 / 0.0948 | 0.1323 / 0.1033 | paused | −0.0058 / −0.0032 |
 | MD-RQ-VAE + sequential decoding | pending results | pending results | pending results | — |
 
 - **Validation agrees in sign everywhere** (MD-MFD vs ablations, Arts / Instruments valid HR@10):
