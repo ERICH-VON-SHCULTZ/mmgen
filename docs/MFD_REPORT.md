@@ -4590,7 +4590,7 @@ utilization 66 / 160 / 213; Games 18.0%), so the pre-norm does not change the pi
 #### 25.10.2 Downstream (seed 42, done 2026-12-19; `e_attn/report.json`)
 
 lr 5e-4 selected on pooled validation HR@10 (0.1070 vs 0.0958 at 1e-3; Games collapses at 1e-3: test 0.0586). Pooled validation is BELOW
-TIGER (text) (0.1124): −0.0054 [−0.0072, −0.0036], so no seeds 43 / 44 (rule); by the placement rule E-raw keeps its place.
+TIGER (text) (0.1124): −0.0054 [−0.0072, −0.0036], so no seeds 43 / 44 (rule); by the placement rule all three E variants go to the appendix.
 
 | test HR@10 / NDCG@10, seed 42 | Arts | Instruments | Games |
 |---|---|---|---|

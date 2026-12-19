@@ -872,3 +872,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | syngr_watch.py; ablations paused (user); MFD_REPORT §25.7 update (Games pack 26710515 timed out; lr 5e-4 Instruments: gaps of w/o codebook init / item-level encoder shrink to +0.0051 / +0.0078), §26.2 jobs; PAPER_REPORT statuses |
 | (this) | lr 5e-4 ablation packs 26710517 (Arts) / 26710520 (Games) cancelled by the user to free GPUs for SynGR; statuses |
 | (this) | §25.10.2 E-attn downstream results, §25.7 chain under F (lr 2e-3 final); Games r21_eval / r22_run evals need > 2 h on an A100 (log written only at the end: an empty log is not a hang) |
+| (this) | §25.10.2 placement wording: E variants to the appendix (pre-set rule) |
