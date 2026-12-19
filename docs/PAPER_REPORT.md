@@ -3,7 +3,7 @@
 Curated view of the main line for the KDD paper, under the names the paper will use. The full lab log is
 `docs/MFD_REPORT.md` (§1–§25); baselines `docs/BASELINE_REPORT.md`; tokenizer `docs/MDRQVAE_REPORT.md` / `docs/MDRQVAE.md`.
 Every table ends with "src:" (source section) and its seed count. Internal codes appear only in §10.
-Status as of 2026-12-17. **pending results** = trained or queued, not yet evaluated (job IDs given).
+Status as of 2026-12-19. **pending results** = trained or queued, not yet evaluated (job IDs given).
 
 Notation: an item's semantic ID is [*s* | *t₁ t₂* | *v₁ v₂*]: one shared code *s*, two text codes, two image codes (256 codes per
 level). *K* = number of shared codes kept at inference. "Pooled" = Arts + Instruments + Games (81,542 test users).
@@ -36,7 +36,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
-| MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | — | — | — | — | pending results (Instruments evals 26820703–05 → 26820706; Arts / Games checkpoint chosen, test pending) | MFD §25.7 |
+| MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential stage 27009271 pending); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs until SynGR settles | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
@@ -45,7 +45,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | checkpoint / averaging rules on MD-MFD w/o EMA (loss, raw-HR, avg5, EMA-loss, EMA-HR) | ablation (EMA) | s42 | §5.4 | §5.4 | §5.4 | §5.4 | done | MFD §25.2 |
 | Early fusion (concat) | tokenizer-level | s42 | 0.0902 / 0.0565 | 0.1132 / 0.0870 | 0.0859 / 0.0448 | — | done | BASELINE §10 |
 | Early fusion (normalized concat) | tokenizer-level | s42 | 0.0825 / 0.0520 | 0.1055 / 0.0822 | 0.0843 / 0.0454 | — | done | BASELINE §10 |
-| Early fusion (cross-attention) | tokenizer-level | s42 | — | — | — | — | tokenizer done (§6.2); downstream pending results (evals 26710659/60/63/66/68/69 → stage 26710671; seeds 43/44 only if it beats TIGER (text) on pooled validation) | MFD §25.10 |
+| Early fusion (cross-attention) | tokenizer-level | s42 | 0.0878 / 0.0575 | 0.1118 / 0.0867 | 0.0812 / 0.0432 | — | done; below TIGER (text) on pooled validation, so no seeds 43/44 | MFD §25.10.2 |
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
 | latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | pending results (round 26 T3: 26994964 / 66 / 68; SynGR 27067780–82 after its training) | MFD §26 |
@@ -431,7 +431,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | w/o codebook-initialized embeddings | 0.1188 / 0.0833 | 0.1141 / 0.0887 | paused | −0.0155 / −0.0214 |
 | w/o item-level encoder | 0.1278 / 0.0898 | 0.1138 / 0.0864 | paused | −0.0065 / −0.0217 |
 | w/o multi-view history | 0.1285 / 0.0948 | 0.1323 / 0.1033 | paused | −0.0058 / −0.0032 |
-| MD-RQ-VAE + sequential decoding | pending results | pending results | pending results | — |
+| MD-RQ-VAE + sequential decoding | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | −0.0597 / −0.0266 |
 
 - **Validation agrees in sign everywhere** (MD-MFD vs ablations, Arts / Instruments valid HR@10):
   - MD-MFD 0.1511 / 0.1658;
@@ -439,9 +439,10 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
   - w/o item-level 0.1460 / 0.1466;
   - w/o multi-view 0.1453 / 0.1636.
 - **Sequential decoding at lr 2e-3:** best validation HR@10 is far below MD-MFD (Arts 0.0935, Games 0.0526 vs 0.151 / 0.121). This is
-  consistent with §5.3: the chain does not tolerate lr 2e-3. Instruments still running (26820703–05 → 26820706).
+  consistent with §5.3: the chain does not tolerate lr 2e-3. The fair
+  comparison is its lr 5e-4 row (validation 0.1313 / 0.1500 / 0.1063; test queued, 27152606–08).
 - **Second row at lr 5e-4** (each ablated model's own stable lr, + EMA + HR checkpoint): paused (Instruments done, MFD §25.7 update; Arts / Games cancelled;
-  sequential decoding 26747905–10 → 26747911).
+  sequential decoding test queued).
 - Paired CIs and gradient-norm statistics follow when the rows complete.
 
 src: MFD §25.7 (interim 2026-12-17); seed 42.
@@ -501,11 +502,11 @@ reassignment, so this table is diagnostic only.
 | TIGER (image), 3 seeds | 3 + collision index | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 |
 | Early fusion (concat) | 3 + collision index | 0.0902 / 0.0565 | 0.1132 / 0.0870 | 0.0859 / 0.0448 |
 | Early fusion (normalized concat) | 3 + collision index | 0.0825 / 0.0520 | 0.1055 / 0.0822 | 0.0843 / 0.0454 |
-| Early fusion (cross-attention) | 3 + collision index | pending results | pending results | pending results |
+| Early fusion (cross-attention) | 3 + collision index | 0.0878 / 0.0575 | 0.1118 / 0.0867 | 0.0812 / 0.0432 |
 | MQL4GRec IDs, sequence-only (text / image) | 4 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run |
 | MQL4GRec (multi-task, merged; reference) | 4 per list | 0.1267 / 0.0897 | 0.1301 / 0.0998 | 0.1016 / 0.0544 |
 
-- **MD-RQ-VAE beats both early-fusion variants on every dataset**, and both TIGER variants on Arts / Instruments. Games ties TIGER
+- **MD-RQ-VAE beats all three early-fusion variants on every dataset**, and both TIGER variants on Arts / Instruments. Games ties TIGER
   (text).
 - **MQL4GRec's IDs alone are 0.003–0.010 below TIGER's** under the same sequence-only training.
 - **MQL4GRec's lead over TIGER is its multi-task training** (+0.019 to +0.031 HR@10 from the same IDs).

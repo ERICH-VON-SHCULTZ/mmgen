@@ -4384,8 +4384,8 @@ Test HR@10 F − ablation: codebook init +0.0155 (Arts) / +0.0214 (Instruments),
 +0.0032; validation agrees in sign everywhere. Games and the lr-5e-4 rows pending; paired bootstrap + gradient-norm stats when all land.
 
 **Update 2026-12-18: ablations PAUSED (user) until SynGR settles; MD-MFD may change after §26 T2, so they would be rerun.**
-- Games pack at lr 2e-3 (26710515): TIMEOUT at its 24 h limit, no test result. w/o codebook init: trained, its evaluation wrote nothing in
-  1 h 40 min (cause unknown). w/o item-level encoder: crashed at launch (EADDRINUSE, master port). w/o multi-view: cut off at epoch 107 with
+- Games pack at lr 2e-3 (26710515): TIMEOUT at its 24 h limit, no test result. w/o codebook init: trained, its evaluation was cut off after
+  1 h 40 min (not a hang: the evaluation writes its log at the end and takes up to ~3 h for Games on an A100). w/o item-level encoder: crashed at launch (EADDRINUSE, master port). w/o multi-view: cut off at epoch 107 with
   the EMA validation HR@10 still improving (0.1168). Not resubmitted.
 - lr 5e-4 runs, test HR@10 / NDCG@10 (validation HR@10), point estimates, no CI yet. MD-MFD seed 42: Arts 0.1343 / 0.0979 (0.1511),
   Instruments 0.1355 / 0.1045 (0.1658).
@@ -4399,6 +4399,11 @@ Test HR@10 F − ablation: codebook init +0.0155 (Arts) / +0.0214 (Instruments),
   On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder; at that lr MD-MFD's lead is +0.0051 / +0.0078
   instead of +0.0214 / +0.0217, so the lr 2e-3 rows alone overstate these components. The unfinished lr 5e-4 runs (2 on Arts, 26710517; 3 on Games,
   26710520) were cancelled on 2026-12-18 (user) to free GPUs for SynGR; they left no test results.
+
+**Chain decoder under F's recipe (seed 42, 2026-12-19), test HR@10 / NDCG@10:** lr 2e-3 (HR rule, final): Arts 0.0746 / 0.0415, Instruments
+0.1089 / 0.0835, Games 0.0474 / 0.0243. lr 5e-4: the HR rule has chosen epochs 48 / 56 / 52 (validation HR@10 0.1313 / 0.1500 / 0.1063, vs
+0.0935 / 0.1370 / 0.0526 at 2e-3); its test evaluations are queued (27152606–08 → 27152609). The EMA-loss checkpoints at lr 5e-4, already
+tested, give 0.1089 / 0.0762, 0.1224 / 0.0954, 0.0924 / 0.0485: the fair chain row is lr 5e-4.
 
 ### 25.8 Main table (test, 3 seeds, every metric) — final 2026-12-15
 
@@ -4475,7 +4480,7 @@ from the same evaluation files (`r21_eval/ranks.pt`, kind `1c`). Test, pooled 3 
   than on P1a, §20: +0.0013–0.0023); stays an optional appendix setting, the main method is unchanged.
 
 
-### 25.10 E-attn: early fusion with learned cross-attention fusion (running)
+### 25.10 E-attn: early fusion with learned cross-attention fusion (done 2026-12-19)
 
 **Why.** The early-fusion baselines are weak (E-raw below single-modality TIGER on every dataset; E-norm uses 38–67 of 256 first-level
 codes). E-attn = E with MD-RQ-VAE's learned fusion in place of concatenation, everything else E / TIGER: "with good fusion, how far does
@@ -4581,6 +4586,24 @@ E-raw 8.0–8.4%; Games 28.1% vs 7.1%, at TIGER-image's level, 27.8%: Games' sha
 now reach the code, largest group 70 items). MD v1 stays far ahead on utilization (all levels ≈ 256) and collisions (0.4–1.0%) with
 the best reconstruction of both modalities. v0 (no pre-norm, Arts / Games) gave nearly the same statistics (Arts collision 9.1%,
 utilization 66 / 160 / 213; Games 18.0%), so the pre-norm does not change the picture except Games' collisions (18.0% → 28.1%).
+
+#### 25.10.2 Downstream (seed 42, done 2026-12-19; `e_attn/report.json`)
+
+lr 5e-4 selected on pooled validation HR@10 (0.1070 vs 0.0958 at 1e-3; Games collapses at 1e-3: test 0.0586). Pooled validation is BELOW
+TIGER (text) (0.1124): −0.0054 [−0.0072, −0.0036], so no seeds 43 / 44 (rule); by the placement rule E-raw keeps its place.
+
+| test HR@10 / NDCG@10, seed 42 | Arts | Instruments | Games |
+|---|---|---|---|
+| E-attn, lr 5e-4 (selected) | 0.0878 / 0.0575 | 0.1118 / 0.0867 | 0.0812 / 0.0432 |
+| E-attn, lr 1e-3 | 0.0939 / 0.0583 | 0.1116 / 0.0833 | 0.0586 / 0.0303 |
+| E-raw | 0.0902 / 0.0565 | 0.1132 / 0.0870 | 0.0859 / 0.0448 |
+| TIGER (text) | 0.0931 / 0.0622 | 0.1131 / 0.0859 | 0.0873 / 0.0464 |
+| MD chain | 0.1059 / 0.0739 | 0.1181 / 0.0932 | 0.0885 / 0.0468 |
+
+Pooled test HR@10 differences: E-attn − TIGER (text) −0.0049 [−0.0065, −0.0031]; E-attn − E-raw −0.0034 [−0.0051, −0.0017];
+MD chain − E-attn +0.0100 [+0.0082, +0.0117] (CI > 0 on every dataset). Learned cross-attention fusion does not help early fusion; with the
+same fusion module, the shared + modality-specific tokenizer is better (the collision handling also differs, so diagnostic only).
+
 
 ---
 
