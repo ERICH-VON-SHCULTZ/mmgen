@@ -4733,4 +4733,19 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
   26994964 / 66 / 68 stay queued as the later rerun. Games K = 50 ladder: not resubmitted (user).
 - **Resume tests (CPU, 2026-12-19): exact.** 27182753 (extra step per epoch; stops after epochs 1 and 3 of 8) and 27183459 (Games data, left-over
   gradients; stops after 1 and 2 of 3): evaluation losses, best step, final weights and snapshots identical to the uninterrupted run
-  (max difference 0). The early-stopping counter was 0 at every stop there; 27188022 tests it (high lr). The fp16 scaler is tested on the GPU in each gate.
+  (max difference 0). The early-stopping counter was 0 at every stop there; 27188022 (high lr) stops with a non-zero counter but its uninterrupted run never stops early, so it cannot decide; the decisive test is 27199482 (lr 0: the loss cannot improve, so patience 2 must stop after epoch 3 with or without a restart after epoch 2). The fp16 scaler is tested on the GPU in each gate.
+
+### 26.3 T3 FP32 / FP16 latency (interim: Arts done 2026-12-19; Instruments running, Games queued)
+
+NVIDIA H200, job 26994964 (the H200 jobs started before the A100 ones), 3 passes, end-to-end ms/user; batch 1 on 2,000 users, batch 64 on 6,400.
+Files `timing/r26/Arts/time_mdmfd_cfast_{fp32,fp16}.json`; equality `timing/r26/fp_equal.json` (`sbatch/tools/r26_fp_equal.py`).
+
+| Arts | batch | FP32 | FP16 | FP32 / FP16 | top-10 overlap | HR@10 FP32 / FP16 (timed users) |
+|---|---|---|---|---|---|---|
+| MD-MFD (K = 50) | 1 | 13.52 | 15.88 | 0.85x | 0.9967 | 0.1250 / 0.1250 |
+| MD-MFD (K = 50) | 64 | 2.44 | 1.87 | 1.31x | 0.9966 | 0.1386 / 0.1381 (3 hits lost, 0 gained) |
+| MQL4GRec (GPU-constrained) | 1 | 114.58 | 131.73 | 0.87x | 0.9942 | 0.1185 / 0.1185 |
+| MQL4GRec (GPU-constrained) | 64 | 53.14 | 52.72 | 1.01x | 0.9935 | 0.1338 / 0.1339 (1 lost, 2 gained) |
+
+MD-MFD vs MQL4GRec (GPU-constrained): batch 1 8.5x (FP32) / 8.3x (FP16); batch 64 21.8x / 28.3x. FP16 is stable (no BF16 needed) but slower at
+batch 1 for both methods; the FP32 anchor is unchanged between the two runs (MD-MFD-type anchor 10.41 / 10.43 ms), so it is not a slower GPU.
