@@ -870,3 +870,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | MFD_REPORT §26.2 (code vs paper setting, job chain), PAPER_REPORT master-table job IDs |
 | (this) | syngr_pack GATE_FIRST=1: 5-step gate inside the training job; SynGR now ONE run per GPU (3 runs sharing a GPU: 5-7 s/step at 24% utilisation; code setting OOM at > 54 GB per run) |
 | (this) | syngr_watch.py; ablations paused (user); MFD_REPORT §25.7 update (Games pack 26710515 timed out; lr 5e-4 Instruments: gaps of w/o codebook init / item-level encoder shrink to +0.0051 / +0.0078), §26.2 jobs; PAPER_REPORT statuses |
+| (this) | lr 5e-4 ablation packs 26710517 (Arts) / 26710520 (Games) cancelled by the user to free GPUs for SynGR; statuses |

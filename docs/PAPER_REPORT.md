@@ -37,7 +37,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | — | — | — | — | pending results (Instruments evals 26820703–05 → 26820706; Arts / Games checkpoint chosen, test pending) | MFD §25.7 |
-| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | pending results (packs 26710517 / 18 / 20; sequential stage 27009271); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs until SynGR settles | MFD §25.7 |
+| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential stage 27009271 pending); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs until SynGR settles | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -440,7 +440,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
   - w/o multi-view 0.1453 / 0.1636.
 - **Sequential decoding at lr 2e-3:** best validation HR@10 is far below MD-MFD (Arts 0.0935, Games 0.0526 vs 0.151 / 0.121). This is
   consistent with §5.3: the chain does not tolerate lr 2e-3. Instruments still running (26820703–05 → 26820706).
-- **Second row at lr 5e-4** (each ablated model's own stable lr, + EMA + HR checkpoint): pending results (packs 26710517 / 18 / 20;
+- **Second row at lr 5e-4** (each ablated model's own stable lr, + EMA + HR checkpoint): paused (Instruments done, MFD §25.7 update; Arts / Games cancelled;
   sequential decoding 26747905–10 → 26747911).
 - Paired CIs and gradient-norm statistics follow when the rows complete.
 

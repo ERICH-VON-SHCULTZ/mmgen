@@ -4392,12 +4392,13 @@ Test HR@10 F − ablation: codebook init +0.0155 (Arts) / +0.0214 (Instruments),
 
   | ablation | Arts, lr 5e-4 | Instruments, lr 5e-4 | Instruments, lr 2e-3 (above) |
   |---|---|---|---|
-  | w/o codebook init | running (26710517) | 0.1304 / 0.1008 (0.1587) | 0.1141 / 0.0887 (0.1433) |
+  | w/o codebook init | cancelled, unfinished | 0.1304 / 0.1008 (0.1587) | 0.1141 / 0.0887 (0.1433) |
   | w/o item-level encoder | 0.1214 / 0.0860 (0.1414) | 0.1277 / 0.0990 (0.1586) | 0.1138 / 0.0864 (0.1466) |
-  | w/o multi-view | running (26710517) | 0.1197 / 0.0955 (0.1505) | 0.1323 / 0.1033 (0.1636) |
+  | w/o multi-view | cancelled, unfinished | 0.1197 / 0.0955 (0.1505) | 0.1323 / 0.1033 (0.1636) |
 
   On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder; at that lr MD-MFD's lead is +0.0051 / +0.0078
-  instead of +0.0214 / +0.0217, so the lr 2e-3 rows alone overstate these components. Games lr 5e-4: running (26710520).
+  instead of +0.0214 / +0.0217, so the lr 2e-3 rows alone overstate these components. The unfinished lr 5e-4 runs (2 on Arts, 26710517; 3 on Games,
+  26710520) were cancelled on 2026-12-18 (user) to free GPUs for SynGR; they left no test results.
 
 ### 25.8 Main table (test, 3 seeds, every metric) — final 2026-12-15
 
