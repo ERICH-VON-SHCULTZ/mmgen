@@ -4731,3 +4731,6 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
 - **T3 on A100 (user):** MD-MFD + MQL4GRec (GPU-constrained) in one job per dataset, fp32 + fp16, batch 1 (2,000 users) and 64 (3,200 users, so
   that both precisions fit in 2 h): 27182564 (Arts) / 65 (Instruments) / 66 (Games) -> `timing/r26_a100/`. SynGR joins on the A100. The H200 jobs
   26994964 / 66 / 68 stay queued as the later rerun. Games K = 50 ladder: not resubmitted (user).
+- **Resume tests (CPU, 2026-12-19): exact.** 27182753 (extra step per epoch; stops after epochs 1 and 3 of 8) and 27183459 (Games data, left-over
+  gradients; stops after 1 and 2 of 3): evaluation losses, best step, final weights and snapshots identical to the uninterrupted run
+  (max difference 0). The early-stopping counter was 0 at every stop there; 27188022 tests it (high lr). The fp16 scaler is tested on the GPU in each gate.

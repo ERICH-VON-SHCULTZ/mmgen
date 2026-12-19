@@ -62,7 +62,7 @@ rcs = [run("A", "", None), run("B", a.stops, None)]
 while rcs[-1] == 75:
     rcs.append(run("B", a.stops, last(f"{a.out}/B")))
 res = {"return_codes": rcs, "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", "fp16": a.fp16}
-if rcs[0] == 0 and rcs[-1] == 0 and len(rcs) == 2 + len(a.stops.split("+")):
+if rcs[0] == 0 and rcs[-1] == 0 and rcs.count(75) >= 1:
     st = [json.load(open(f"{a.out}/{n}/trainer_state.json")) for n in "AB"]
     cv = [[(h["step"], h["eval_loss"]) for h in s["log_history"] if "eval_loss" in h] for s in st]
     sn = [sorted(os.listdir(f"{a.out}/{n}/snaps")) for n in "AB"]
@@ -73,7 +73,7 @@ if rcs[0] == 0 and rcs[-1] == 0 and len(rcs) == 2 + len(a.stops.split("+")):
                max_weight_diff=diff(*[load_file(f"{a.out}/{n}/model.safetensors") for n in "AB"]),
                max_last_snapshot_diff=diff(*[load_file(f"{a.out}/{n}/snaps/{sn[0][-1]}/seed42/model.safetensors") for n in "AB"]))
     tol = a.tol if a.tol is not None else (2e-3 if torch.cuda.is_available() else 0.0)
-    res["early_stopped"] = len(cv[0]) < int(a.epochs)
+    res["early_stopped"] = st[0]["global_step"] < st[0]["max_steps"]
     res["ok"] = bool([x[0] for x in cv[0]] == [x[0] for x in cv[1]] and res["best_step"][0] == res["best_step"][1] and res["snapshots_equal"]
                      and max(res["max_loss_diff"], res["max_weight_diff"], res["max_last_snapshot_diff"]) <= tol)
 else:

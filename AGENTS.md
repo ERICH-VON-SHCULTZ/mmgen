@@ -876,3 +876,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | §25.10.2 E-attn downstream results, §25.7 chain under F (lr 2e-3 final); Games r21_eval / r22_run evals need > 2 h on an A100 (log written only at the end: an empty log is not a hang) |
 | (this) | §25.10.2 placement wording: E variants to the appendix (pre-set rule) |
 | (this) | SynGR exact resume + part chaining (syngr_next.sbatch, resume_test.py), training-time estimate (§26.2); T3 latency on A100 (r23_job OUT26=r26_a100) |
+| (this) | SynGR resume tests on CPU exact (§26.2); early-stopping-counter test 27188022 running |
