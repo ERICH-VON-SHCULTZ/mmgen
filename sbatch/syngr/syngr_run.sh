@@ -23,7 +23,9 @@ SMOKE=${SMOKE:-0}
 if [ "$SMOKE" != 0 ]; then OUT=/scratch/yw8866/mmgen_runs/syngr/gate/$RUN/$D; rm -rf $OUT; EXTRA="--smoke_steps $SMOKE"
 else OUT=/scratch/yw8866/mmgen_runs/syngr/$D/$RUN/seed$SEED; EXTRA=""; fi
 mkdir -p $OUT
-RESUME=""; LAST=$(ls -d $OUT/checkpoint-* 2>/dev/null | sort -t- -k2 -n | tail -1 || true)
+# resume only from COMPLETE checkpoints (wrap_state.pt is written last); newest = highest step
+RESUME=""
+LAST=$(for c in $OUT/checkpoint-*/wrap_state.pt; do if [ -f "$c" ]; then d=${c%/wrap_state.pt}; echo "${d##*-} $d"; fi; done | sort -n | tail -1 | cut -d' ' -f2-)
 if [ "$SMOKE" = 0 ] && [ -f $OUT/model.safetensors ] && [ -f $OUT/trainer_state.json ]; then echo "$D seed $SEED already trained"; exit 0; fi
 if [ "$SMOKE" = 0 ] && [ -n "$LAST" ]; then RESUME="--resume_from_checkpoint $LAST"; echo "resume from $LAST"; fi
 cat > $OUT/run_cmd.json <<J
@@ -31,10 +33,17 @@ cat > $OUT/run_cmd.json <<J
  "repo_commit":"$(cd /scratch/yw8866/mmgen && git rev-parse HEAD)","pythonpath":"${PYTHONPATH:-}","resume":"$RESUME"}
 J
 cd $SG
+RC=0
 python -u $W/syngr_train.py $EXTRA --snap_every ${SNAP_EVERY:-2} --seed $SEED --data_path $DATA --dataset $D --output_dir $OUT \
   --per_device_batch_size $BS --gradient_accumulation_steps 4 --learning_rate 5e-4 --epochs 200 --weight_decay 0.01 \
   --save_and_eval_strategy epoch --logging_step 50 --max_his_len 20 --prompt_num 4 --patient 10 \
   --index_file .index_lemb_syngr.json --image_index_file .index_vitemb_syngr.json \
   --tasks seqrec,seqimage,seqitem2image,seqimage2item,masktext,maskimg --fp16 --alpha $ALPHA --mask_ratio 0.3 --temperature 0.07 \
-  --valid_task seqrec $RESUME >> $OUT/train.log 2>&1
+  --valid_task seqrec $RESUME >> $OUT/train.log 2>&1 || RC=$?
+if [ $RC = 75 ]; then echo "PARTIAL $D seed $SEED: clean stop before the time limit, the next part resumes"; exit 0; fi
+[ $RC = 0 ] || exit $RC
+if [ "$SMOKE" != 0 ] && [ "${RESUME_TEST:-1}" = 1 ]; then   # on the real GPU with fp16; reported, never blocks the training
+  python -u $W/resume_test.py --sg $SG --wrap $W --out $OUT/resume_test --data $DATA --dataset $D --fp16 > $OUT/resume_test.log 2>&1 || true
+  tail -1 $OUT/resume_test.log
+fi
 echo "done $D seed $SEED"

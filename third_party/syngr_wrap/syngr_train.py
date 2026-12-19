@@ -12,6 +12,8 @@ This file only
         <output_dir>/syngr_evals.jsonl;
       - every --snap_every epochs saves the current weights + tokenizer to <output_dir>/snaps/ep<EEE>/seed<S>/ (a run dir
         that sbatch/baselines/run_baseline.sh OUTROOT=<output_dir>/snaps/ep<EEE> evaluates with our shared path);
+  * exact resume (2026-12-19): checkpoints at every epoch end get wrap_state.pt; a clean stop (exit code 75, no final model) when the next
+    epoch may not fit before SLURM_JOB_END_TIME; tested by resume_test.py (interrupted = uninterrupted);
   * --smoke_steps N: stop after N optimizer steps and write <output_dir>/smoke.json (gate: versions, effective batch, train
     examples per task, step times, peak memory, a collated masked batch, save -> reload with the eval loader = same params).
 Selection rules: (a) SynGR's own = the model saved at the end (best validation loss, early stopping patience 10);
@@ -23,7 +25,7 @@ import sys
 import time
 
 WRAP = {}
-for k, default in (("--snap_every", "2"), ("--smoke_steps", "0")):
+for k, default in (("--snap_every", "2"), ("--smoke_steps", "0"), ("--stop_at_epochs", "")):
     if k in sys.argv:
         i = sys.argv.index(k)
         WRAP[k] = sys.argv[i + 1]
@@ -32,6 +34,9 @@ for k, default in (("--snap_every", "2"), ("--smoke_steps", "0")):
         WRAP[k] = default
 SNAP = int(WRAP["--snap_every"])
 SMOKE = int(WRAP["--smoke_steps"])
+STOP_AT = {int(x) for x in WRAP["--stop_at_epochs"].split("+") if x}      # resume test only: clean stop after these epochs
+RC_PARTIAL = 75                                                          # exit code of a clean stop before the job's time limit
+EXTRA_STATE = "wrap_state.pt"                                            # written LAST into a checkpoint = its completeness marker
 
 import argparse  # noqa: E402
 
@@ -46,11 +51,73 @@ from utils import parse_dataset_args, parse_global_args, parse_train_args  # noq
 _Trainer = transformers.Trainer
 
 
+class EpochStep(int):
+    """global_step of a checkpoint written at an epoch end. The Trainer derives the epoch to resume from as global_step // floor(steps per
+    epoch), which drifts when an epoch has one more update than the floor; here // gives the true epoch and % gives 0 (nothing to skip).
+    Any arithmetic (+= 1) returns a plain int."""
+    epoch = 0
+
+    def __floordiv__(self, other):
+        return self.epoch
+
+    def __mod__(self, other):
+        return 0
+
+
 class SnapCallback(TrainerCallback):
+    """Snapshots + eval log, and an exact resume at epoch boundaries. Besides what the Trainer saves (weights, optimizer, scheduler, RNG,
+    trainer state) a checkpoint gets wrap_state.pt: GradScaler, the gradients left over from an incomplete accumulation group at the epoch
+    end (4.47 carries them into the next epoch) and the early-stopping counter (4.47 restarts it at 0 on resume)."""
+
     def __init__(self, trainer):
         self.tr = trainer
         self.t0 = time.time()
         self.step_t = []
+        self.t_epoch, self.epoch_s = time.time(), []
+        end = os.environ.get("SLURM_JOB_END_TIME", "")
+        self.deadline = float(end) if end.isdigit() else None
+
+    def _stopper(self):
+        return next(c for c in self.tr.callback_handler.callbacks if isinstance(c, transformers.EarlyStoppingCallback))
+
+    def _raw(self):
+        return self.tr.accelerator.unwrap_model(self.tr.model)
+
+    def on_train_begin(self, args, state, control, **kw):
+        self.t_epoch = time.time()
+        ck = args.resume_from_checkpoint or RESUME["path"]
+        if ck:
+            w = torch.load(os.path.join(ck, EXTRA_STATE), map_location="cpu", weights_only=False)
+            assert w["global_step"] == int(state.global_step), (w["global_step"], state.global_step)
+            self._stopper().early_stopping_patience_counter = w["patience_counter"]
+            if w["scaler"] is not None:
+                self.tr.accelerator.scaler.load_state_dict(w["scaler"])
+            for n, p_ in self._raw().named_parameters():
+                if n in w["grads"]:
+                    p_.grad = w["grads"][n].to(p_.device)
+            print(f"[resume] {ck}: epoch {w['epoch']}, step {w['global_step']}, best {state.best_metric}, patience {w['patience_counter']}, "
+                  f"scaler {w['scaler'] and w['scaler'].get('scale')}, left-over grads {len(w['grads'])}", flush=True)
+
+    def on_save(self, args, state, control, **kw):
+        if SMOKE or args.local_rank not in (-1, 0):
+            return
+        ck, ep = os.path.join(args.output_dir, f"checkpoint-{int(state.global_step)}"), int(round(state.epoch))
+        sc = self.tr.accelerator.scaler
+        w = {"global_step": int(state.global_step), "epoch": ep, "patience_counter": self._stopper().early_stopping_patience_counter,
+             "scaler": sc.state_dict() if sc is not None else None,
+             "grads": {n: p_.grad.detach().cpu().clone() for n, p_ in self._raw().named_parameters() if p_.grad is not None}}
+        torch.save(w, os.path.join(ck, EXTRA_STATE + ".tmp"))
+        os.replace(os.path.join(ck, EXTRA_STATE + ".tmp"), os.path.join(ck, EXTRA_STATE))
+        now = time.time()
+        self.epoch_s.append(now - self.t_epoch)
+        self.t_epoch = now
+        if control.should_training_stop or int(state.global_step) >= state.max_steps:
+            return                                                       # finished: the Trainer loads the best model and saves it
+        need = 1.25 * max(self.epoch_s[-3:]) + 900
+        if ep in STOP_AT or (self.deadline and now + need > self.deadline):
+            print(f"[partial] clean stop after epoch {ep} (epoch {self.epoch_s[-1] / 3600:.2f} h): resume from {ck}", flush=True)
+            sys.stdout.flush()
+            os._exit(RC_PARTIAL)                                         # no final save: the run dir must not look trained
 
     def _save(self, d):
         os.makedirs(d, exist_ok=True)
@@ -70,7 +137,7 @@ class SnapCallback(TrainerCallback):
     def on_evaluate(self, args, state, control, metrics=None, **kw):
         ep = int(round(state.epoch or 0))
         rec = {"epoch": ep, "epoch_float": state.epoch, "step": state.global_step, "eval_loss": (metrics or {}).get("eval_loss"),
-               "best_metric": state.best_metric, "wall_s": time.time() - self.t0}
+               "best_metric": state.best_metric, "wall_s": time.time() - self.t0, "train_s": time.time() - self.t_epoch, "job": os.environ.get("SLURM_JOB_ID")}
         snap = SNAP > 0 and ep > 0 and ep % SNAP == 0
         if snap and args.local_rank in (-1, 0):
             self._save(os.path.join(args.output_dir, "snaps", f"ep{ep:03d}", f"seed{args.seed}"))
@@ -79,6 +146,22 @@ class SnapCallback(TrainerCallback):
             with open(os.path.join(args.output_dir, "syngr_evals.jsonl"), "a") as f:
                 f.write(json.dumps(rec) + "\n")
         return control
+
+
+RESUME = {"path": None}
+_load_state = transformers.trainer_callback.TrainerState.load_from_json.__func__
+
+
+def _load_json(cls, path):
+    st = _load_state(cls, path)
+    if RESUME["path"] and os.path.dirname(os.path.abspath(path)) == os.path.abspath(RESUME["path"]):
+        g = EpochStep(st.global_step)
+        g.epoch = int(round(st.epoch))
+        st.global_step = g
+    return st
+
+
+transformers.trainer_callback.TrainerState.load_from_json = classmethod(_load_json)
 
 
 class WrappedTrainer(_Trainer):
@@ -128,6 +211,7 @@ def main():
     parser = parse_train_args(parser)
     parser = parse_dataset_args(parser)
     args = parser.parse_args()
+    RESUME["path"] = args.resume_from_checkpoint
     transformers.Trainer = WrappedTrainer
     finetune_mask.transformers.Trainer = WrappedTrainer
     created = {}
@@ -138,7 +222,8 @@ def main():
         created["tr"] = self
     WrappedTrainer.__init__ = keep
     t0 = time.time()
-    torch.cuda.reset_peak_memory_stats()
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
     finetune_mask.train(args)
     if SMOKE:
         tr = created["tr"]

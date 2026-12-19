@@ -6,7 +6,8 @@ picked up by themselves) and the T3 jobs T3. Prints the new events and EXITS whe
 State = mmgen_runs/logs/syngr_watch_state.json (an event is reported once, also across sessions), log = logs/syngr_watch.log.
 Events: START, DONE (outputs checked), FAILED (any bad end state incl. TIMEOUT / CANCELLED / OOM), EMPTY (finished without its outputs),
 STUCK (running, but no log growth for 30 min), TIME (>= 85% of the time limit used), LOWUTIL (mean GPU use < 60% over the last hour: the
-cluster may cancel after 2 h), NEVER (dependency can never be met), SPEED (first epochs of a training: hours / epoch).
+cluster may cancel after 2 h), NEVER (dependency can never be met), SPEED (first epochs of a training: hours / epoch),
+RESUME-TEST (interrupted = uninterrupted on the job's GPU, resume_test.py). A training part that stopped cleanly counts as DONE (one part).
 """
 import glob
 import json
@@ -18,9 +19,12 @@ import time
 
 R = "/scratch/yw8866/mmgen_runs"
 ST, LOG = f"{R}/logs/syngr_watch_state.json", f"{R}/logs/syngr_watch.log"
-NAMES = {"mmgen_syngr", "mmgen_syngr_eval", "mmgen_syngr_stage"}
-T3 = {"26994964": ("Arts", "mdmfd_cfast"), "26994966": ("Instruments", "mdmfd_cfast"), "26994968": ("Games", "mdmfd_cfast"),
-      "27067780": ("Arts", "mdmfd_syngr"), "27067781": ("Instruments", "mdmfd_syngr"), "27067782": ("Games", "mdmfd_syngr")}
+NAMES = {"mmgen_syngr", "mmgen_syngr_eval", "mmgen_syngr_stage", "mmgen_syngr_next"}
+T3 = {"26994964": ("Arts", "mdmfd_cfast", "r26"), "26994966": ("Instruments", "mdmfd_cfast", "r26"), "26994968": ("Games", "mdmfd_cfast", "r26"),
+      "27182564": ("Arts", "mdmfd_cfast", "r26_a100"), "27182565": ("Instruments", "mdmfd_cfast", "r26_a100"),
+      "27182566": ("Games", "mdmfd_cfast", "r26_a100")}
+for _m in re.finditer(r"T3 latency A100 (\w+) MD-MFD \+ SynGR \S+: (\d+)", open(f"{R}/logs/round26_jobs.txt").read()):   # submitted by the drivers
+    T3[_m[2]] = (_m[1], "mdmfd_syngr", "r26_a100")
 TRAIN = {"27067754": ("Games", "code447"), "27067755": ("Games", "paper447"), "27067756": ("Arts", "code447"),
          "27067757": ("Arts", "paper447"), "27067758": ("Instruments", "code447"), "27067763": ("Instruments", "paper447")}
 LIVE = {"PENDING", "RUNNING", "COMPLETING", "CONFIGURING", "REQUEUED", "SUSPENDED"}
@@ -59,23 +63,28 @@ def train_of(j, out):
 
 def label(j, name, out):
     if j in T3:
-        return f"T3 latency {T3[j][0]} {T3[j][1]}"
+        return f"T3 latency {T3[j][2]} {T3[j][0]} {T3[j][1]}"
     if name == "mmgen_syngr":
         t = train_of(j, out)
         return f"SynGR training {t[0]} {t[1]} s{t[2]}" if t else "SynGR training"
+    if name == "mmgen_syngr_next":
+        m = re.search(r"SynGR (\S+): (.*)", out)
+        return f"SynGR driver [{m[0]}]" if m else "SynGR driver"
     return {"mmgen_syngr_eval": "SynGR evaluation", "mmgen_syngr_stage": "SynGR stage"}[name]
 
 
 def missing(j, name, out):
     """expected outputs of a COMPLETED job that are absent or empty"""
     if j in T3:
-        D, tag = T3[j]
-        return [f for dt in ("fp32", "fp16") for f in [f"{R}/timing/r26/{D}/time_{tag}_{dt}.json"] if not full(f)]
+        D, tag, root = T3[j]
+        return [f for dt in ("fp32", "fp16") for f in [f"{R}/timing/{root}/{D}/time_{tag}_{dt}.json"] if not full(f)]
     if name == "mmgen_syngr":
         t = train_of(j, out)
         if not t:
             return ["RUNS line in the job log"]
         d = f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}"
+        if not full(f"{d}/model.safetensors") and glob.glob(f"{d}/checkpoint-*/wrap_state.pt"):
+            return []                                           # clean stop of one part; the driver submits the next one
         miss = [f for f in (f"{d}/model.safetensors", f"{d}/trainer_state.json", f"{d}/syngr_evals.jsonl") if not full(f)]
         return miss + ([] if glob.glob(f"{d}/snaps/ep*/seed*/model.safetensors") else [f"{d}/snaps/*"])
     if name == "mmgen_syngr_eval":
@@ -87,6 +96,8 @@ def missing(j, name, out):
             D, S, o, sp = e.split(":")
             fs += [f"{o}/seed{S}/eval/{x}/results_ensemble_20.json" for x in sp.split("+")]
         return [f for f in fs if not full(f)]
+    if name == "mmgen_syngr_next":
+        return [] if re.search(r"TRAINED|part \d+ = \d+", out) else ["driver decision"]
     if not re.search(r"next round \d+|all results in", out):
         return ["neither a next round nor a report in the stage log"]
     m = re.search(r"geo/r26_syngr_report_\S+\.txt", out)
@@ -110,7 +121,7 @@ def scan(old):
     q = [x.split("|") for x in sh("squeue", "-u", os.environ["USER"], "-h", "-o", "%i|%j|%r").splitlines()]
     why = {i: r for i, _, r in q}
     recent = [x.split("|") for x in sh("sacct", "-u", os.environ["USER"], "-S", "2026-12-18T09:00", "-X", "-n", "-P", "-o", "JobID,JobName").splitlines()]
-    ids = set(T3) | set(TRAIN) | {"27067778", "27067779"} | set(old.get("_seen", []))
+    ids = set(T3) | set(TRAIN) | set(old.get("_seen", []))
     ids |= {i for i, n, *_ in q + recent if n in NAMES and int(i) >= 27067754}
     old["_seen"] = sorted(ids)
     rows = sh("sacct", "-j", ",".join(sorted(ids)), "-X", "-n", "-P", "-o", "JobID,JobName,State,ElapsedRaw,Timelimit,ExitCode").splitlines()
@@ -137,11 +148,20 @@ def scan(old):
             t = train_of(j, out) if name == "mmgen_syngr" else None
             if t:
                 e = [json.loads(x) for x in text(f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}/syngr_evals.jsonl").splitlines() if x.endswith("}")]
+                e = [x for x in e if str(x.get("job")) == j]
                 if len(e) >= 2:
                     h = (e[1]["wall_s"] - e[0]["wall_s"]) / 3600
-                    ev.append((f"{j}:SPEED", f"SPEED {lab}: {h:.2f} h per epoch -> about {47 / h:.0f} epochs in the 47 h limit" if h > 0 else f"SPEED {lab}: n/a"))
+                    ev.append((f"{j}:SPEED", f"SPEED {lab}: {h:.2f} h per epoch -> {47 / max(h, 1e-3):.0f} epochs per 47 h part; 100 / 150 / 200 epochs = "
+                                             f"{100 * h / 24:.1f} / {150 * h / 24:.1f} / {200 * h / 24:.1f} days of GPU"))
+                rt = f"{R}/syngr/gate/{t[1]}/{t[0]}/resume_test/result.json"
+                if full(rt) and os.path.getmtime(rt) > time.time() - el - 60:
+                    r_ = json.load(open(rt))
+                    ev.append((f"{j}:RESUME", f"RESUME-TEST {'ok' if r_['ok'] else 'FAILED'} {lab}: max loss diff {r_.get('max_loss_diff')}, max weight diff {r_.get('max_weight_diff')}, on {r_['device']}"))
         elif s == "COMPLETED":
             miss = missing(j, name, out)
+            t = train_of(j, out) if name == "mmgen_syngr" else None
+            if t and not miss and not full(f"{R}/syngr/{t[0]}/{t[1]}/seed{t[2]}/model.safetensors"):
+                lab = "(one part, to be resumed) " + lab
             ev.append((f"{j}:END", f"EMPTY {lab}: finished, but missing or empty: {miss[:3]}" if miss else f"DONE {lab}: {el / 3600:.1f} h, outputs present"))
         elif s not in LIVE:
             ev.append((f"{j}:END", f"FAILED {lab}: {state} exit {code} after {el / 3600:.1f} h"))

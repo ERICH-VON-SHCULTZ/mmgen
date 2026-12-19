@@ -4713,3 +4713,21 @@ runs per GPU. Replaced by ONE run per GPU with the 5-step gate inside the job: c
 27067778; paper 27067755 / 57 / 63 → stage 27067779; SynGR latency 27067780–82 (code447 checkpoint). User priority: SynGR seed 42 + its
 evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself cannot be changed). Watcher: `sbatch/tools/syngr_watch.py`
 (events in `logs/syngr_watch.log`).
+
+**2026-12-19: training time, resume, A100 latency.**
+- **Epoch time (estimate, not measured alone yet).** Upper bound = the paper gate's s / step with three runs sharing a GPU: Games 1.95 h / epoch,
+  Arts 1.16, Instruments 0.93. Lower bound = the masking loop alone, modelled from its ~40–52 GPU calls per example: Games 0.2–0.5 h, Arts /
+  Instruments ~0.1 h (model compute extra). MQL4GRec / MACRec early-stopped here at epochs 149 / 119 (Games), 120 / 111 (Arts), 102 / 106
+  (Instruments). Games at 100–200 epochs can therefore take ~30–390 h, i.e. 1–9 parts of 47 h.
+- **Resume at wrapper level** (`syngr_wrap/syngr_train.py`, no SynGR file edited). Transformers 4.47 alone is not enough: it restarts the early-stopping
+  counter, does not save the GradScaler or the gradients of an incomplete accumulation group at the epoch end (Games: 723 micro-batches,
+  left over into the next epoch), and derives the epoch from floor(steps per epoch), which drifts when an epoch has one more update.
+  Checkpoints now carry `wrap_state.pt` (written last = completeness marker); a part stops cleanly (no final model) when 1.25 x the
+  slowest recent epoch + 15 min may not fit before the limit. Test: `resume_test.py` (interrupted vs uninterrupted; CPU jobs 27182753,
+  27183459, and on the GPU with fp16 inside every gate).
+- **Chain:** `syngr_next.sbatch` (CPU, after every part): trained -> A100 latency (code447) + evaluation stage once all 3 datasets are trained;
+  progress -> next part; no progress -> stop + alarm. Drivers 27183408–11, 27183413, 27183414 (replace stages 27067778 / 79 and
+  H200 SynGR latency 27067780–82).
+- **T3 on A100 (user):** MD-MFD + MQL4GRec (GPU-constrained) in one job per dataset, fp32 + fp16, batch 1 (2,000 users) and 64 (3,200 users, so
+  that both precisions fit in 2 h): 27182564 (Arts) / 65 (Instruments) / 66 (Games) -> `timing/r26_a100/`. SynGR joins on the A100. The H200 jobs
+  26994964 / 66 / 68 stay queued as the later rerun. Games K = 50 ladder: not resubmitted (user).

@@ -355,7 +355,8 @@ mmgen/
 │   └── data_process/fetch_item_images.py, clip_feature_ext.py   main image download; CLIP tolerant to missing images
 ├── third_party/SynGR/     SynGR (ICML 2026) official code @60c76cb (SynGR.COMMIT), VENDORED UNCHANGED, never edit; run from a job-time copy
 ├── third_party/syngr_wrap/syngr_train.py   wrapper: SynGR's finetune_mask.train unchanged + snapshot / eval-loss callback (every 2 epochs ->
-│                          <run>/snaps/ep<EEE>/seed<S>/), --smoke_steps gate (smoke.json); needs transformers 4.45.0 on PYTHONPATH
+│                          <run>/snaps/ep<EEE>/seed<S>/), --smoke_steps gate (smoke.json); transformers 4.47 (default) or 4.45.0;
+│                          exact resume (wrap_state.pt in every checkpoint, exit code 75 = clean stop before the job limit); resume_test.py = its test
 ├── legacy/grid/           READ-ONLY reference: old GRID fork (Tmall MD-RQ-VAE + MFD). Never import.
 │   ├── src/               md_rqvae.py, mfd_generation_model.py, tiger_generation_model.py, eval, data
 │   ├── configs/experiment/   Hydra configs of the key runs
@@ -427,6 +428,7 @@ mmgen/
     │                              finetune.sh minus --load_model_name), RUNS="<D>:<SEED>:<SETTING>:<TFV> ..." (SETTING code = shipped 2048 x 4, alpha 0.1 |
     │                              paper = batch 1,024 (256 x 4), lambda 0.003; TFV 447 = our transformers (default) | 445 = README pin), SMOKE=5 = gate;
     │                              evaluation = run_baseline.sh B=syngr STAGE=eval OUTROOT=mmgen_runs/syngr/<D> (own rule) or <run>/snaps/ep<EEE>
+    │                              syngr_next.sbatch (CPU driver after every training part: resume / latency + stage / stop), submitted afterany:<part>;
     │                              syngr_eval.sbatch (EVALS="<D>:<S>:<OUTROOT>:<SPLITS> ...", sequential), syngr_stage.sbatch (CPU, SEEDS=42 or 42+43+44:
     │                              plan -> eval waves -> report); tools/syngr_watch.py = read-only watcher of the SynGR + T3 jobs (exits on new events, restart it; state + log in
     │                              logs/syngr_watch*); tools/syngr_report.py plan|report -> geo/r26_syngr{_plan}.json (both rules, paired vs MD-MFD / MQL4GRec, T2 gate)
@@ -873,3 +875,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | lr 5e-4 ablation packs 26710517 (Arts) / 26710520 (Games) cancelled by the user to free GPUs for SynGR; statuses |
 | (this) | §25.10.2 E-attn downstream results, §25.7 chain under F (lr 2e-3 final); Games r21_eval / r22_run evals need > 2 h on an A100 (log written only at the end: an empty log is not a hang) |
 | (this) | §25.10.2 placement wording: E variants to the appendix (pre-set rule) |
+| (this) | SynGR exact resume + part chaining (syngr_next.sbatch, resume_test.py), training-time estimate (§26.2); T3 latency on A100 (r23_job OUT26=r26_a100) |

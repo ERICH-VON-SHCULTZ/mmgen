@@ -38,7 +38,7 @@ case $STEP in
                 --warmup 200 --anchor --out_file $OUT/time_${TAG}.json" ;;
   time26)  # round 26 T3: FP32 / FP16 latency -> timing/r26/<D>/time_<TAG>_<dtype>.json (+ lists for the equality check). Per dtype in
            # DTYPES: a 256-user smoke pass (1 repeat; fails fast), then batch 1 (fixed 2,000-user subset) and 64 (first B64 users), 3 passes.
-           O26=$RUNS/timing/r26/$D; mkdir -p $O26; CMD="export R23_OUT=$RUNS/timing/r26; "
+           T26=$RUNS/timing/${OUT26:-r26}; O26=$T26/$D; mkdir -p $O26; CMD="export R23_OUT=$T26; "   # OUT26=r26_a100 = the A100 runs (2026-12-19)
            for DT in ${DTYPES:-fp32 fp16}; do
              CMD="$CMD python -u r23_timing.py --mode time --dataset $D --methods $METHODS --batches 1,64 --repeats 1 --warmup 64 --limit 256 \
                     --dtype $DT --b64_users ${B64:-6400} --out_file $O26/smoke_${TAG}_$DT.json && \
