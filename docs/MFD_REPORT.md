@@ -4846,7 +4846,21 @@ GPU-side one, so its SynGR speedups (7.8x / 15.7x, 8.1x / 23.0x) are only vs Syn
 | SynGR (GPU-constrained) | 64 | 66.76 | 67.52 | 0.9925 | **12.9x / 19.1x** |
 
 SynGR costs the same as MQL4GRec at inference (same two beam searches). FP16 moves HR@10 by at most 0.0005. MD-MFD's batch-64 lead is smaller on the A100 than on the H200 (21.8x vs MQL4GRec), so never mix the two tables.
-Instruments: 27357660 (queued); Games: after its code-setting training (driver 27345633).
+
+**Instruments, like for like (2026-12-21, job 27357660, NVIDIA A100-SXM4-80GB, 1 pass, same user subsets as the H200 table; SynGR code447 seed 42, own-rule checkpoint).** Files
+`timing/r26_syngr/Instruments/time_mdmfd_cfast_syngrfast_{fp32,fp16}.json`; FP16 check `timing/r26_syngr/fp_equal.json` (CPU job 27559721).
+
+| Instruments (A100) | batch | FP32 | FP16 | top-10 overlap FP16 / FP32 | HR@10 FP32 / FP16 (timed users) | MD-MFD speedup FP32 / FP16 |
+|---|---|---|---|---|---|---|
+| MD-MFD (K = 50) | 1 | 18.26 | 20.79 | 0.9971 | 0.1400 / 0.1400 | |
+| MD-MFD (K = 50) | 64 | 4.17 | 2.85 | 0.9968 | 0.1402 / 0.1402 | |
+| MQL4GRec (GPU-constrained) | 1 | 137.54 | 159.24 | 0.9926 | 0.1360 / 0.1360 | 7.5x / 7.7x |
+| MQL4GRec (GPU-constrained) | 64 | 63.81 | 64.20 | 0.9932 | 0.1352 / 0.1350 | 15.3x / 22.5x |
+| SynGR (GPU-constrained) | 1 | 137.68 | 159.35 | 0.9939 | 0.1160 / 0.1160 | **7.5x / 7.7x** |
+| SynGR (GPU-constrained) | 64 | 64.29 | 64.27 | 0.9933 | 0.1122 / 0.1120 | **15.4x / 22.5x** |
+
+Same picture as Arts: SynGR costs what MQL4GRec costs; FP16 moves HR@10 by at most 0.0002 here. No official-trie SynGR list was timed on Instruments, so list equality with SynGR's official inference is shown on Arts only (same code path).
+Games: after its code-setting training (driver 27345633).
 
 ### 26.5 Round 26b, Step 1: SynGR's pre-training and setup, code reading (2026-12-20, no runs)
 

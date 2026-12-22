@@ -49,7 +49,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Early fusion (cross-attention) | tokenizer-level | s42 | 0.0878 / 0.0575 | 0.1118 / 0.0867 | 0.0812 / 0.0432 | — | done; below TIGER (text) on pooled validation, so no seeds 43/44 | MFD §25.10.2 |
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
-| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | done on the H200 (main result); SynGR partly done: Arts on an A100, all three in one job, SynGR with the same GPU-side constraint as MQL4GRec (output-identical to its official inference): MD-MFD is 7.3× / 12.9× faster than SynGR at batch 1 / 64 in FP32, 7.6× / 19.1× in FP16, and the same vs MQL4GRec in that job (7.3× / 12.9×, 7.6× / 19.0×); Instruments and Games pending (MFD §26.3; PAPER §7.5); Arts on the H200 done (MD-MFD 8.5× / 21.8× faster at batch 1 / 64 in FP32, 8.3× / 28.3× in FP16), Instruments on the H200 done (8.3× / 26.2×; 8.5× / 34.4×), Games on the H200 done (8.2× / 21.2×; 8.3× / 26.6×); SynGR timed after its training in one job with both methods (H200 or A100), speedup vs MD-MFD from that job | MFD §26.3 |
+| latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | done on the H200 (main result); SynGR partly done: Arts on an A100, all three in one job, SynGR with the same GPU-side constraint as MQL4GRec (output-identical to its official inference): MD-MFD is 7.3× / 12.9× faster than SynGR at batch 1 / 64 in FP32, 7.6× / 19.1× in FP16, and the same vs MQL4GRec in that job (7.3× / 12.9×, 7.6× / 19.0×); Instruments done the same way: vs SynGR 7.5× / 15.4× (FP32), 7.7× / 22.5× (FP16), vs MQL4GRec the same; Games pending (MFD §26.3; PAPER §7.5); Arts on the H200 done (MD-MFD 8.5× / 21.8× faster at batch 1 / 64 in FP32, 8.3× / 28.3× in FP16), Instruments on the H200 done (8.3× / 26.2×; 8.5× / 34.4×), Games on the H200 done (8.2× / 21.2×; 8.3× / 26.6×); SynGR timed after its training in one job with both methods (H200 or A100), speedup vs MD-MFD from that job | MFD §26.3 |
 | granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | — | — | done on an earlier variant (see §8.1) | MFD §22.4 |
 | repeat- vs new-interest analysis | analysis | s42 | §8.2 | §8.2 | §8.2 | — | done on MD-MFD | MFD §25.2 data (`geo/r25_report.json`) |
 
@@ -621,7 +621,9 @@ src: MFD §19.9, §23.11, §25.2.
 - **SynGR** (Arts, one A100 job with all three methods, SynGR with the same GPU-side constraint as MQL4GRec, top-10 lists identical to its official inference for every timed user):
   MD-MFD 21.11 / 23.78 ms/user at batch 1 (FP32 / FP16) and 5.17 / 3.53 at batch 64; SynGR 154.97 / 181.72 and 66.76 / 67.52; MQL4GRec 154.87 / 180.18 and 66.42 / 66.97.
   MD-MFD vs SynGR 7.3× / 7.6× at batch 1, 12.9× / 19.1× at batch 64 (vs MQL4GRec the same: 7.3× / 7.6×, 12.9× / 19.0×). SynGR costs the same as MQL4GRec (same two beam searches).
-  A100 numbers are not comparable with the H200 tables. Instruments and Games pending.
+  Instruments (same kind of A100 job): MD-MFD 18.26 / 20.79 ms/user at batch 1 and 4.17 / 2.85 at batch 64; SynGR 137.68 / 159.35 and 64.29 / 64.27; MQL4GRec 137.54 / 159.24 and 63.81 / 64.20.
+  MD-MFD vs SynGR 7.5× / 7.7× at batch 1, 15.4× / 22.5× at batch 64 (vs MQL4GRec 7.5× / 7.7×, 15.3× / 22.5×); FP16 moves HR@10 by at most 0.0002.
+  A100 numbers are not comparable with the H200 tables. Games pending.
 
 src: MFD §26.3 (`timing/r26/<D>/time_mdmfd_cfast_{fp32,fp16}.json`, `timing/r26/fp_equal.json`; SynGR `timing/r26_syngr/Arts/time_mdmfd_cfast_syngrfast_{fp32,fp16}.json`).
 
