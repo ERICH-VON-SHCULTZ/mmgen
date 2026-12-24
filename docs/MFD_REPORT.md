@@ -4786,7 +4786,12 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
   Arts, paper - code: +0.0266 [+0.0239, +0.0293]. NDCG@10 has the same signs, every CI excludes 0. The code setting makes 79 updates per epoch on Arts, the paper
   setting 631 (undertraining is the likely, untested, reason for the gap between the settings).
 
-### 26.3 T3 FP32 / FP16 latency (main latency result: H200, done 2026-12-19, all three datasets; SynGR pending)
+- **2026-12-24, Instruments code setting (seed 42, own rule; evaluation 27485818, paired CIs from CPU job 27908505, `syngr_var.py report paper447+code447`).** Best epoch 195 / 197:
+  valid 0.1396 / 0.1079; test HR@1 / 5 / 10 0.0712 / 0.0922 / 0.1111, NDCG@5 / 10 0.0817 / 0.0878. Test HR@10 differences: vs MD-MFD -0.0244 [-0.0279, -0.0210], vs MQL4GRec
+  -0.0191 [-0.0223, -0.0156], code - paper -0.0136 [-0.0164, -0.0108]; NDCG@10 -0.0167, -0.0120, -0.0099 (every CI excludes 0). The paper setting is better on both datasets so far.
+  Games: both settings trained (code 27607399), evaluations queued.
+
+### 26.3 T3 FP32 / FP16 latency (main latency result: H200, done 2026-12-19, all three datasets; SynGR on an A100, done 2026-12-24)
 
 NVIDIA H200, jobs 26994964 (Arts) / 26994966 (Instruments) / 26994968 (Games) (the H200 jobs started before the A100 ones), 3 passes, end-to-end ms/user; batch 1 on 2,000 users, batch 64 on 6,400.
 Files `timing/r26/<D>/time_mdmfd_cfast_{fp32,fp16}.json`; equality `timing/r26/fp_equal.json` (`sbatch/tools/r26_fp_equal.py`).
@@ -4860,7 +4865,20 @@ SynGR costs the same as MQL4GRec at inference (same two beam searches). FP16 mov
 | SynGR (GPU-constrained) | 64 | 64.29 | 64.27 | 0.9933 | 0.1122 / 0.1120 | **15.4x / 22.5x** |
 
 Same picture as Arts: SynGR costs what MQL4GRec costs; FP16 moves HR@10 by at most 0.0002 here. No official-trie SynGR list was timed on Instruments, so list equality with SynGR's official inference is shown on Arts only (same code path).
-Games: after its code-setting training (driver 27345633).
+
+**Games, like for like (2026-12-24, job 27738579, NVIDIA A100-SXM4-80GB, 1 pass, same user subsets as the H200 table; SynGR code447 seed 42, own-rule checkpoint).** Files
+`timing/r26_syngr/Games/time_mdmfd_cfast_syngrfast_{fp32,fp16}.json`; FP16 check `timing/r26_syngr/fp_equal.json` (all three datasets, CPU job 27908506).
+
+| Games (A100) | batch | FP32 | FP16 | top-10 overlap FP16 / FP32 | HR@10 FP32 / FP16 (timed users) | MD-MFD speedup FP32 / FP16 |
+|---|---|---|---|---|---|---|
+| MD-MFD (K = 50) | 1 | 17.49 | 20.16 | 0.9967 | 0.1125 / 0.1125 | |
+| MD-MFD (K = 50) | 64 | 5.16 | 3.70 | 0.9968 | 0.1031 / 0.1031 | |
+| MQL4GRec (GPU-constrained) | 1 | 126.40 | 149.68 | 0.9921 | 0.1030 / 0.1020 | 7.2x / 7.4x |
+| MQL4GRec (GPU-constrained) | 64 | 59.79 | 59.84 | 0.9920 | 0.0972 / 0.0973 | 11.6x / 16.2x |
+| SynGR (GPU-constrained) | 1 | 126.99 | 150.33 | 0.9887 | 0.0670 / 0.0670 | **7.3x / 7.5x** |
+| SynGR (GPU-constrained) | 64 | 60.11 | 60.61 | 0.9890 | 0.0602 / 0.0600 | **11.6x / 16.4x** |
+
+Same picture on all three datasets: SynGR costs what MQL4GRec costs; FP16 moves HR@10 by at most 0.001. T3 is complete.
 
 ### 26.5 Round 26b, Step 1: SynGR's pre-training and setup, code reading (2026-12-20, no runs)
 
@@ -4951,7 +4969,32 @@ The report tool reproduces the known own-rule contrast (existing − MQL4GRec HR
 | Games | 27475748 → 27475835 | 27475750 → 27475836 | pending (27406591) |
 
 Evaluation on Arts and Games uses the lowest-validation-loss checkpoint only (`VAR_OWN=1`; SynGR's own rule), so 2 evaluations per run instead of one per snapshot. The snapshots are kept, so our rule can be
-added later. Games trainings have a 40 h limit (the existing run took 29 h). Existing Arts run − MQL4GRec: test HR@10 -0.0114 [-0.0142, -0.0085]; − MD-MFD: -0.0190 [-0.0221, -0.0157].
+added later. Games trainings have a 40 h limit (0.24 h per epoch here, so 200 epochs need two parts, see the job notes below). Existing Arts run − MQL4GRec: test HR@10 -0.0114 [-0.0142, -0.0085]; − MD-MFD: -0.0190 [-0.0221, -0.0157].
+
+**First result: Arts, transformers 4.45.0 (2026-12-24, own rule; `geo/r26_syngr_var_Arts_paper447_paper445.txt`).**
+
+| Arts, seed 42 | best / last epoch | valid HR@10 / NDCG@10 | test HR@1 / 5 / 10 | test NDCG@5 / 10 |
+|---|---|---|---|---|
+| existing run (4.47.0) | 123 / 133 | 0.1353 / 0.0957 | 0.0570 / 0.0894 / 0.1153 | 0.0735 / 0.0818 |
+| transformers 4.45.0 | 138 / 148 | 0.1390 / 0.0999 | 0.0622 / 0.0929 / 0.1177 | 0.0776 / 0.0856 |
+| MQL4GRec | | 0.1457 / 0.1026 | HR@10 0.1267 | NDCG@10 0.0897 |
+| MD-MFD | | 0.1511 / 0.1083 | HR@10 0.1343 | NDCG@10 0.0979 |
+
+| paired test difference | HR@10 | NDCG@10 |
+|---|---|---|
+| 4.45.0 - existing | +0.0024 [-0.0000, +0.0046] | +0.0038 [+0.0025, +0.0051] |
+| 4.45.0 - MQL4GRec | -0.0090 [-0.0119, -0.0059] | -0.0041 [-0.0058, -0.0024] |
+| 4.45.0 - MD-MFD | -0.0166 [-0.0199, -0.0134] | -0.0123 [-0.0143, -0.0103] |
+
+One seed: the gain over the existing run is the size of ordinary seed noise, so it is not evidence that the library version matters; it does not close the gap to MQL4GRec.
+
+**Job notes (2026-12-22 to 24).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
+- Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
+  node ga001 without a log, retry 27858716.
+- Both Instruments runs were killed on 2026-12-22 by node reboots (security patching) and resumed from their last checkpoint: 4.45.0 at epoch 48 (27420952 -> 27648257), alpha 0 at epoch 53
+  (27417870 -> 27805188, queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
+- **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0 if it needs its
+  part 2 (27742493). Games alpha 0 part 2: 27805190 (4.47.0, exact).
 
 ## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — running
 
