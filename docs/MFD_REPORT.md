@@ -5004,15 +5004,32 @@ One seed: the gain over the existing run is the size of ordinary seed noise, so 
 | 4.45.0 - MD-MFD | -0.0092 [-0.0124, -0.0060] | -0.0054 [-0.0073, -0.0036] |
 
 No significant change from the library version. Still below MQL4GRec on HR@10 (tied on NDCG@10) and below MD-MFD on both. One seed, and this run was resumed once at epoch 48 (not exact on 4.45.0,
-see below). Our checkpoint rule (cross-check) is still being evaluated.
+see below). Our checkpoint rule (cross-check, best validation HR@10 over every 4th epoch from 40): epoch 76, valid 0.1555 / 0.1194 (own rule, epoch 87: 0.1547 / 0.1193); epochs 76–96 all lie in
+0.1536–0.1555, so the checkpoint rule does not explain the gap on validation. Test at epoch 76: 28040675, queued -> report 28040676.
+
+**Third result: Arts, alpha 0 (2026-12-25, own rule; evaluation 27858716, `geo/r26_syngr_var_Arts_paper447_papera0447.txt`).**
+
+| Arts, seed 42 | best / last epoch | valid HR@10 / NDCG@10 | test HR@1 / 5 / 10 | test NDCG@5 / 10 |
+|---|---|---|---|---|
+| existing run (alpha 0.003) | 123 / 133 | 0.1353 / 0.0957 | 0.0570 / 0.0894 / 0.1153 | 0.0735 / 0.0818 |
+| alpha 0 | 164 / 174 | 0.1360 / 0.0972 | 0.0587 / 0.0913 / 0.1161 | 0.0750 / 0.0829 |
+
+| paired test difference | HR@10 | NDCG@10 |
+|---|---|---|
+| alpha 0 - existing | +0.0008 [-0.0013, +0.0031] | +0.0011 [+0.0000, +0.0022] |
+| alpha 0 - MQL4GRec | -0.0106 [-0.0135, -0.0076] | -0.0067 [-0.0083, -0.0050] |
+| alpha 0 - MD-MFD | -0.0182 [-0.0215, -0.0151] | -0.0150 [-0.0168, -0.0130] |
+
+Removing the synergy loss does not hurt on Arts: no measurable benefit of the synergy term at the paper's weight in this setting (one seed, one dataset; masking and unimodal views stay on, so
+this does not test those parts). Instruments alpha 0 is trained (evaluation queued), Games alpha 0 waits for its part 2.
 
 **Job notes (2026-12-22 to 25).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
 - Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
-  node ga001 without a log, retry 27858716.
+  node ga001 without a log; the retry 27858716 finished on 2026-12-25.
 - Both Instruments runs were killed on 2026-12-22 by node reboots (security patching) and resumed from their last checkpoint: 4.45.0 at epoch 48 (27420952 -> 27648257), alpha 0 at epoch 53
   (27417870 -> 27805188, finished 2026-12-25, best / last epoch 104 / 114, evaluations 27989865–71 queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
 - **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0: both Games
-  runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 -> evaluation 27742495, alpha 0
+  runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 (running since 2026-12-25 17:41) -> evaluation 27742495, alpha 0
   27805190 (4.47.0, exact) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
 
 ## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — running

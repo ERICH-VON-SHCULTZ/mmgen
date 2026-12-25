@@ -475,3 +475,17 @@ Over ALL rows incl. our reproduced baselines, MD-MFD is strictly best in 12 of 1
 - The setup behind the reported numbers on these splits is not documented (including whether pre-training was used).
 - MACRec states that it did not use pre-training for MQL4GRec "to ensure a fair comparison". Its MISSRec numbers are the same as in
   MQL4GRec's table.
+
+## 14. SynGR, target domain only (added 2026-12-25; interim, seed 42)
+
+SynGR (arXiv:2605.18920), official code, no pre-training, SynGR's own checkpoint rule (lowest validation loss). Test HR@10 / NDCG@10:
+
+| run | Arts | Instruments | Games |
+|---|---|---|---|
+| code setting (batch 8,192, synergy weight 0.1) | 0.0887 / 0.0575 | 0.1111 / 0.0878 | evaluation queued |
+| paper setting (batch 1,024, synergy weight 0.003) | 0.1153 / 0.0818 | 0.1247 / 0.0977 | evaluation queued |
+| paper setting, transformers 4.45.0 | 0.1177 / 0.0856 | 0.1263 / 0.0991 | training |
+| paper setting, synergy weight 0 | 0.1161 / 0.0829 | evaluation queued | training not finished |
+| MQL4GRec, seed 42 (reference) | 0.1267 / 0.0897 | 0.1301 / 0.0998 | 0.1016 / 0.0544 |
+
+Not a check against the published numbers: those use 6-domain pre-training. All metrics, paired CIs and job notes: PAPER_REPORT §4.5, MFD_REPORT §26.2 / §26.6.
