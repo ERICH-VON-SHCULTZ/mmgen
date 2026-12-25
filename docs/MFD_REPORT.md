@@ -4988,13 +4988,32 @@ added later. Games trainings have a 40 h limit (0.24 h per epoch here, so 200 ep
 
 One seed: the gain over the existing run is the size of ordinary seed noise, so it is not evidence that the library version matters; it does not close the gap to MQL4GRec.
 
-**Job notes (2026-12-22 to 24).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
+**Second result: Instruments, transformers 4.45.0 (2026-12-25, own rule; report job 28025818, evaluation 27828069).**
+
+| Instruments, seed 42 | best / last epoch | valid HR@10 / NDCG@10 | test HR@1 / 5 / 10 | test NDCG@5 / 10 |
+|---|---|---|---|---|
+| existing run (4.47.0) | 101 / 111 | 0.1535 / 0.1185 | 0.0779 / 0.1050 / 0.1247 | 0.0914 / 0.0977 |
+| transformers 4.45.0 | 87 / 97 | 0.1547 / 0.1193 | 0.0792 / 0.1050 / 0.1263 | 0.0922 / 0.0991 |
+| MQL4GRec | | 0.1598 / 0.1206 | HR@10 0.1301 | NDCG@10 0.0998 |
+| MD-MFD | | 0.1658 / 0.1248 | HR@10 0.1355 | NDCG@10 0.1045 |
+
+| paired test difference | HR@10 | NDCG@10 |
+|---|---|---|
+| 4.45.0 - existing | +0.0016 [-0.0010, +0.0042] | +0.0014 [-0.0001, +0.0028] |
+| 4.45.0 - MQL4GRec | -0.0039 [-0.0070, -0.0007] | -0.0007 [-0.0025, +0.0011] |
+| 4.45.0 - MD-MFD | -0.0092 [-0.0124, -0.0060] | -0.0054 [-0.0073, -0.0036] |
+
+No significant change from the library version. Still below MQL4GRec on HR@10 (tied on NDCG@10) and below MD-MFD on both. One seed, and this run was resumed once at epoch 48 (not exact on 4.45.0,
+see below). Our checkpoint rule (cross-check) is still being evaluated.
+
+**Job notes (2026-12-22 to 25).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
 - Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
   node ga001 without a log, retry 27858716.
 - Both Instruments runs were killed on 2026-12-22 by node reboots (security patching) and resumed from their last checkpoint: 4.45.0 at epoch 48 (27420952 -> 27648257), alpha 0 at epoch 53
-  (27417870 -> 27805188, queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
-- **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0 if it needs its
-  part 2 (27742493). Games alpha 0 part 2: 27805190 (4.47.0, exact).
+  (27417870 -> 27805188, finished 2026-12-25, best / last epoch 104 / 114, evaluations 27989865–71 queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
+- **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0: both Games
+  runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 -> evaluation 27742495, alpha 0
+  27805190 (4.47.0, exact) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
 
 ## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — running
 
