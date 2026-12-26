@@ -5021,7 +5021,21 @@ see below). Our checkpoint rule (cross-check, best validation HR@10 over every 4
 | alpha 0 - MD-MFD | -0.0182 [-0.0215, -0.0151] | -0.0150 [-0.0168, -0.0130] |
 
 Removing the synergy loss does not hurt on Arts: no measurable benefit of the synergy term at the paper's weight in this setting (one seed, one dataset; masking and unimodal views stay on, so
-this does not test those parts). Instruments alpha 0 is trained (evaluation queued), Games alpha 0 waits for its part 2.
+this does not test those parts).
+
+**Fourth result: Instruments, alpha 0 (2026-12-26, own rule; evaluation 27989865, report job 28123291).** Best / last epoch 104 / 114; valid 0.1540 / 0.1181; test HR@1 / 5 / 10 0.0777 / 0.1049 / 0.1269,
+NDCG@5 / 10 0.0913 / 0.0983 (existing run: test 0.1247 / 0.0977).
+
+| paired test difference | HR@10 | NDCG@10 |
+|---|---|---|
+| alpha 0 - existing | +0.0022 [-0.0002, +0.0047] | +0.0007 [-0.0006, +0.0018] |
+| alpha 0 - MQL4GRec | -0.0033 [-0.0062, +0.0000] | -0.0015 [-0.0031, +0.0002] |
+| alpha 0 - MD-MFD | -0.0086 [-0.0118, -0.0053] | -0.0062 [-0.0080, -0.0043] |
+
+Same picture as on Arts: no measurable benefit of the synergy loss at the paper's weight (one seed per dataset). Checkpoint cross-check: epochs 40–76 evaluated so far (best 0.1515 at 76), the rest queued.
+
+**All six ablation trainings are done (2026-12-26).** Games: 4.45.0 best / last epoch 187 / 197 (loss 1.6097), alpha 0 170 / 180 (1.6050), existing run 187 / 197 (1.6036); evaluations 27486132 (existing),
+28092415 (4.45.0), 28105040 (alpha 0) queued.
 
 **Job notes (2026-12-22 to 25).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
 - Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
@@ -5029,8 +5043,8 @@ this does not test those parts). Instruments alpha 0 is trained (evaluation queu
 - Both Instruments runs were killed on 2026-12-22 by node reboots (security patching) and resumed from their last checkpoint: 4.45.0 at epoch 48 (27420952 -> 27648257), alpha 0 at epoch 53
   (27417870 -> 27805188, finished 2026-12-25, best / last epoch 104 / 114, evaluations 27989865–71 queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
 - **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0: both Games
-  runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 (running since 2026-12-25 17:41) -> evaluation 27742495, alpha 0
-  27805190 (4.47.0, exact) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
+  runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 (finished 2026-12-26 02:35) -> evaluation 27742495, alpha 0
+  27805190 (4.47.0, exact; finished 04:54) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
 
 ## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — running
 
@@ -5062,6 +5076,9 @@ Collisions = the plug-in's two steps: distance reassignment of the full ID, then
 
 **Jobs:** tokenizers 27421883 / 84 / 85 (Arts / Instruments / Games, CPU), Games plug-in views 27421891 -> training 27421962 (Arts + Instruments), 27421961 (Games, both rows) -> evaluations 27421963–68 -> report 27421969
 (`sbatch/tools/r27_report.py` -> `geo/r27_report.{json,txt}`). GPU jobs submitted with nice 500, i.e. behind all round 26 jobs. One watcher for rounds 26 and 27 (`sbatch/tools/syngr_watch.py`).
+
+**Generator training done (seed 42; best / last epoch, best validation loss; losses are not comparable between tokenizers):** MusicRec-style Arts 73 / 83 (1.6568), Instruments 75 / 85 (1.5345), Games 66 / 76 (1.6408);
+plug-in Games 68 / 78 (1.9496). Evaluations 27421963–68 queued.
 
 **Tokenizer results (2026-12-20, 500 epochs, CPU 13–16 min each; `r27/<D>/views.json`).** The view-builder check passed: it reproduces the plug-in's locked Instruments files exactly (27421887).
 Collision rate = 1 - distinct IDs / items, on the raw codes, before any reassignment; the shared codes never changed and every final text and image ID is unique.

@@ -23,7 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
-| SynGR (target domain only, official code) | baseline | s42 → 3 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | — | — | partly done, interim: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829; HR@10 not significantly different from the existing runs and still below MQL4GRec and MD-MFD (§4.5; MFD §26.6); rest pending (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, one job per run, code 27205744 (Games, replaces 27067754: out of memory) / 27067756 / 58, paper 27067755 / 57 / 63; user picks the setting, then seeds 43/44) | MFD §26 |
+| SynGR (target domain only, official code) | baseline | s42 → 3 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | — | — | partly done, interim: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); rest pending (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, one job per run, code 27205744 (Games, replaces 27067754: out of memory) / 27067756 / 58, paper 27067755 / 57 / 63; user picks the setting, then seeds 43/44) | MFD §26 |
 | MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | — | — | — | — | pending (round 27) | MFD §27 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
@@ -418,7 +418,7 @@ rows change one thing in the paper setting. All rows use transformers 4.47.0 exc
 | Instruments | SynGR, code setting | 0.1396 / 0.1079 | 0.0712 | 0.0922 | 0.1111 | 0.0817 | 0.0878 |
 | | SynGR, paper setting | 0.1535 / 0.1185 | 0.0779 | 0.1050 | 0.1247 | 0.0914 | 0.0977 |
 | | paper setting, transformers 4.45.0 | 0.1547 / 0.1193 | 0.0792 | 0.1050 | 0.1263 | 0.0922 | 0.0991 |
-| | paper setting, synergy weight 0 | pending | | | pending | | pending |
+| | paper setting, synergy weight 0 | 0.1540 / 0.1181 | 0.0777 | 0.1049 | 0.1269 | 0.0913 | 0.0983 |
 | | MQL4GRec | 0.1598 / 0.1206 | | | 0.1301 | | 0.0998 |
 | | MD-MFD | 0.1658 / 0.1248 | | | **0.1355** | | **0.1045** |
 | Games | SynGR, all runs | pending | | | pending | | pending |
@@ -434,9 +434,11 @@ Paired test HR@10 differences (95% CI, same users):
 | Instruments, code setting | −0.0244 [−0.0279, −0.0210] | −0.0191 [−0.0223, −0.0156] | −0.0136 [−0.0164, −0.0108] |
 | Instruments, paper setting | −0.0108 [−0.0139, −0.0076] | −0.0054 [−0.0085, −0.0023] | — |
 | Instruments, transformers 4.45.0 | −0.0092 [−0.0124, −0.0060] | −0.0039 [−0.0070, −0.0007] | +0.0016 [−0.0010, +0.0042] |
+| Instruments, synergy weight 0 | −0.0086 [−0.0118, −0.0053] | −0.0033 [−0.0062, +0.0000] | +0.0022 [−0.0002, +0.0047] |
 
-- Every SynGR run so far is below MD-MFD and MQL4GRec on test HR@10, with CIs excluding 0. On NDCG@10 the only tie is Instruments with
-  4.45.0 vs MQL4GRec (−0.0007 [−0.0025, +0.0011]).
+- Every SynGR run so far is below MD-MFD on test HR@10 and NDCG@10, with CIs excluding 0. All are also below MQL4GRec on HR@10, but the
+  Instruments run with synergy weight 0 only borderline (CI reaches 0). On NDCG@10 two Instruments runs tie with MQL4GRec: 4.45.0 (−0.0007
+  [−0.0025, +0.0011]) and synergy weight 0 (−0.0015 [−0.0031, +0.0002]).
 - The paper setting is clearly better than the code setting on both datasets.
 - Neither the library version nor removing the synergy loss changes HR@10 significantly. On Arts NDCG@10 rises slightly with 4.45.0 (+0.0038
   [+0.0025, +0.0051]) and is borderline with synergy weight 0 (+0.0011 [+0.0000, +0.0022]). One seed: the CIs cover users, not training noise.
