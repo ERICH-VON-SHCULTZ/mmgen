@@ -908,3 +908,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | SynGR results: PAPER_REPORT §4.5 and BASELINE_REPORT §14 (new sections), MFD §26.6 Arts alpha 0 result + Instruments 4.45.0 checkpoint cross-check |
 | (this) | §26.6 Instruments alpha 0 result, all ablation trainings done; §27 generator trainings done; PAPER §4.5, BASELINE §14 updated |
 | (this) | §26.6 Games results (existing, 4.45.0, alpha 0), ablation summary; PAPER §4.5 + master row, BASELINE §14 |
+| (this) | §27 round 27 evaluations resubmitted without nice (new job IDs) |

@@ -5105,7 +5105,7 @@ Collisions = the plug-in's two steps: distance reassignment of the full ID, then
 (`sbatch/tools/r27_report.py` -> `geo/r27_report.{json,txt}`). GPU jobs submitted with nice 500, i.e. behind all round 26 jobs. One watcher for rounds 26 and 27 (`sbatch/tools/syngr_watch.py`).
 
 **Generator training done (seed 42; best / last epoch, best validation loss; losses are not comparable between tokenizers):** MusicRec-style Arts 73 / 83 (1.6568), Instruments 75 / 85 (1.5345), Games 66 / 76 (1.6408);
-plug-in Games 68 / 78 (1.9496). Evaluations 27421963–68 queued.
+plug-in Games 68 / 78 (1.9496). Evaluations resubmitted 2026-12-26 without the priority penalty: 28177532:28177533:28177534:28177535:28177536:28177541 -> report 28177543 (replace 27421963–69 below, never started).
 
 **Tokenizer results (2026-12-20, 500 epochs, CPU 13–16 min each; `r27/<D>/views.json`).** The view-builder check passed: it reproduces the plug-in's locked Instruments files exactly (27421887).
 Collision rate = 1 - distinct IDs / items, on the raw codes, before any reassignment; the shared codes never changed and every final text and image ID is unique.
