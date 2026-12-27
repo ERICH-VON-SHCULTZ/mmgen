@@ -544,7 +544,7 @@ src: CIs MFD §28.1; MFD §25.7 (interim 2026-12-17, lr 5e-4 update 2026-12-18, 
   5–8 max.
 - MQL4GRec and MACRec also lose at higher lr (§3).
 - Gradient norms are the pre-clip norm logged every 50 steps (clip threshold 1.0).
-- Figure: `mmgen_runs/geo/r24_lrspec_gradnorm_Arts.png` (data `…_Arts.csv`).
+- Figure 4: `mmgen_runs/geo/r24_lrspec_gradnorm_Arts.png`; data in the repo: `docs/data/r24_lrspec_gradnorm_Arts.csv`.
 
 src: MFD §24.6, §24.6.1 (`geo/r24_lrspec.json`); seed 42.
 
@@ -684,7 +684,7 @@ src: MFD §23.7, §23.9, §23.10.
 - **At batch 1, *K* hardly matters for speed:** 12.7–14.9 ms/user at *K* = 20 against 14.8–16.4 at *K* = 100. At batch 64, *K* = 20 is 2.1–2.3 times faster than *K* = 50.
 - *K* = 20 still has a higher 3-seed mean HR@10 than MQL4GRec on every dataset (0.1262 / 0.1310 / 0.1007); this comparison has no paired CI.
 - **Source of the latency:** one job on one H200 per dataset for all *K* (§7.1's series, which also has the MQL4GRec timings), measured on the MD-MFD-w/o-training-recipe checkpoints (§7.1).
-- *K* = 50 reproduces the numbers of §4.1 exactly. Pooled = all users of the three datasets. Plot data: `mmgen_runs/geo/r28/ksweep.csv`.
+- *K* = 50 reproduces the numbers of §4.1 exactly. Pooled = all users of the three datasets. Plot data in the repo: `docs/data/ksweep.csv`.
 
 src: MFD §28.2; latency MFD §23.4.
 
@@ -758,7 +758,7 @@ Share of users / HR@10 of the final list, by the rank of the true first code (Fi
   (HR@10 0.41–0.76 at rank 1, against 0.23–0.55 for MQL4GRec's single lists) and costs more when missed (50–61% of users have it beyond rank 20).
 - **The difference is smallest on Games**, where MQL4GRec's first codes are finer (101–103 codes).
 - ***s* cuts across coarse partitions.** NMI with every other partition is 0.43–0.49. For users that only MQL4GRec hits, wrong *s* codes ranked above the target lie in the target's coarse text region 2–2.7 times more often than chance.
-- **Plot data:** `mmgen_runs/geo/r28/granularity_by_rank.csv` (per rank) and `granularity_by_bucket.csv`; ranks are 1-based.
+- **Plot data:** `docs/data/granularity_by_rank.csv` in the repo (per rank); bucketed `mmgen_runs/geo/r28/granularity_by_bucket.csv`; ranks are 1-based.
 
 src: MFD §28.3 (same analysis as §22.4, which used an earlier variant); seed 42.
 

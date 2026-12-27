@@ -914,3 +914,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | Round 28 (§28): sbatch/r28/, macrec/r28_ksweep.py, tools/r28_{ablation,ksweep_report,gran_plot}.py; free master port in run_r25_train.sh; watcher follows round 28; P3 done (granularity on MD-MFD), PAPER §5.2 CIs + §8.1; cut-off runs moved to mfd_cut_20261218/ |
 | (this) | PAPER §5.2: corrected the multi-view sentence (gap 0.0032 at the picked lr 2e-3, 0.0158 at 5e-4) |
 | (this) | §28.2 K sweep on MD-MFD (3 datasets x 3 seeds); PAPER §7.3 |
+| (this) | docs/data/: plot data of Figures 3 (ksweep.csv), 4 (r24_lrspec_gradnorm_Arts.csv), 5 (granularity_by_rank.csv), unchanged copies from mmgen_runs/geo |

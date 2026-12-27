@@ -3867,7 +3867,7 @@ threshold 1.0 everywhere). Every-step maxima, where every step is logged (`grad_
 | MD chain decoder | 5e-4 | 3.1 / 2.22 | 2.4 / 1.86 | 6.7 / 1.95 |
 | MD chain decoder | 2e-3 | 56.0 / 1.91 | 234.2 / 2.46 | 2,398 / 3.94 |
 
-Figure: `mmgen_runs/geo/r24_lrspec_gradnorm_Arts.png` (data `…_Arts.csv`): logged gradient norm over the run (fraction of its steps),
+Figure: `mmgen_runs/geo/r24_lrspec_gradnorm_Arts.png` (data `…_Arts.csv`, copy in `docs/data/`): logged gradient norm over the run (fraction of its steps),
 the four models at lr 2e-3 on Arts, log scale.
 
 - **The conclusion of §24.6 holds on three datasets.** Pooled over Arts, Instruments and Games, only full P1a gains from lr 2e-3
@@ -5197,7 +5197,7 @@ Every finished row is significantly below MD-MFD on both metrics, except w/o mul
 
 ### 28.2 *K* = 20 / 50 / 100 on MD-MFD (P2; done 2026-12-27)
 
-`macrec/r28_ksweep.py` (P1a-opt, batch 64; 28288289, H200, 0.7 h) -> `tools/r28_ksweep_report.py` (28288291) -> `geo/r28/ksweep.{json,csv}`. Test, mean ± std over seeds 42 / 43 / 44; pooled = all users of the three
+`macrec/r28_ksweep.py` (P1a-opt, batch 64; 28288289, H200, 0.7 h) -> `tools/r28_ksweep_report.py` (28288291) -> `geo/r28/ksweep.{json,csv}` (csv copy in `docs/data/`). Test, mean ± std over seeds 42 / 43 / 44; pooled = all users of the three
 datasets together, per seed. ***K* = 50 reproduces the reported metrics exactly** on all nine checkpoints (no user's top-10 rank differs).
 
 | dataset | metric | *K* = 20 | *K* = 50 | *K* = 100 |
@@ -5259,4 +5259,4 @@ Share of users / HR@10 of the final list, by the rank of the true first code:
   *s* has 2.5–4.7 times as many codes, so its true code sits deeper.
 - **Worth more when right, costs more when missed.** With the true code at rank 1, MD-MFD's HR@10 is 0.652 / 0.761 / 0.414, against 0.23–0.55 for MQL4GRec's single lists; but 50–61% of users have it beyond rank 20.
 - On Games the first codes of MQL4GRec are finer (101–103 codes), and the gap in granularity is the smallest.
-- **Plot data** (`tools/r28_gran_plot.py`): `geo/r28/granularity_by_rank.csv` (one row per dataset, model and rank: users, share, cumulative share, hits, HR@10), `granularity_by_bucket.csv`, `granularity_summary.json`. Ranks there are 1-based.
+- **Plot data** (`tools/r28_gran_plot.py`): `geo/r28/granularity_by_rank.csv` (copy in `docs/data/`; one row per dataset, model and rank: users, share, cumulative share, hits, HR@10), `granularity_by_bucket.csv`, `granularity_summary.json`. Ranks there are 1-based.
