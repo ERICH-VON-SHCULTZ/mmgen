@@ -23,7 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
-| SynGR (target domain only, official code) | baseline | s42 → 3 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | paper setting 0.0782 / 0.0424 (code setting pending) | — | partly done, interim: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); rest pending (round 26 T1: tokenizer done; seed 42 in two settings, code / paper, one job per run, code 27205744 (Games, replaces 27067754: out of memory) / 27067756 / 58, paper 27067755 / 57 / 63; user picks the setting, then seeds 43/44) | MFD §26 |
+| SynGR (target domain only, official code) | baseline | s42 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | paper setting 0.0782 / 0.0424 (code setting: test queued) | — | closed 2026-12-26: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); Games code-setting test queued (28180174); seeds 43/44, fusion with MD-MFD and the remaining validation cross-checks: not run (closed 2026-12-26) | MFD §26 |
 | MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | — | — | — | — | pending (round 27) | MFD §27 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
@@ -38,7 +38,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
-| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs until SynGR settles | MFD §25.7 |
+| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs since (SynGR closed 2026-12-26) | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -243,7 +243,7 @@ chosen EMA checkpoint is at epoch 54 / 40 / 70. Over the run this is about 20,20
 | MQL4GRec | text and image SIDs, multi-task T5 (5 tasks), two beam searches, merged | match: +1.4% / +0.9%, +0.6% / 0.0%, 0.0% / −0.2% |
 | MACRec | cross-modal RQ-VAE tokenizers + multi-task T5 (paper setting), merged | Instruments −3.9% / −3.4% (match); Arts −5.6% / −6.3%, Games −5.4% / −4.5% (miss, reported as reproduced) |
 | Early fusion (3 variants) | TIGER on a fused item feature (§6) | — |
-| SynGR (ICML 2026) | MQL4GRec's framework (two SID lists, multi-task T5, beam search 20) + synergy objective; official code, target domain only (no pre-training), shipped and paper hyperparameters | not comparable (published numbers use 6-domain pre-training); our interim seed-42 results: §4.5 |
+| SynGR (ICML 2026) | MQL4GRec's framework (two SID lists, multi-task T5, beam search 20) + synergy objective; official code, target domain only (no pre-training), shipped and paper hyperparameters | not comparable (published numbers use 6-domain pre-training); our seed-42 results: §4.5 |
 
 Our reproduced numbers are the reference everywhere. src: BASELINE §0–§2.
 
@@ -401,7 +401,7 @@ Every per-dataset validation HR@10 CI is above 0. Validation and test agree in s
 src: BASELINE §13; MACRec arXiv:2511.15122v2 (Table 2, Implementation Details); MQL4GRec arXiv:2504.05314v1 (Table 1, Appendix B);
 MISSRec arXiv:2308.11175v2 (Table 1, §3, §4.2).
 
-### 4.5 SynGR, target domain only (seed 42; Games code setting pending; not in §4.1 because it has one seed)
+### 4.5 SynGR, target domain only (seed 42 only; closed 2026-12-26; not in §4.1 because it has one seed)
 
 Official code, no pre-training (the published numbers use 6-domain pre-training). Checkpoint = SynGR's own rule (lowest validation loss).
 *Code setting* = shipped script (batch 8,192, synergy weight 0.1); *paper setting* = batch 1,024, synergy weight 0.003. The last two SynGR
@@ -421,7 +421,7 @@ rows change one thing in the paper setting. All rows use transformers 4.47.0 exc
 | | paper setting, synergy weight 0 | 0.1540 / 0.1181 | 0.0777 | 0.1049 | 0.1269 | 0.0913 | 0.0983 |
 | | MQL4GRec | 0.1598 / 0.1206 | | | 0.1301 | | 0.0998 |
 | | MD-MFD | 0.1658 / 0.1248 | | | **0.1355** | | **0.1045** |
-| Games | SynGR, code setting | pending | | | pending | | pending |
+| Games | SynGR, code setting | not run (closed 2026-12-26) | | | test queued (28180174) | | |
 | | SynGR, paper setting | 0.0879 / 0.0479 | 0.0172 | 0.0489 | 0.0782 | 0.0330 | 0.0424 |
 | | paper setting, transformers 4.45.0 | 0.0883 / 0.0484 | 0.0179 | 0.0514 | 0.0792 | 0.0347 | 0.0436 |
 | | paper setting, synergy weight 0 | 0.0872 / 0.0474 | 0.0170 | 0.0483 | 0.0790 | 0.0327 | 0.0425 |
@@ -452,6 +452,7 @@ Paired test HR@10 differences (95% CI, same users):
 - Neither the library version nor removing the synergy loss changes HR@10 significantly on any dataset. With 4.45.0, Games NDCG@10 rises slightly (+0.0011 [+0.0002, +0.0021]). On Arts NDCG@10 rises slightly with 4.45.0 (+0.0038
   [+0.0025, +0.0051]) and is borderline with synergy weight 0 (+0.0011 [+0.0000, +0.0022]). One seed: the CIs cover users, not training noise.
 - The Instruments and Games 4.45.0 runs were each interrupted and resumed once; under 4.45.0 a resume is close but not exact.
+- Seeds 43 / 44, the fusion of SynGR with MD-MFD and the remaining checkpoint cross-checks: not run (closed 2026-12-26).
 
 src: MFD §26.2, §26.6 (`geo/r26_syngr_var_*`); latency in §7.5.
 

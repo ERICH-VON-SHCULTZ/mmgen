@@ -4613,6 +4613,11 @@ same fusion module, the shared + modality-specific tokenizer is better (the coll
 
 ## 26. Round 26: SynGR (target domain only), FP32 / FP16 latency, wording
 
+**SynGR closed by the user on 2026-12-26.** Reported numbers: seed 42, SynGR's own checkpoint rule (lowest validation loss). One evaluation is still queued: Games, code setting, test (28180174, after all round 27
+evaluations; paired CIs 28180175). not run (closed 2026-12-26): the remaining validation cross-checks (our rule, every 4th epoch from 40: Arts, Games and the rest of Instruments, both settings; test of the
+Instruments alpha 0 pick at epoch 112), Games code-setting validation, T2 (fusion), seeds 43 / 44. 76 waiting evaluations and 4 stage jobs were cancelled (IDs in `round26_jobs.txt`). All checkpoints, snapshots and
+result files are kept.
+
 Jobs: `mmgen_runs/logs/round26_jobs.txt`. Queued round-25 jobs keep running (not touched).
 
 ### 26.0 Setup (2026-12-17)
@@ -4684,7 +4689,7 @@ stay the reference.
 
 **Status (2026-12-17):** tokenizer 26994373 done (§26.1) → gate 26994528 (5 real steps per dataset) → seed-42 pack 26994531; latency jobs
 26994964 / 66 / 68 (MD-MFD + C-fast, fp32 + fp16). T2 (fusion) only if SynGR's pooled validation HR@10 (our rule, seed 42) is above
-MD-MFD's by ≥ 0.001.
+MD-MFD's by ≥ 0.001. T2: not run (closed 2026-12-26).
 
 ### 26.1 T1 SynGR tokenizer, target domain only (done 2026-12-17, job 26994373, CPU, 39 min for all three)
 
@@ -4710,7 +4715,7 @@ overlay, as every baseline; the 4.45 runs were cancelled before starting).
   T5's forward, which rejects it. The wrapper sets `model_accepts_loss_kwargs = False`, which is exactly how 4.47 trains our plain-T5
   baselines (incl. the summed-loss accumulation of the §6 gotcha). No SynGR file is changed.
 - Jobs: code gate 26999857 → pack 26999858 → stage 26999860; paper gate 26999861 → pack 26999862 → stage 26999863. Seeds 43 / 44 only
-  after the user picks a setting. SynGR latency (inference is the same in both settings) on the code447 checkpoint: 26999864–66.
+  after the user picks a setting: not run (closed 2026-12-26). SynGR latency (inference is the same in both settings) on the code447 checkpoint: 26999864–66.
 
 **2026-12-18.** The code gate failed (OOM: one run needs > 54 GB, three shared a GPU); the paper gate passed but ran at 5–7 s / step with three
 runs per GPU. Replaced by ONE run per GPU with the 5-step gate inside the job: code Games / Arts / Instruments 27067754 / 56 / 58 → stage
@@ -4768,7 +4773,7 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
   epoch (Games paper), 2.7 s / step = ~3.5 min per epoch (Arts code)**: at most ~29 h / ~12 h for 200 epochs, i.e. ONE part each. This replaces the 30–390 h estimate above.
 
 - **2026-12-20, first accuracy, interim (seed 42, SynGR's OWN rule = lowest validation loss; paired 95% CI on the same users).** Evaluated before the
-  automatic stage, with the same script (jobs 27341849 / 50, 27347072); Instruments code (27357868) and both Games runs pending; our rule (best validation
+  automatic stage, with the same script (jobs 27341849 / 50, 27347072); Instruments code (27357868) and both Games runs came later (entries below, §26.6); our rule (best validation
   HR@10) and the T2 gate need all three datasets of a setting.
 
   | run | best epoch / run | valid HR@10 / NDCG@10 | test HR@1 / 5 / 10 | test NDCG@5 / 10 |
@@ -4789,7 +4794,7 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
 - **2026-12-24, Instruments code setting (seed 42, own rule; evaluation 27485818, paired CIs from CPU job 27908505, `syngr_var.py report paper447+code447`).** Best epoch 195 / 197:
   valid 0.1396 / 0.1079; test HR@1 / 5 / 10 0.0712 / 0.0922 / 0.1111, NDCG@5 / 10 0.0817 / 0.0878. Test HR@10 differences: vs MD-MFD -0.0244 [-0.0279, -0.0210], vs MQL4GRec
   -0.0191 [-0.0223, -0.0156], code - paper -0.0136 [-0.0164, -0.0108]; NDCG@10 -0.0167, -0.0120, -0.0099 (every CI excludes 0). The paper setting is better on both datasets so far.
-  Games: both settings trained (code 27607399), evaluations queued.
+  Games: both settings trained (code 27607399); paper setting evaluated 2026-12-26 (§26.6), code setting: test queued (28180174), validation not run (closed 2026-12-26).
 
 ### 26.3 T3 FP32 / FP16 latency (main latency result: H200, done 2026-12-19, all three datasets; SynGR on an A100, done 2026-12-24)
 
@@ -4940,7 +4945,7 @@ published numbers are wrong or were selected on test.
 
 **Checkpoint rules and evaluation schedule (user, 2026-12-21; all datasets, both SynGR settings, and the Instruments ablation runs).** Primary SynGR number = SynGR's own rule (lowest validation loss).
 Cross-check = our rule (best validation HR@10), on every 4th epoch from epoch 40: 24 / 18 / 40 checkpoints for Arts / Instruments / Games in the paper setting instead of 66 / 55 / 98 (every 2nd epoch). The three
-Arts snapshots already evaluated (epochs 2–6) are outside this schedule and not used. The schedule is fixed in `sbatch/tools/syngr_report.py` (`SNAP_START`, `SNAP_STEP`). The T2 gate uses our rule on this schedule.
+Arts snapshots already evaluated (epochs 2–6) are outside this schedule and not used. The schedule is fixed in `sbatch/tools/syngr_report.py` (`SNAP_START`, `SNAP_STEP`). The T2 gate uses our rule on this schedule. Rest of the schedule and T2: not run (closed 2026-12-26).
 GPU order (user): Instruments ablation runs > Arts + Games ablation runs > round 27 > other SynGR evaluations > MACRec+EMA tests; set with `sbatch --nice` at submission (`EVAL_NICE` in the stage scripts).
 
 ### 26.6 Round 26: SynGR ablation (two single-change runs; seed 42, paper setting; Instruments, then also Arts + Games) — own-rule results complete 2026-12-26
@@ -4954,11 +4959,11 @@ Reference = the existing run `syngr/Instruments/paper447/seed42`. Each variant c
 
 | run | change | run dir | status |
 |---|---|---|---|
-| 1 | transformers 4.45.0 (`envs/syngr_tf445` on PYTHONPATH; shared overlay read-only) | `paper445` | queued: 27420952. Needed a two-line change in our wrapper (user OK): `training_step` passes `num_items_in_batch` on only when it is set, because 4.45 has no such argument (crash shown by CPU check 27417686). No SynGR file changed; for 4.47 the call is equivalent (None is its default), CPU comparison (101 users, 46 steps): old vs new wrapper on 4.47 identical (weight difference 0); on 4.45 the new wrapper = the older one without the call (difference 0). On 4.45 a resume after an interruption is close but not exact (loss difference 5e-4), so the run should finish in one part (24 h limit) |
-| 2 | `--alpha 0` (masking and unimodal views stay, incl. their cross-entropy) | `papera0447` | queued: 27417870 |
+| 1 | transformers 4.45.0 (`envs/syngr_tf445` on PYTHONPATH; shared overlay read-only) | `paper445` | done (27420952, resumed 27648257). Needed a two-line change in our wrapper (user OK): `training_step` passes `num_items_in_batch` on only when it is set, because 4.45 has no such argument (crash shown by CPU check 27417686). No SynGR file changed; for 4.47 the call is equivalent (None is its default), CPU comparison (101 users, 46 steps): old vs new wrapper on 4.47 identical (weight difference 0); on 4.45 the new wrapper = the older one without the call (difference 0). On 4.45 a resume after an interruption is close but not exact (loss difference 5e-4), so the run should finish in one part (24 h limit) |
+| 2 | `--alpha 0` (masking and unimodal views stay, incl. their cross-entropy) | `papera0447` | done (27417870, resumed 27805188) |
 
 Evaluation: `sbatch/syngr/syngr_var_stage.sbatch` + `sbatch/tools/syngr_var.py`, both checkpoint rules (own = lowest validation loss, the primary number; ours = best validation HR@10 over every 4th epoch from epoch 40, a cross-check), paired test
-differences vs the existing run, MQL4GRec and MD-MFD (seed 42). The existing run has only its own-rule result so far; its 18 snapshot validations are part of the trimmed sweep (stage 27485817 → 27485820).
+differences vs the existing run, MQL4GRec and MD-MFD (seed 42). The existing run has only its own-rule result so far; its remaining snapshot validations: not run (closed 2026-12-26).
 The report tool reproduces the known own-rule contrast (existing − MQL4GRec HR@10 -0.0054 [-0.0085, -0.0023]).
 
 **Arts and Games added (user, 2026-12-21)**, same two changes, seed 42, one run per GPU:
@@ -4966,7 +4971,7 @@ The report tool reproduces the known own-rule contrast (existing − MQL4GRec HR
 | dataset | alpha 0 (training → evaluation) | transformers 4.45.0 (training → evaluation) | existing run, own rule, test HR@10 / NDCG@10 |
 |---|---|---|---|
 | Arts | 27475746 → 27475833 | 27475747 → 27475834 | 0.1153 / 0.0818 |
-| Games | 27475748 → 27475835 | 27475750 → 27475836 | pending (27406591) |
+| Games | 27475748 → 27475835 | 27475750 → 27475836 | 0.0782 / 0.0424 |
 
 Evaluation on Arts and Games uses the lowest-validation-loss checkpoint only (`VAR_OWN=1`; SynGR's own rule), so 2 evaluations per run instead of one per snapshot. The snapshots are kept, so our rule can be
 added later. Games trainings have a 40 h limit (0.24 h per epoch here, so 200 epochs need two parts, see the job notes below). Existing Arts run − MQL4GRec: test HR@10 -0.0114 [-0.0142, -0.0085]; − MD-MFD: -0.0190 [-0.0221, -0.0157].
@@ -5033,7 +5038,7 @@ NDCG@5 / 10 0.0913 / 0.0983 (existing run: test 0.1247 / 0.0977).
 | alpha 0 - MQL4GRec | -0.0033 [-0.0062, +0.0000] | -0.0015 [-0.0031, +0.0002] |
 | alpha 0 - MD-MFD | -0.0086 [-0.0118, -0.0053] | -0.0062 [-0.0080, -0.0043] |
 
-Same picture as on Arts: no measurable benefit of the synergy loss at the paper's weight (one seed per dataset). Checkpoint cross-check (epochs 40–112): best validation HR@10 at epoch 112, 0.1558 / 0.1194; its test is queued (28150964 -> 28150965).
+Same picture as on Arts: no measurable benefit of the synergy loss at the paper's weight (one seed per dataset). Checkpoint cross-check (epochs 40–112): best validation HR@10 at epoch 112, 0.1558 / 0.1194; its test: not run (closed 2026-12-26).
 
 **All six ablation trainings are done (2026-12-26).** Games: 4.45.0 best / last epoch 187 / 197 (loss 1.6097), alpha 0 170 / 180 (1.6050), existing run 187 / 197 (1.6036).
 
@@ -5065,10 +5070,10 @@ The gap is much larger on Games than on Arts / Instruments (existing run 23% bel
 (Arts / Instruments / Games; every CI includes 0). So the library version and the synergy loss do not explain SynGR's gap. One seed.
 
 **Job notes (2026-12-22 to 25).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
-- Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
+- Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), all evaluated. Arts alpha 0: evaluation 27755151 died after 3 s on
   node ga001 without a log; the retry 27858716 finished on 2026-12-25.
 - Both Instruments runs were killed on 2026-12-22 by node reboots (security patching) and resumed from their last checkpoint: 4.45.0 at epoch 48 (27420952 -> 27648257), alpha 0 at epoch 53
-  (27417870 -> 27805188, finished 2026-12-25, best / last epoch 104 / 114, evaluations 27989865–71 queued; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
+  (27417870 -> 27805188, finished 2026-12-25, best / last epoch 104 / 114, evaluations 27989865–71 done; a first resubmission 27649693 used the wrong run name, met the finished existing run and exited without writing).
 - **Resume caveat for 4.45.0:** a resume is exact on 4.47.0 but only close on 4.45.0 (loss difference 5e-4, above). It applies to Instruments 4.45.0 (one resume) and to Games 4.45.0: both Games
   runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 (finished 2026-12-26 02:35) -> evaluation 27742495, alpha 0
   27805190 (4.47.0, exact; finished 04:54) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
