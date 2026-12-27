@@ -24,7 +24,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
 | SynGR (target domain only, official code) | baseline | s42 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | paper setting 0.0782 / 0.0424 (code setting: test queued) | — | closed 2026-12-26: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); Games code-setting test queued (28180174); seeds 43/44, fusion with MD-MFD and the remaining validation cross-checks: not run (closed 2026-12-26) | MFD §26 |
-| MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | — | — | — | — | pending (round 27) | MFD §27 |
+| MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | MusicRec-style 0.1122 / 0.0796; plug-in 0.1172 / 0.0826 | MusicRec-style 0.1241 / 0.0965; plug-in 0.1246 / 0.0975 | MusicRec-style 0.0852 / 0.0459; plug-in 0.0932 / 0.0490 | per dataset in §9.x (all CIs < 0) | done | MFD §27 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
 | MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
@@ -253,7 +253,7 @@ the reported ones. src: BASELINE §13.
 
 **Methods not included.** MusicRec's reported numbers are not included: it uses a different information setting (collaborative
 embeddings from a pre-trained SASRec inside the tokenizer). A content-only
-MusicRec-style tokenizer (our reimplementation) is tested in the plug-in setting instead (§9, round 27, running). The same holds for RoFiGR (a MISSRec teacher). SynGR is included as a
+MusicRec-style tokenizer (our reimplementation) is tested in the plug-in setting instead (§9.x, round 27). The same holds for RoFiGR (a MISSRec teacher). SynGR is included as a
 reproduced baseline (round 26 T1).
 
 **Learning-rate check** (Arts + Instruments, seed 42, selected on pooled validation HR@10):
@@ -792,18 +792,47 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
     HR@10 (0.1361 vs. 0.1359) and Games HR@5 (0.0674 vs. 0.0658), and our reproduced MQL4GRec on Games HR@1 (0.0205 vs. 0.0203;
     the difference is not significant)."
 - **Plug-in:** MD-RQ-VAE IDs split into a text view [*s t₁ t₂*] and an image view [*s v₁ v₂*] and trained with MQL4GRec's exact
-  multi-task recipe lose to MQL4GRec (merged test HR@10 −0.0055 Instruments, −0.0095 Arts, seed 42, CIs < 0). src: PLUGIN_REPORT,
-  AGENTS §1.
+  multi-task recipe lose to MQL4GRec (merged test HR@10 −0.0055 Instruments, −0.0095 Arts, −0.0083 Games, seed 42, CIs < 0). src: PLUGIN_REPORT,
+  AGENTS §1; Games: MFD §27.
 
 ---
 
-### 9.x MusicRec-style tokenizer (draft; results pending, MFD §27)
+### 9.x MusicRec-style tokenizer (draft; seed 42; src: MFD §27)
 
 *Draft appendix paragraph.* MusicRec (Zhao et al., AAAI 2026) also splits item identifiers into shared and modality-specific codes, but it has no public code and adds collaborative signals from a pre-trained
 SASRec, so its reported numbers are not comparable with our content-only setting. We therefore reimplement its tokenizer from the paper without the collaborative alignment (two shared levels on the projected
 concatenation of both modalities, then two text-specific and two image-specific levels on the two halves of the remaining residual) and train the resulting identifiers with MQL4GRec's multi-task recipe,
-exactly as in our plug-in experiment, so that only the tokenizer changes. [Results: table MusicRec-style / MD-RQ-VAE plug-in / MD-MFD / MQL4GRec, three datasets, seed 42, paired CIs — pending.]
+exactly as in our plug-in experiment, so that only the tokenizer changes. The MusicRec-style tokenizer
+is below MQL4GRec on all three datasets (test HR@10 −0.0145 on Arts, −0.0060 on Instruments, −0.0164 on Games) and below MD-MFD (−0.0221, −0.0114, −0.0227); all paired 95% confidence intervals exclude zero.
+It is also below the MD-RQ-VAE plug-in on Arts and Games, and not significantly different from it on Instruments. The plug-in itself is below MQL4GRec on all three datasets.
 This tests a MusicRec-style tokenizer, not MusicRec itself.
+
+Test HR@10 / NDCG@10, seed 42:
+
+| tokenizer / method | Arts | Instruments | Games |
+|---|---|---|---|
+| MusicRec-style tokenizer (our reimplementation) | 0.1122 / 0.0796 | 0.1241 / 0.0965 | 0.0852 / 0.0459 |
+| MD-RQ-VAE plug-in (1+2+2) | 0.1172 / 0.0826 | 0.1246 / 0.0975 | 0.0932 / 0.0490 |
+| MQL4GRec | 0.1267 / 0.0897 | 0.1301 / 0.0998 | 0.1016 / 0.0544 |
+| MD-MFD | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 |
+
+Paired differences [95% CI]:
+
+| difference | metric | Arts | Instruments | Games |
+|---|---|---|---|---|
+| MusicRec-style − MQL4GRec | HR@10 | −0.0145 [−0.0174, −0.0115] | −0.0060 [−0.0094, −0.0027] | −0.0164 [−0.0190, −0.0138] |
+| MusicRec-style − MQL4GRec | NDCG@10 | −0.0101 [−0.0119, −0.0083] | −0.0033 [−0.0052, −0.0014] | −0.0085 [−0.0099, −0.0071] |
+| plug-in − MQL4GRec | HR@10 | −0.0095 [−0.0122, −0.0064] | −0.0055 [−0.0088, −0.0023] | −0.0083 [−0.0107, −0.0060] |
+| plug-in − MQL4GRec | NDCG@10 | −0.0071 [−0.0088, −0.0054] | −0.0023 [−0.0041, −0.0005] | −0.0054 [−0.0067, −0.0041] |
+| MusicRec-style − MD-MFD | HR@10 | −0.0221 [−0.0252, −0.0189] | −0.0114 [−0.0150, −0.0078] | −0.0227 [−0.0254, −0.0199] |
+| MusicRec-style − MD-MFD | NDCG@10 | −0.0183 [−0.0203, −0.0163] | −0.0080 [−0.0101, −0.0060] | −0.0109 [−0.0124, −0.0095] |
+| plug-in − MD-MFD | HR@10 | −0.0171 [−0.0200, −0.0141] | −0.0109 [−0.0141, −0.0078] | −0.0147 [−0.0170, −0.0122] |
+| plug-in − MD-MFD | NDCG@10 | −0.0153 [−0.0171, −0.0134] | −0.0070 [−0.0087, −0.0052] | −0.0078 [−0.0090, −0.0066] |
+| MusicRec-style − plug-in | HR@10 | −0.0050 [−0.0078, −0.0021] | −0.0005 [−0.0040, +0.0029] | −0.0080 [−0.0106, −0.0056] |
+| MusicRec-style − plug-in | NDCG@10 | −0.0030 [−0.0047, −0.0012] | −0.0010 [−0.0030, +0.0008] | −0.0031 [−0.0045, −0.0018] |
+
+Collision rate of the full identifier before reassignment (Arts / Instruments / Games): MusicRec-style 1.30% / 0.74% / 1.32%, MD-RQ-VAE 0.57% / 0.38% / 1.02%. MusicRec-style codes used: 256 of 256 at every
+level, except 255 at the first shared level on Instruments. The implementation choices the paper leaves open are listed in MFD §27.
 
 ## 10. Mapping and choices
 
@@ -836,6 +865,7 @@ This tests a MusicRec-style tokenizer, not MusicRec itself.
 | E4 / E6 | granularity analysis / repeat- vs new-interest analysis |
 | A01 | "earlier variant with a view-consistency loss" (§8.1 only) |
 | plug122 | plug-in (§9) |
+| musicrec | MusicRec-style tokenizer (§9.x) |
 | (none: not run by us) | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 = reported in MACRec (§4.4) |
 | `ema999loss`, `avg5`, `hr`, `ema9999hr` | checkpoint rules of §5.4 |
 
@@ -858,11 +888,11 @@ This tests a MusicRec-style tokenizer, not MusicRec itself.
 | §6 | MDRQVAE_REPORT §4, §5, §5.2; BASELINE §10, §11; MFD §25.10 |
 | §7 | MFD §19.9, §23.3–§23.11, §24.7.5 |
 | §8 | MFD §22.4, §22.6; `geo/r25_report.json` |
-| §9 | MFD §25.5, §25.9, §25.10; BASELINE §10; PLUGIN_REPORT |
+| §9 | MFD §25.5, §25.9, §25.10, §27; BASELINE §10; PLUGIN_REPORT |
 
 ### 10.3 Choices made while writing this report
 - **Main-line membership.**
-  - The plug-in is in §9 only (one line).
+  - The plug-in is in §9 only (one line, and as a reference row in §9.x).
   - The view-disagreement observation (optional) is left out: it was measured with the excluded view-consistency variant.
   - §13 task mix, dense head, smoothing, region prior, auxiliary heads, E7–E10, A01 / C033 / combos, capacity, T2 schedules,
     Track B, soft labels and f-loss weighting are excluded as instructed.

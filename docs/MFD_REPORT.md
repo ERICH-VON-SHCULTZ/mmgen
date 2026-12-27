@@ -5078,7 +5078,36 @@ The gap is much larger on Games than on Arts / Instruments (existing run 23% bel
   runs stopped cleanly before the 40 h limit (2026-12-24 23:20; 4.45.0 at epoch 161, alpha 0 at 162, neither early-stopped) and wait for part 2: 4.45.0 27742493 (finished 2026-12-26 02:35) -> evaluation 27742495, alpha 0
   27805190 (4.47.0, exact; finished 04:54) -> 27805191 (these replace the evaluation stages 27475835 / 36 in the table above).
 
-## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — running
+## 27. Round 27: MusicRec-style tokenizer in the plug-in setting (appendix; user spec 2026-12-20) — done 2026-12-27
+
+**Results (2026-12-27; test, seed 42, HR@10 / NDCG@10; `geo/r27_report.{txt,json}`, job 28177543).**
+
+| tokenizer / method | Arts | Instruments | Games |
+|---|---|---|---|
+| MusicRec-style tokenizer (our reimplementation) | 0.1122 / 0.0796 | 0.1241 / 0.0965 | 0.0852 / 0.0459 |
+| MD-RQ-VAE plug-in (1+2+2) | 0.1172 / 0.0826 | 0.1246 / 0.0975 | 0.0932 / 0.0490 |
+| MQL4GRec | 0.1267 / 0.0897 | 0.1301 / 0.0998 | 0.1016 / 0.0544 |
+| MD-MFD | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 |
+
+Paired differences [95% CI], per dataset:
+
+| difference | metric | Arts | Instruments | Games |
+|---|---|---|---|---|
+| MusicRec-style − MQL4GRec | HR@10 | −0.0145 [−0.0174, −0.0115] | −0.0060 [−0.0094, −0.0027] | −0.0164 [−0.0190, −0.0138] |
+| MusicRec-style − MQL4GRec | NDCG@10 | −0.0101 [−0.0119, −0.0083] | −0.0033 [−0.0052, −0.0014] | −0.0085 [−0.0099, −0.0071] |
+| plug-in − MQL4GRec | HR@10 | −0.0095 [−0.0122, −0.0064] | −0.0055 [−0.0088, −0.0023] | −0.0083 [−0.0107, −0.0060] |
+| plug-in − MQL4GRec | NDCG@10 | −0.0071 [−0.0088, −0.0054] | −0.0023 [−0.0041, −0.0005] | −0.0054 [−0.0067, −0.0041] |
+| MusicRec-style − MD-MFD | HR@10 | −0.0221 [−0.0252, −0.0189] | −0.0114 [−0.0150, −0.0078] | −0.0227 [−0.0254, −0.0199] |
+| MusicRec-style − MD-MFD | NDCG@10 | −0.0183 [−0.0203, −0.0163] | −0.0080 [−0.0101, −0.0060] | −0.0109 [−0.0124, −0.0095] |
+| plug-in − MD-MFD | HR@10 | −0.0171 [−0.0200, −0.0141] | −0.0109 [−0.0141, −0.0078] | −0.0147 [−0.0170, −0.0122] |
+| plug-in − MD-MFD | NDCG@10 | −0.0153 [−0.0171, −0.0134] | −0.0070 [−0.0087, −0.0052] | −0.0078 [−0.0090, −0.0066] |
+| MusicRec-style − plug-in | HR@10 | −0.0050 [−0.0078, −0.0021] | −0.0005 [−0.0040, +0.0029] | −0.0080 [−0.0106, −0.0056] |
+| MusicRec-style − plug-in | NDCG@10 | −0.0030 [−0.0047, −0.0012] | −0.0010 [−0.0030, +0.0008] | −0.0031 [−0.0045, −0.0018] |
+
+- Both tokenizers in MQL4GRec's recipe are below MQL4GRec and MD-MFD on all three datasets, on both metrics, with every CI excluding 0.
+- The MusicRec-style tokenizer is below the plug-in on Arts and Games; on Instruments the two do not differ significantly.
+- Validation (HR@10 / NDCG@10), MusicRec-style: Arts 0.1306 / 0.0917, Instruments 0.1510 / 0.1147, Games 0.0984 / 0.0536; plug-in Games 0.1076 / 0.0567.
+- Limits: one seed; a content-only reimplementation with the choices listed above, so this says nothing about MusicRec itself. We did not test why the shared-specific IDs lose to MQL4GRec's IDs in this recipe.
 
 **What it is.** "MusicRec-style tokenizer (content only), our reimplementation": the tokenizer of MusicRec (Zhao et al., AAAI 2026, pp. 16459–16467; no public code) without its collaborative
 alignment, put into the plug-in setting of PLUGIN_REPORT (IDs trained with MQL4GRec's multi-task recipe). Everything but the tokenizer is identical to the plug-in runs. We do not cite MusicRec's numbers:
@@ -5110,7 +5139,7 @@ Collisions = the plug-in's two steps: distance reassignment of the full ID, then
 (`sbatch/tools/r27_report.py` -> `geo/r27_report.{json,txt}`). GPU jobs submitted with nice 500, i.e. behind all round 26 jobs. One watcher for rounds 26 and 27 (`sbatch/tools/syngr_watch.py`).
 
 **Generator training done (seed 42; best / last epoch, best validation loss; losses are not comparable between tokenizers):** MusicRec-style Arts 73 / 83 (1.6568), Instruments 75 / 85 (1.5345), Games 66 / 76 (1.6408);
-plug-in Games 68 / 78 (1.9496). Evaluations resubmitted 2026-12-26 without the priority penalty: 28177532:28177533:28177534:28177535:28177536:28177541 -> report 28177543 (replace 27421963–69 below, never started).
+plug-in Games 68 / 78 (1.9496). Evaluations resubmitted 2026-12-26 without the priority penalty: 28177532:28177533:28177534:28177535:28177536:28177541 -> report 28177543 (replace 27421963–69 above, never started); all completed 2026-12-27, no failures.
 
 **Tokenizer results (2026-12-20, 500 epochs, CPU 13–16 min each; `r27/<D>/views.json`).** The view-builder check passed: it reproduces the plug-in's locked Instruments files exactly (27421887).
 Collision rate = 1 - distinct IDs / items, on the raw codes, before any reassignment; the shared codes never changed and every final text and image ID is unique.

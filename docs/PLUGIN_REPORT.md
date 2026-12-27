@@ -120,6 +120,8 @@ C was trained alone. The steps are not a recipe difference: early stopping chose
 
 ## 3. Results
 
+**Games (added 2026-12-27, 1+2+2 main variant, seed 42):** test HR@10 / NDCG@10 0.0932 / 0.0490, below C by −0.0083 [−0.0107, −0.0060] HR@10. Details: MFD_REPORT §27.
+
 The table shows test results, with valid HR@10 / NDCG@10 next to them. Notes:
 - "Passes / list" counts decoder forward passes per user per list. The merged list costs 2 × that.
 - ms/user was measured with batch decoding on an H200 that was not shared, except D Arts (A100).
