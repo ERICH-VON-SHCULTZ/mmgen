@@ -915,3 +915,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | PAPER §5.2: corrected the multi-view sentence (gap 0.0032 at the picked lr 2e-3, 0.0158 at 5e-4) |
 | (this) | §28.2 K sweep on MD-MFD (3 datasets x 3 seeds); PAPER §7.3 |
 | (this) | docs/data/: plot data of Figures 3 (ksweep.csv), 4 (r24_lrspec_gradnorm_Arts.csv), 5 (granularity_by_rank.csv), unchanged copies from mmgen_runs/geo |
+| (this) | docs/data/r25_main_test_per_seed.csv (main table per seed, checked against every evaluation file; tools/main_table_per_seed.py) + r25_main_test.csv (mean / std) |

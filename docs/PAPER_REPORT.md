@@ -339,7 +339,7 @@ src: MFD §24.4, §24.5, §25.8; BASELINE §12.
   - Games HR@1: our MQL4GRec 0.0205 vs 0.0203 (paired CI [−0.0011, +0.0007], a tie).
   - Against the † rows alone, MD-MFD is above in 13 of 15 cells.
 
-src: MFD §25.8 (`geo/r25_main.json`, `mmgen_runs/paper/r25_main_test.csv`); BASELINE §13 (`docs/data/reported_macrec_table2.csv`);
+src: MFD §25.8 (`geo/r25_main.json`, `docs/data/r25_main_test.csv`, per seed `docs/data/r25_main_test_per_seed.csv`); BASELINE §13 (`docs/data/reported_macrec_table2.csv`);
 3 seeds (ours), as reported (†).
 
 ### 4.2 Paired differences, test (3 datasets × 3 seeds)
@@ -797,7 +797,7 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
 - **Per-seed numbers:**
   - MD-MFD test HR@10, Arts 0.1343 / 0.1318 / 0.1325, Instruments 0.1355 / 0.1369 / 0.1353, Games 0.1079 / 0.1060 / 0.1062 (seeds
     42 / 43 / 44; NDCG@10 per seed: Arts 0.0979 / 0.0955 / 0.0975, Instruments 0.1045 / 0.1051 / 0.1049, Games 0.0569 / 0.0556 / 0.0562);
-  - all metrics per seed in `geo/r25_main.json` and `mmgen_runs/paper/r25_main_test.csv`;
+  - all metrics per seed: `docs/data/r25_main_test_per_seed.csv` (from `geo/r25_main.json`); mean ± std: `docs/data/r25_main_test.csv`;
   - baselines per seed in BASELINE §2.
   - src: MFD §25.5, §25.8.
 - **MACRec reproduction gap** (our MACRec = official code with the paper's configuration, `macrecpaper`; 3-seed mean, test, vs
