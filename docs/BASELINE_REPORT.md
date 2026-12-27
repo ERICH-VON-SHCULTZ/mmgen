@@ -483,9 +483,9 @@ SynGR (arXiv:2605.18920), official code, no pre-training, SynGR's own checkpoint
 | run | Arts | Instruments | Games |
 |---|---|---|---|
 | code setting (batch 8,192, synergy weight 0.1) | 0.0887 / 0.0575 | 0.1111 / 0.0878 | evaluation queued |
-| paper setting (batch 1,024, synergy weight 0.003) | 0.1153 / 0.0818 | 0.1247 / 0.0977 | evaluation queued |
-| paper setting, transformers 4.45.0 | 0.1177 / 0.0856 | 0.1263 / 0.0991 | evaluation queued |
-| paper setting, synergy weight 0 | 0.1161 / 0.0829 | 0.1269 / 0.0983 | evaluation queued |
+| paper setting (batch 1,024, synergy weight 0.003) | 0.1153 / 0.0818 | 0.1247 / 0.0977 | 0.0782 / 0.0424 |
+| paper setting, transformers 4.45.0 | 0.1177 / 0.0856 | 0.1263 / 0.0991 | 0.0792 / 0.0436 |
+| paper setting, synergy weight 0 | 0.1161 / 0.0829 | 0.1269 / 0.0983 | 0.0790 / 0.0425 |
 | MQL4GRec, seed 42 (reference) | 0.1267 / 0.0897 | 0.1301 / 0.0998 | 0.1016 / 0.0544 |
 
 Not a check against the published numbers: those use 6-domain pre-training. All metrics, paired CIs and job notes: PAPER_REPORT §4.5, MFD_REPORT §26.2 / §26.6.

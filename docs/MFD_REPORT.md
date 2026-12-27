@@ -4943,7 +4943,7 @@ Cross-check = our rule (best validation HR@10), on every 4th epoch from epoch 40
 Arts snapshots already evaluated (epochs 2–6) are outside this schedule and not used. The schedule is fixed in `sbatch/tools/syngr_report.py` (`SNAP_START`, `SNAP_STEP`). The T2 gate uses our rule on this schedule.
 GPU order (user): Instruments ablation runs > Arts + Games ablation runs > round 27 > other SynGR evaluations > MACRec+EMA tests; set with `sbatch --nice` at submission (`EVAL_NICE` in the stage scripts).
 
-### 26.6 Round 26: SynGR ablation (two single-change runs; seed 42, paper setting; Instruments, then also Arts + Games) — running
+### 26.6 Round 26: SynGR ablation (two single-change runs; seed 42, paper setting; Instruments, then also Arts + Games) — own-rule results complete 2026-12-26
 
 Name of this job set (user, 2026-12-20): **"Round 26: SynGR ablation"** (earlier called round 26b, Step 2).
 
@@ -5005,7 +5005,8 @@ One seed: the gain over the existing run is the size of ordinary seed noise, so 
 
 No significant change from the library version. Still below MQL4GRec on HR@10 (tied on NDCG@10) and below MD-MFD on both. One seed, and this run was resumed once at epoch 48 (not exact on 4.45.0,
 see below). Our checkpoint rule (cross-check, best validation HR@10 over every 4th epoch from 40): epoch 76, valid 0.1555 / 0.1194 (own rule, epoch 87: 0.1547 / 0.1193); epochs 76–96 all lie in
-0.1536–0.1555, so the checkpoint rule does not explain the gap on validation. Test at epoch 76: 28040675, queued -> report 28040676.
+0.1536–0.1555, so the checkpoint rule does not explain the gap on validation. Test at epoch 76 (28040675, `geo/r26_syngr_var_paper445.txt`): 0.1253 / 0.0982, vs MQL4GRec HR@10 -0.0049 [-0.0079, -0.0018],
+vs MD-MFD -0.0102 [-0.0135, -0.0070]: no better than the own rule (0.1263 / 0.0991).
 
 **Third result: Arts, alpha 0 (2026-12-25, own rule; evaluation 27858716, `geo/r26_syngr_var_Arts_paper447_papera0447.txt`).**
 
@@ -5032,10 +5033,36 @@ NDCG@5 / 10 0.0913 / 0.0983 (existing run: test 0.1247 / 0.0977).
 | alpha 0 - MQL4GRec | -0.0033 [-0.0062, +0.0000] | -0.0015 [-0.0031, +0.0002] |
 | alpha 0 - MD-MFD | -0.0086 [-0.0118, -0.0053] | -0.0062 [-0.0080, -0.0043] |
 
-Same picture as on Arts: no measurable benefit of the synergy loss at the paper's weight (one seed per dataset). Checkpoint cross-check: epochs 40–76 evaluated so far (best 0.1515 at 76), the rest queued.
+Same picture as on Arts: no measurable benefit of the synergy loss at the paper's weight (one seed per dataset). Checkpoint cross-check (epochs 40–112): best validation HR@10 at epoch 112, 0.1558 / 0.1194; its test is queued (28150964 -> 28150965).
 
-**All six ablation trainings are done (2026-12-26).** Games: 4.45.0 best / last epoch 187 / 197 (loss 1.6097), alpha 0 170 / 180 (1.6050), existing run 187 / 197 (1.6036); evaluations 27486132 (existing),
-28092415 (4.45.0), 28105040 (alpha 0) queued.
+**All six ablation trainings are done (2026-12-26).** Games: 4.45.0 best / last epoch 187 / 197 (loss 1.6097), alpha 0 170 / 180 (1.6050), existing run 187 / 197 (1.6036).
+
+**Fifth result: Games, existing run and both variants (2026-12-26, own rule; evaluations 27486132 / 28092415 / 28105040, `geo/r26_syngr_var_Games_*.txt`).**
+
+| Games, seed 42 | valid HR@10 / NDCG@10 | test HR@1 / 5 / 10 | test NDCG@5 / 10 |
+|---|---|---|---|
+| existing run (paper setting, 4.47.0, alpha 0.003) | 0.0879 / 0.0479 | 0.0172 / 0.0489 / 0.0782 | 0.0330 / 0.0424 |
+| transformers 4.45.0 | 0.0883 / 0.0484 | 0.0179 / 0.0514 / 0.0792 | 0.0347 / 0.0436 |
+| alpha 0 | 0.0872 / 0.0474 | 0.0170 / 0.0483 / 0.0790 | 0.0327 / 0.0425 |
+| MQL4GRec | 0.1154 / 0.0619 | HR@10 0.1016 | NDCG@10 0.0544 |
+| MD-MFD | 0.1210 / 0.0639 | HR@10 0.1079 | NDCG@10 0.0569 |
+
+| paired test difference | HR@10 | NDCG@10 |
+|---|---|---|
+| existing - MQL4GRec | -0.0234 [-0.0260, -0.0209] | -0.0120 [-0.0133, -0.0106] |
+| existing - MD-MFD | -0.0297 [-0.0324, -0.0271] | -0.0144 [-0.0159, -0.0129] |
+| 4.45.0 - existing | +0.0010 [-0.0007, +0.0029] | +0.0011 [+0.0002, +0.0021] |
+| 4.45.0 - MQL4GRec | -0.0223 [-0.0250, -0.0198] | -0.0108 [-0.0123, -0.0094] |
+| 4.45.0 - MD-MFD | -0.0287 [-0.0314, -0.0260] | -0.0133 [-0.0148, -0.0118] |
+| alpha 0 - existing | +0.0008 [-0.0010, +0.0026] | +0.0001 [-0.0008, +0.0009] |
+| alpha 0 - MQL4GRec | -0.0226 [-0.0252, -0.0200] | -0.0119 [-0.0133, -0.0105] |
+| alpha 0 - MD-MFD | -0.0289 [-0.0317, -0.0262] | -0.0143 [-0.0158, -0.0128] |
+
+The gap is much larger on Games than on Arts / Instruments (existing run 23% below MQL4GRec in HR@10, vs 9% and 4%), and it is there in both single lists before merging (test HR@10 text 0.0736, image
+0.0770). Neither variant explains it. The cause is not known.
+
+**Ablation summary (3 datasets, seed 42, own rule).** Neither change moves test HR@10 significantly on any dataset: 4.45.0 +0.0024 / +0.0016 / +0.0010, alpha 0 +0.0008 / +0.0022 / +0.0008
+(Arts / Instruments / Games; every CI includes 0). So the library version and the synergy loss do not explain SynGR's gap. One seed.
 
 **Job notes (2026-12-22 to 25).** Current jobs: `mmgen_runs/logs/round26_jobs.txt`.
 - Trained: Arts alpha 0 (best / last epoch 164 / 174) and Arts 4.45.0, each in one part; Instruments 4.45.0 (87 / 97), evaluations queued. Arts alpha 0: evaluation 27755151 died after 3 s on
