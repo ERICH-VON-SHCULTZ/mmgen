@@ -56,7 +56,8 @@ p = "$BASE/config.json"; c = json.load(open(p))
 c.update(dropout_rate=$DROP, d_model=$DM, d_ff=$DFF, num_heads=$NH, d_kv=64, num_layers=$NL, num_decoder_layers=$NL)
 json.dump(c, open(p, "w"), indent=2)
 PY
-PORT=$((20000 + RANDOM % 20000))
+# a port the OS reports as free now (round 28; a random one in 20000-39999 clashed on a shared node: Games sel_noitem, 26710515)
+PORT=$(python -c "import socket; s = socket.socket(); s.bind(('', 0)); print(s.getsockname()[1])")
 echo "r25 train D=$D VAR=$VAR SEED=$SEED lr=$LR epochs=$EPOCHS warmup=$WU accum=$GA d_model=$DM layers=$NL+$NL extra='$EXTRA' -> $OUT (commit $(cd $REPO && git rev-parse --short HEAD))"
 if [ "$DRYRUN" != 1 ] && [ "$SMOKE" != 1 ]; then
   for f in smoke smoke_r25; do

@@ -5152,3 +5152,88 @@ Collision rate = 1 - distinct IDs / items, on the raw codes, before any reassign
 
 MD-RQ-VAE 1+2+2 for reference: full-ID collision 0.57% / 0.38% / 1.02%, reconstruction cosine 0.968 / 0.914, 0.960 / 0.915, 0.956 / 0.918 (Arts / Instruments / Games), with one code fewer per item (5 vs 6)
 and view IDs of 3 instead of 4 codes. Games plug-in views (Row B): 280 text and 1,503 image IDs changed (3.89% / 19.18% of items share a view before), all unique.
+
+## 28. Round 28: remaining experiments for the paper (user spec 2026-12-27) — running
+
+F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `logs/round28_jobs.txt`. No other experiments or seeds.
+
+| part | what | jobs | status |
+|---|---|---|---|
+| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | queued |
+| P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | queued |
+| P3 | granularity of the first code on MD-MFD | 28288096 (CPU) | done 2026-12-27 (§28.3) |
+| P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | queued |
+
+- **One job per run**, time limit 30 h (P1) / 40 h (P4). Evaluation-only job: 6 h.
+- **Restarts, not resumes:** `sel_nomv` on Games and the five lr 5e-4 runs were cut off in December. Their checkpoints do not hold the EMA weights or the selection
+  state (both live in memory in `finetune_r25.py`), so an exact resume is impossible. The old folders are kept in `mmgen_runs/mfd_cut_20261218/`.
+- **Port clash fixed:** `run_r25_train.sh` drew a random master port (26710515 `sel_noitem`: EADDRINUSE); it now asks the OS for a free one.
+
+### 28.1 Paired CIs of the component ablations (Table 6), MD-MFD minus ablation
+
+Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py` -> `geo/r28/ablation.json` (28288097). "running" = not trained or evaluated yet.
+
+| removed component | lr | metric | Arts | Instruments | Games |
+|---|---|---|---|---|---|
+| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | running |
+| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | running |
+| w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
+| w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
+| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |
+| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | running |
+| w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
+| w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
+| w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | running |
+| w/o multi-view history | 2e-3 | NDCG@10 | +0.0031 [+0.0015, +0.0047] | +0.0012 [−0.0001, +0.0026] | running |
+| w/o multi-view history | 5e-4 | HR@10 | running | +0.0158 [+0.0128, +0.0190] | running |
+| w/o multi-view history | 5e-4 | NDCG@10 | running | +0.0090 [+0.0074, +0.0107] | running |
+| sequential decoding | 2e-3 | HR@10 | +0.0598 [+0.0559, +0.0635] | +0.0266 [+0.0232, +0.0302] | +0.0606 [+0.0576, +0.0635] |
+| sequential decoding | 2e-3 | NDCG@10 | +0.0564 [+0.0535, +0.0591] | +0.0210 [+0.0188, +0.0231] | +0.0326 [+0.0309, +0.0342] |
+| sequential decoding | 5e-4 | HR@10 | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] |
+| sequential decoding | 5e-4 | NDCG@10 | +0.0215 [+0.0195, +0.0234] | +0.0092 [+0.0074, +0.0111] | +0.0088 [+0.0075, +0.0101] |
+
+Pooled over the three datasets: sequential decoding, lr 2e-3 +0.0532 [+0.0512, +0.0551] HR@10, lr 5e-4 +0.0176 [+0.0159, +0.0192].
+Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3, whose NDCG@10 CI includes 0.
+
+### 28.2 *K* = 20 / 50 / 100 (running)
+
+`macrec/r28_ksweep.py` (P1a-opt, batch 64); *K* = 50 is checked against the reported test metrics of each checkpoint. Latency: the §23 batch-1 timings are reused. For each dataset
+all three *K* come from one job on one H200 (24084898 Arts, 24084901 Instruments, 24084904 Games), and MQL4GRec's from the same job chain. They were taken on the P1a checkpoints;
+MD-MFD's own cost was checked to be the same at *K* = 50 on Arts (§25.7).
+
+### 28.3 Granularity of the first code on MD-MFD (P3; replaces §22.4's A01 for the paper)
+
+No GPU job was needed: the first-step distributions of MD-MFD (evaluation dumps `geo/r22/<D>/fdump_r25_sel__ema999hr_s42.pt`), MQL4GRec and TIGER (`e4_{C,A,B}.pt`, Games from 2026-12-17) existed for all
+three datasets. The dump's ranks of the true code equal those of the reported evaluation. Definitions as in §22.4; full output `geo/r25_gran.json`. Seed 42, test, Arts / Instruments / Games:
+
+| first code | codes | normalized information gain | median rank of the true code (1 = top) | HR@10 when it is ranked 1 | share of users with it beyond rank 20 |
+|---|---|---|---|---|---|
+| shared code *s* (MD-MFD) | 256 | 0.124 / 0.104 / 0.130 | 27 / 35 / 20 | 0.652 / 0.761 / 0.414 | 0.557 / 0.614 / 0.497 |
+| MQL4GRec text level 1 | 55 / 58 / 103 | 0.155 / 0.097 / 0.128 | 5 / 8 / 9 | 0.392 / 0.492 / 0.269 | 0.167 / 0.236 / 0.284 |
+| MQL4GRec image level 1 | 84 / 97 / 101 | 0.114 / 0.101 / 0.135 | 12 / 15 / 8 | 0.476 / 0.552 / 0.229 | 0.359 / 0.411 / 0.255 |
+| MQL4GRec merged (better of the two ranks) | — | — | 4 / 6 / 4 | 0.346 / 0.412 / 0.218 | 0.105 / 0.149 / 0.133 |
+| TIGER text level 1 | 86 / 84 / 99 | 0.053 / 0.044 / 0.119 | 9 / 12 / 9 | 0.386 / 0.496 / 0.261 | 0.318 / 0.360 / 0.291 |
+| TIGER image level 1 | 144 / 104 / 115 | 0.053 / 0.044 / 0.091 | 24 / 17 / 9 | 0.514 / 0.587 / 0.195 | 0.533 / 0.451 / 0.316 |
+
+Share of users / HR@10 of the final list, by the rank of the true first code:
+
+| dataset | model | rank 1 | 2–5 | 6–20 | 21–50 | > 50 |
+|---|---|---|---|---|---|---|
+| Arts | MD-MFD shared | 0.124 / 0.652 | 0.123 / 0.241 | 0.195 / 0.107 | 0.187 / 0.014 | 0.370 / 0.000 |
+| Arts | MQL4GRec text | 0.216 / 0.392 | 0.298 / 0.087 | 0.319 / 0.025 | 0.166 / 0.000 | 0.000 / 0.000 |
+| Arts | MQL4GRec image | 0.153 / 0.476 | 0.183 / 0.159 | 0.306 / 0.071 | 0.260 / 0.000 | 0.099 / 0.000 |
+| Arts | MQL4GRec merged | 0.283 / 0.346 | 0.316 / 0.077 | 0.296 / 0.016 | 0.105 / 0.000 | 0.000 / 0.000 |
+| Instruments | MD-MFD shared | 0.109 / 0.761 | 0.094 / 0.234 | 0.183 / 0.134 | 0.210 / 0.029 | 0.404 / 0.000 |
+| Instruments | MQL4GRec text | 0.169 / 0.492 | 0.231 / 0.116 | 0.364 / 0.047 | 0.230 / 0.000 | 0.006 / 0.000 |
+| Instruments | MQL4GRec image | 0.148 / 0.552 | 0.148 / 0.146 | 0.294 / 0.082 | 0.276 / 0.000 | 0.135 / 0.000 |
+| Instruments | MQL4GRec merged | 0.227 / 0.412 | 0.273 / 0.100 | 0.351 / 0.027 | 0.147 / 0.000 | 0.003 / 0.000 |
+| Games | MD-MFD shared | 0.084 / 0.414 | 0.160 / 0.264 | 0.259 / 0.111 | 0.210 / 0.010 | 0.287 / 0.000 |
+| Games | MQL4GRec text | 0.139 / 0.269 | 0.245 / 0.161 | 0.331 / 0.063 | 0.206 / 0.000 | 0.079 / 0.000 |
+| Games | MQL4GRec image | 0.164 / 0.229 | 0.259 / 0.147 | 0.322 / 0.066 | 0.189 / 0.000 | 0.066 / 0.000 |
+| Games | MQL4GRec merged | 0.252 / 0.218 | 0.320 / 0.121 | 0.295 / 0.027 | 0.113 / 0.000 | 0.020 / 0.000 |
+
+- **§22.4's conclusion holds on MD-MFD and on Games.** The normalized information gain of *s* is close to that of MQL4GRec's level-1 codes (between its text and image codes on Arts and Games, slightly above both on Instruments);
+  *s* has 2.5–4.7 times as many codes, so its true code sits deeper.
+- **Worth more when right, costs more when missed.** With the true code at rank 1, MD-MFD's HR@10 is 0.652 / 0.761 / 0.414, against 0.23–0.55 for MQL4GRec's single lists; but 50–61% of users have it beyond rank 20.
+- On Games the first codes of MQL4GRec are finer (101–103 codes), and the gap in granularity is the smallest.
+- **Plot data** (`tools/r28_gran_plot.py`): `geo/r28/granularity_by_rank.csv` (one row per dataset, model and rank: users, share, cumulative share, hits, HR@10), `granularity_by_bucket.csv`, `granularity_summary.json`. Ranks there are 1-based.

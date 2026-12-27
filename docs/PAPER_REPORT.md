@@ -34,9 +34,9 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Ladder 4: + item-level encoder (= MD-MFD w/o training recipe) | ablation (ladder) | 3 | 0.1233 / 0.0909 | 0.1294 / 0.1010 | 0.1004 / 0.0531 | — | done | MFD §25.8 |
 | Ladder 5: + lr 2e-3 (= MD-MFD w/o EMA) | ablation (ladder) | 3 | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 | +0.0019 [+0.0007, +0.0030] | done | MFD §24.7.5, §25.8 |
 | Ladder 6: + EMA + checkpoint by validation HR@10 (= MD-MFD) | main | 3 | 0.1329 / 0.0970 | 0.1359 / 0.1048 | 0.1067 / 0.0562 | +0.0060 [+0.0048, +0.0072] | done | MFD §25.8 |
-| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
-| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
-| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games not finished (26710515 timed out); paused | MFD §25.7 |
+| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
+| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
+| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs since (SynGR closed 2026-12-26) | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
@@ -50,7 +50,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MQL4GRec IDs, sequence-only training (text / image) | tokenizer-level | s42 | 0.0880 / 0.0603, 0.0921 / 0.0625 | 0.1036 / 0.0832, 0.1081 / 0.0853 | not run | — | done (Arts, Instruments) | BASELINE §11 |
 | MD-MFD inference latency vs MQL4GRec (GPU-constrained) | efficiency | — | 7.3× (batch 1), 20.9× (batch 64) | 8.3×, 26.1× | 8.5×, 21.4× | — | done | MFD §23.4, §24.7.5 |
 | latency FP32 + FP16, MD-MFD / MQL4GRec (GPU-constrained) / SynGR | efficiency | — | — | — | — | — | done on the H200 (main result); SynGR done on an A100: Arts, all three in one job, SynGR with the same GPU-side constraint as MQL4GRec (output-identical to its official inference): MD-MFD is 7.3× / 12.9× faster than SynGR at batch 1 / 64 in FP32, 7.6× / 19.1× in FP16, and the same vs MQL4GRec in that job (7.3× / 12.9×, 7.6× / 19.0×); Instruments done the same way: vs SynGR 7.5× / 15.4× (FP32), 7.7× / 22.5× (FP16), vs MQL4GRec the same; Games done the same way: vs SynGR 7.3× / 11.6× (FP32), 7.5× / 16.4× (FP16), vs MQL4GRec 7.2× / 11.6×, 7.4× / 16.2× (MFD §26.3; PAPER §7.5); Arts on the H200 done (MD-MFD 8.5× / 21.8× faster at batch 1 / 64 in FP32, 8.3× / 28.3× in FP16), Instruments on the H200 done (8.3× / 26.2×; 8.5× / 34.4×), Games on the H200 done (8.2× / 21.2×; 8.3× / 26.6×) | MFD §26.3 |
-| granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | — | — | done on an earlier variant (see §8.1) | MFD §22.4 |
+| granularity analysis of the first code | analysis | s42 | §8.1 | §8.1 | §8.1 | — | done on MD-MFD | MFD §28.3 |
 | repeat- vs new-interest analysis | analysis | s42 | §8.2 | §8.2 | §8.2 | — | done on MD-MFD | MFD §25.2 data (`geo/r25_report.json`) |
 
 ---
@@ -503,10 +503,31 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
   there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). The multi-view gap stays small at either lr (picked: 2e-3, 0.0032).
 - **Sequential decoding** does not tolerate lr 2e-3 (§5.3); validation picks lr 5e-4 on all three datasets, and MD-MFD still leads it on every dataset.
 - **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18; Games lr 2e-3: time limit / launch crash; Arts lr 5e-4 for w/o init and
-  w/o multi-view, Games lr 5e-4: cancelled for SynGR). No new ablation runs since.
-- Point estimates only: no paired CIs and gradient-norm statistics yet.
+  w/o multi-view, Games lr 5e-4: cancelled for SynGR). All of them are queued again in round 28 (MFD §28).
+- **Paired 95% CIs, MD-MFD minus ablation** (rows marked "running" are in round 28):
 
-src: MFD §25.7 (interim 2026-12-17, lr 5e-4 update 2026-12-18, sequential decoding 2026-12-19); seed 42.
+| removed component | lr | metric | Arts | Instruments | Games |
+|---|---|---|---|---|---|
+| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | running |
+| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | running |
+| w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
+| w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
+| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |
+| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | running |
+| w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
+| w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
+| w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | running |
+| w/o multi-view history | 2e-3 | NDCG@10 | +0.0031 [+0.0015, +0.0047] | +0.0012 [−0.0001, +0.0026] | running |
+| w/o multi-view history | 5e-4 | HR@10 | running | +0.0158 [+0.0128, +0.0190] | running |
+| w/o multi-view history | 5e-4 | NDCG@10 | running | +0.0090 [+0.0074, +0.0107] | running |
+| sequential decoding | 2e-3 | HR@10 | +0.0598 [+0.0559, +0.0635] | +0.0266 [+0.0232, +0.0302] | +0.0606 [+0.0576, +0.0635] |
+| sequential decoding | 2e-3 | NDCG@10 | +0.0564 [+0.0535, +0.0591] | +0.0210 [+0.0188, +0.0231] | +0.0326 [+0.0309, +0.0342] |
+| sequential decoding | 5e-4 | HR@10 | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] |
+| sequential decoding | 5e-4 | NDCG@10 | +0.0215 [+0.0195, +0.0234] | +0.0092 [+0.0074, +0.0111] | +0.0088 [+0.0075, +0.0101] |
+
+  Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3 (NDCG@10 CI includes 0). No gradient-norm statistics yet.
+
+src: CIs MFD §28.1; MFD §25.7 (interim 2026-12-17, lr 5e-4 update 2026-12-18, sequential decoding 2026-12-19); seed 42.
 
 ### 5.3 Learning-rate specificity (seed 42, 3 datasets; default lr 5e-4 → 2e-3, loss checkpoint)
 
@@ -688,23 +709,41 @@ src: MFD §26.3 (`timing/r26/<D>/time_mdmfd_cfast_{fp32,fp16}.json`, `timing/r26
 
 ## 8. Analysis
 
-### 8.1 Granularity of the first code (seed 42, test, Arts / Instruments)
+### 8.1 Granularity of the first code (MD-MFD, seed 42, test, Arts / Instruments / Games)
 
-| first code | codes | normalized information gain over the marginal | median rank of the true first code | HR@10 when the true first code is ranked 1 | share of users with it beyond rank 20 |
+| first code | codes | normalized information gain | median rank of the true code (1 = top) | HR@10 when it is ranked 1 | share of users with it beyond rank 20 |
 |---|---|---|---|---|---|
-| shared code *s* (ours) | 256 | 0.129 / 0.096 | 27 / 36 | 0.630 / 0.752 | 0.561 / 0.626 |
-| MQL4GRec text level 1 | 55 / 58 | 0.155 / 0.097 | 4 / 7 | 0.392 / 0.492 | 0.167 / 0.236 |
-| MQL4GRec image level 1 | 84 / 97 | 0.114 / 0.101 | 11 / 14 | 0.476 / 0.552 | 0.359 / 0.411 |
-| TIGER text / image level 1 | 86 / 144 (Arts) | 0.053 / 0.053 (Arts) | 8 / 23 (Arts) | 0.386 / 0.514 (Arts) | 0.318 / 0.533 (Arts) |
+| shared code *s* (MD-MFD) | 256 | 0.124 / 0.104 / 0.130 | 27 / 35 / 20 | 0.652 / 0.761 / 0.414 | 0.557 / 0.614 / 0.497 |
+| MQL4GRec text level 1 | 55 / 58 / 103 | 0.155 / 0.097 / 0.128 | 5 / 8 / 9 | 0.392 / 0.492 / 0.269 | 0.167 / 0.236 / 0.284 |
+| MQL4GRec image level 1 | 84 / 97 / 101 | 0.114 / 0.101 / 0.135 | 12 / 15 / 8 | 0.476 / 0.552 / 0.229 | 0.359 / 0.411 / 0.255 |
+| MQL4GRec merged (better of the two ranks) | — | — | 4 / 6 / 4 | 0.346 / 0.412 / 0.218 | 0.105 / 0.149 / 0.133 |
+| TIGER text level 1 | 86 / 84 / 99 | 0.053 / 0.044 / 0.119 | 9 / 12 / 9 | 0.386 / 0.496 / 0.261 | 0.318 / 0.360 / 0.291 |
+| TIGER image level 1 | 144 / 104 / 115 | 0.053 / 0.044 / 0.091 | 24 / 17 / 9 | 0.514 / 0.587 / 0.195 | 0.533 / 0.451 / 0.316 |
 
-- **Granularity, not predictability.** *s* is as predictable as MQL4GRec's level 1 (same normalized gain, the largest absolute gain)
-  but 3–5× finer. It is worth more when right (63–75% HR@10 at rank 1) and costs more when missed.
-- ***s* cuts across coarse partitions.** NMI with every other partition is 0.43–0.49. Wrong *s* codes ranked above the target lie in
-  the target's coarse text region 2.4× more often than chance.
-- **Caveat: measured on an earlier variant.** This analysis was run on lr 5e-4 checkpoints of the same architecture trained with an
-  additional view-consistency loss (internal A01, not part of MD-MFD), not on MD-MFD. It has not been re-run on MD-MFD.
+Share of users / HR@10 of the final list, by the rank of the true first code (Figure 5):
 
-src: MFD §22.4; seed 42.
+| dataset | model | rank 1 | 2–5 | 6–20 | 21–50 | > 50 |
+|---|---|---|---|---|---|---|
+| Arts | MD-MFD shared | 0.124 / 0.652 | 0.123 / 0.241 | 0.195 / 0.107 | 0.187 / 0.014 | 0.370 / 0.000 |
+| Arts | MQL4GRec text | 0.216 / 0.392 | 0.298 / 0.087 | 0.319 / 0.025 | 0.166 / 0.000 | 0.000 / 0.000 |
+| Arts | MQL4GRec image | 0.153 / 0.476 | 0.183 / 0.159 | 0.306 / 0.071 | 0.260 / 0.000 | 0.099 / 0.000 |
+| Arts | MQL4GRec merged | 0.283 / 0.346 | 0.316 / 0.077 | 0.296 / 0.016 | 0.105 / 0.000 | 0.000 / 0.000 |
+| Instruments | MD-MFD shared | 0.109 / 0.761 | 0.094 / 0.234 | 0.183 / 0.134 | 0.210 / 0.029 | 0.404 / 0.000 |
+| Instruments | MQL4GRec text | 0.169 / 0.492 | 0.231 / 0.116 | 0.364 / 0.047 | 0.230 / 0.000 | 0.006 / 0.000 |
+| Instruments | MQL4GRec image | 0.148 / 0.552 | 0.148 / 0.146 | 0.294 / 0.082 | 0.276 / 0.000 | 0.135 / 0.000 |
+| Instruments | MQL4GRec merged | 0.227 / 0.412 | 0.273 / 0.100 | 0.351 / 0.027 | 0.147 / 0.000 | 0.003 / 0.000 |
+| Games | MD-MFD shared | 0.084 / 0.414 | 0.160 / 0.264 | 0.259 / 0.111 | 0.210 / 0.010 | 0.287 / 0.000 |
+| Games | MQL4GRec text | 0.139 / 0.269 | 0.245 / 0.161 | 0.331 / 0.063 | 0.206 / 0.000 | 0.079 / 0.000 |
+| Games | MQL4GRec image | 0.164 / 0.229 | 0.259 / 0.147 | 0.322 / 0.066 | 0.189 / 0.000 | 0.066 / 0.000 |
+| Games | MQL4GRec merged | 0.252 / 0.218 | 0.320 / 0.121 | 0.295 / 0.027 | 0.113 / 0.000 | 0.020 / 0.000 |
+
+- **Granularity, not predictability.** *s* is about as predictable as MQL4GRec's level 1 (similar normalized gain) but has 2.5–4.7 times as many codes. It is worth more when right
+  (HR@10 0.41–0.76 at rank 1, against 0.23–0.55 for MQL4GRec's single lists) and costs more when missed (50–61% of users have it beyond rank 20).
+- **The difference is smallest on Games**, where MQL4GRec's first codes are finer (101–103 codes).
+- ***s* cuts across coarse partitions.** NMI with every other partition is 0.43–0.49. For users that only MQL4GRec hits, wrong *s* codes ranked above the target lie in the target's coarse text region 2–2.7 times more often than chance.
+- **Plot data:** `mmgen_runs/geo/r28/granularity_by_rank.csv` (per rank) and `granularity_by_bucket.csv`; ranks are 1-based.
+
+src: MFD §28.3 (same analysis as §22.4, which used an earlier variant); seed 42.
 
 ### 8.2 Repeat- vs new-interest users (MD-MFD, seed 42, test)
 
@@ -719,7 +758,7 @@ src: MFD §22.4; seed 42.
 - **Repeat users carry the largest margin:** +0.014 to +0.030 HR@10.
 - **New-interest users still gain:** +0.0015 to +0.0043.
 - **The recipe step closes the old gap.** Without EMA (MD-MFD w/o EMA), Games new-interest users were below MQL4GRec (0.0792 vs
-  0.0820); with EMA they are above. The earlier variant of §8.1 lost to MQL4GRec on new-interest users on every checkpoint.
+  0.0820); with EMA they are above. An earlier variant (with a view-consistency loss) lost to MQL4GRec on new-interest users on every checkpoint.
 
 src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (data of MFD §25.2); earlier variant: MFD §22.6; seed 42.
 
@@ -863,7 +902,7 @@ level, except 255 at the first shared level on Instruments. The implementation c
 | P1a-opt | MD-MFD inference (our implementation) |
 | C-fast / C-opt | MQL4GRec (GPU-constrained beam search, output-identical) / beam-search compute lower bound |
 | E4 / E6 | granularity analysis / repeat- vs new-interest analysis |
-| A01 | "earlier variant with a view-consistency loss" (§8.1 only) |
+| A01 | "earlier variant with a view-consistency loss" (not in this report's results) |
 | plug122 | plug-in (§9) |
 | musicrec | MusicRec-style tokenizer (§9.x) |
 | (none: not run by us) | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 = reported in MACRec (§4.4) |
@@ -887,7 +926,7 @@ level, except 255 at the first shared level on Instruments. The implementation c
 | §5.4 | MFD §25.2 |
 | §6 | MDRQVAE_REPORT §4, §5, §5.2; BASELINE §10, §11; MFD §25.10 |
 | §7 | MFD §19.9, §23.3–§23.11, §24.7.5 |
-| §8 | MFD §22.4, §22.6; `geo/r25_report.json` |
+| §8 | MFD §28.3 (§22.4), §22.6; `geo/r25_report.json` |
 | §9 | MFD §25.5, §25.9, §25.10, §27; BASELINE §10; PLUGIN_REPORT |
 
 ### 10.3 Choices made while writing this report
@@ -909,7 +948,7 @@ level, except 255 at the first shared level on Instruments. The implementation c
   - The ladder is seed 42 for the first three rows and 3-seed means (seed 42 in brackets) from row 4 on.
 - **"MD-MFD w/o EMA" = M.** It also lacks the HR checkpoint (it uses the loss checkpoint). This is stated in §10.1 rather than
   renamed.
-- **Granularity analysis.** It was measured on an earlier variant (A01), not MD-MFD, and is marked as such. The repeat/new analysis
+- **Granularity analysis.** First measured on an earlier variant (A01), re-run on MD-MFD in round 28 (MFD §28.3). The repeat/new analysis
   uses MD-MFD's own seed-42 data.
 - **Latency.** MD-MFD's latency is the measured MD-MFD-w/o-training-recipe latency (same architecture and inference; equality
   checked on MD-MFD w/o EMA). MD-MFD's own EMA checkpoint was not separately timed.
