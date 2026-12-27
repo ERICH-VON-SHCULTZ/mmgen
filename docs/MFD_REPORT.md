@@ -5159,8 +5159,8 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 
 | part | what | jobs | status |
 |---|---|---|---|
-| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | queued |
-| P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | queued |
+| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | gate passed; rest queued |
+| P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | done 2026-12-27 (§28.2) |
 | P3 | granularity of the first code on MD-MFD | 28288096 (CPU) | done 2026-12-27 (§28.3) |
 | P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | queued |
 
@@ -5195,11 +5195,34 @@ Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py
 Pooled over the three datasets: sequential decoding, lr 2e-3 +0.0532 [+0.0512, +0.0551] HR@10, lr 5e-4 +0.0176 [+0.0159, +0.0192].
 Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3, whose NDCG@10 CI includes 0.
 
-### 28.2 *K* = 20 / 50 / 100 (running)
+### 28.2 *K* = 20 / 50 / 100 on MD-MFD (P2; done 2026-12-27)
 
-`macrec/r28_ksweep.py` (P1a-opt, batch 64); *K* = 50 is checked against the reported test metrics of each checkpoint. Latency: the §23 batch-1 timings are reused. For each dataset
-all three *K* come from one job on one H200 (24084898 Arts, 24084901 Instruments, 24084904 Games), and MQL4GRec's from the same job chain. They were taken on the P1a checkpoints;
-MD-MFD's own cost was checked to be the same at *K* = 50 on Arts (§25.7).
+`macrec/r28_ksweep.py` (P1a-opt, batch 64; 28288289, H200, 0.7 h) -> `tools/r28_ksweep_report.py` (28288291) -> `geo/r28/ksweep.{json,csv}`. Test, mean ± std over seeds 42 / 43 / 44; pooled = all users of the three
+datasets together, per seed. ***K* = 50 reproduces the reported metrics exactly** on all nine checkpoints (no user's top-10 rank differs).
+
+| dataset | metric | *K* = 20 | *K* = 50 | *K* = 100 |
+|---|---|---|---|---|
+| Arts | HR@10 | 0.1318 ± 0.0015 | 0.1329 ± 0.0013 | 0.1328 ± 0.0014 |
+| Arts | NDCG@10 | 0.0966 ± 0.0014 | 0.0970 ± 0.0013 | 0.0969 ± 0.0014 |
+| Arts | ms/user, batch 1 | 14.90 | 15.30 | 16.43 |
+| Arts | ms/user, batch 64 | 1.19 | 2.51 | 4.65 |
+| Instruments | HR@10 | 0.1341 ± 0.0004 | 0.1359 ± 0.0009 | 0.1360 ± 0.0008 |
+| Instruments | NDCG@10 | 0.1042 ± 0.0001 | 0.1048 ± 0.0003 | 0.1048 ± 0.0003 |
+| Instruments | ms/user, batch 1 | 13.42 | 13.97 | 14.85 |
+| Instruments | ms/user, batch 64 | 0.94 | 1.98 | 3.60 |
+| Games | HR@10 | 0.1059 ± 0.0011 | 0.1067 ± 0.0011 | 0.1067 ± 0.0011 |
+| Games | NDCG@10 | 0.0560 ± 0.0006 | 0.0562 ± 0.0006 | 0.0562 ± 0.0006 |
+| Games | ms/user, batch 1 | 12.67 | 13.71 | 14.79 |
+| Games | ms/user, batch 64 | 1.08 | 2.48 | 4.79 |
+| pooled | HR@10 | 0.1189 ± 0.0009 | 0.1200 ± 0.0008 | 0.1199 ± 0.0009 |
+| pooled | NDCG@10 | 0.0771 ± 0.0007 | 0.0775 ± 0.0006 | 0.0775 ± 0.0006 |
+
+- ***K* = 50 is enough.** *K* = 100 changes no mean by more than 0.0001 and costs about twice the batch-64 time. *K* = 20 costs 0.0008–0.0018 HR@10 (pooled 0.0011) and 0.0003–0.0006 NDCG@10.
+- **At batch 1, *K* hardly matters for speed:** 12.7–14.9 ms/user at *K* = 20 against 14.8–16.4 at *K* = 100. At batch 64, *K* = 20 is 2.1–2.3 times faster than *K* = 50.
+- *K* = 20 still has a higher 3-seed mean HR@10 than MQL4GRec on every dataset (0.1262 / 0.1310 / 0.1007); this comparison has no paired CI.
+
+**Latency source:** §23 timings, nothing re-timed. For each dataset all *K* come from one job on one H200 (24084898 Arts, 24084901 Instruments, 24084904 Games), and MQL4GRec's from the same job chain. They were
+taken on the P1a checkpoints (same architecture and inference); MD-MFD's own cost was checked to be the same at *K* = 50 on Arts (§25.7), not at *K* = 20 / 100.
 
 ### 28.3 Granularity of the first code on MD-MFD (P3; replaces §22.4's A01 for the paper)
 

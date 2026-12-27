@@ -661,15 +661,32 @@ src: MFD §23.4, §23.5, §24.7.5.
 
 src: MFD §23.7, §23.9, §23.10.
 
-### 7.3 Effect of *K* (3-seed test HR@10 of MD-MFD w/o training recipe; ms/user at batch 64)
+### 7.3 Effect of *K* (MD-MFD, test, mean ± std over seeds 42 / 43 / 44; Figure 3)
 
-| | *K* = 20 | *K* = 50 | *K* = 100 |
-|---|---|---|---|
-| Arts HR@10 / ms | 0.1225 / 1.19 | 0.1233 / 2.51 | 0.1233 / 4.65 |
-| Instruments | 0.1274 / 0.94 | 0.1294 / 1.99 | 0.1293 / 3.60 |
-| Games | 0.0992 / 1.09 | 0.1004 / 2.48 | 0.1004 / 4.79 |
+| dataset | metric | *K* = 20 | *K* = 50 | *K* = 100 |
+|---|---|---|---|---|
+| Arts | HR@10 | 0.1318 ± 0.0015 | 0.1329 ± 0.0013 | 0.1328 ± 0.0014 |
+| Arts | NDCG@10 | 0.0966 ± 0.0014 | 0.0970 ± 0.0013 | 0.0969 ± 0.0014 |
+| Arts | ms/user, batch 1 | 14.90 | 15.30 | 16.43 |
+| Arts | ms/user, batch 64 | 1.19 | 2.51 | 4.65 |
+| Instruments | HR@10 | 0.1341 ± 0.0004 | 0.1359 ± 0.0009 | 0.1360 ± 0.0008 |
+| Instruments | NDCG@10 | 0.1042 ± 0.0001 | 0.1048 ± 0.0003 | 0.1048 ± 0.0003 |
+| Instruments | ms/user, batch 1 | 13.42 | 13.97 | 14.85 |
+| Instruments | ms/user, batch 64 | 0.94 | 1.98 | 3.60 |
+| Games | HR@10 | 0.1059 ± 0.0011 | 0.1067 ± 0.0011 | 0.1067 ± 0.0011 |
+| Games | NDCG@10 | 0.0560 ± 0.0006 | 0.0562 ± 0.0006 | 0.0562 ± 0.0006 |
+| Games | ms/user, batch 1 | 12.67 | 13.71 | 14.79 |
+| Games | ms/user, batch 64 | 1.08 | 2.48 | 4.79 |
+| pooled | HR@10 | 0.1189 ± 0.0009 | 0.1200 ± 0.0008 | 0.1199 ± 0.0009 |
+| pooled | NDCG@10 | 0.0771 ± 0.0007 | 0.0775 ± 0.0006 | 0.0775 ± 0.0006 |
 
-src: MFD §23.4, §19.7.
+- ***K* = 50 is enough.** *K* = 100 changes no mean by more than 0.0001 and costs about twice the batch-64 time. *K* = 20 costs 0.0008–0.0018 HR@10 (pooled 0.0011) and 0.0003–0.0006 NDCG@10.
+- **At batch 1, *K* hardly matters for speed:** 12.7–14.9 ms/user at *K* = 20 against 14.8–16.4 at *K* = 100. At batch 64, *K* = 20 is 2.1–2.3 times faster than *K* = 50.
+- *K* = 20 still has a higher 3-seed mean HR@10 than MQL4GRec on every dataset (0.1262 / 0.1310 / 0.1007); this comparison has no paired CI.
+- **Source of the latency:** one job on one H200 per dataset for all *K* (§7.1's series, which also has the MQL4GRec timings), measured on the MD-MFD-w/o-training-recipe checkpoints (§7.1).
+- *K* = 50 reproduces the numbers of §4.1 exactly. Pooled = all users of the three datasets. Plot data: `mmgen_runs/geo/r28/ksweep.csv`.
+
+src: MFD §28.2; latency MFD §23.4.
 
 ### 7.4 Training cost (seed 42)
 - **Optimizer steps.** MD-MFD uses 0.48–0.52× MQL4GRec's optimizer steps at the same effective batch of 1,024 (§2.6).
@@ -925,7 +942,7 @@ level, except 255 at the first shared level on Instruments. The implementation c
 | §5.3 | MFD §24.6, §24.6.1 |
 | §5.4 | MFD §25.2 |
 | §6 | MDRQVAE_REPORT §4, §5, §5.2; BASELINE §10, §11; MFD §25.10 |
-| §7 | MFD §19.9, §23.3–§23.11, §24.7.5 |
+| §7 | MFD §19.9, §23.3–§23.11, §24.7.5, §28.2 |
 | §8 | MFD §28.3 (§22.4), §22.6; `geo/r25_report.json` |
 | §9 | MFD §25.5, §25.9, §25.10, §27; BASELINE §10; PLUGIN_REPORT |
 
