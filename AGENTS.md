@@ -912,3 +912,4 @@ commit. Internal codes appear there only in its §10 mapping table.**
 | (this) | §26 SynGR closed: 76 waiting evaluations + 4 stages cancelled, marked "not run (closed 2026-12-26)" in MFD §26, PAPER master row + §4.5, BASELINE §14 |
 | (this) | §27 round 27 results (MusicRec-style on 3 datasets, plug-in Games, paired CIs); PAPER master row + §9.x, PLUGIN_REPORT §3 |
 | (this) | Round 28 (§28): sbatch/r28/, macrec/r28_ksweep.py, tools/r28_{ablation,ksweep_report,gran_plot}.py; free master port in run_r25_train.sh; watcher follows round 28; P3 done (granularity on MD-MFD), PAPER §5.2 CIs + §8.1; cut-off runs moved to mfd_cut_20261218/ |
+| (this) | PAPER §5.2: corrected the multi-view sentence (gap 0.0032 at the picked lr 2e-3, 0.0158 at 5e-4) |

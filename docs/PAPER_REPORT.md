@@ -500,7 +500,7 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
   w/o multi-view 0.1453 / 0.1636, sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init — / 0.1587, w/o item-level 0.1414 / 0.1586,
   w/o multi-view — / 0.1505, sequential 0.1313 / 0.1500 (Games 0.1063). Every ablation is below MD-MFD on validation too.
 - **The lr 2e-3 rows alone overstate two components.** On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder, and
-  there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). The multi-view gap stays small at either lr (picked: 2e-3, 0.0032).
+  there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). Validation picks lr 2e-3 for w/o multi-view, where the gap is 0.0032 (0.0158 at lr 5e-4).
 - **Sequential decoding** does not tolerate lr 2e-3 (§5.3); validation picks lr 5e-4 on all three datasets, and MD-MFD still leads it on every dataset.
 - **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18; Games lr 2e-3: time limit / launch crash; Arts lr 5e-4 for w/o init and
   w/o multi-view, Games lr 5e-4: cancelled for SynGR). All of them are queued again in round 28 (MFD §28).
