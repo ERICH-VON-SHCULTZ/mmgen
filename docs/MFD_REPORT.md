@@ -4613,8 +4613,8 @@ same fusion module, the shared + modality-specific tokenizer is better (the coll
 
 ## 26. Round 26: SynGR (target domain only), FP32 / FP16 latency, wording
 
-**SynGR closed by the user on 2026-12-26.** Reported numbers: seed 42, SynGR's own checkpoint rule (lowest validation loss). One evaluation is still queued: Games, code setting, test (28180174, after all round 27
-evaluations; paired CIs 28180175). not run (closed 2026-12-26): the remaining validation cross-checks (our rule, every 4th epoch from 40: Arts, Games and the rest of Instruments, both settings; test of the
+**SynGR closed by the user on 2026-12-26.** Reported numbers: seed 42, SynGR's own checkpoint rule (lowest validation loss). The last evaluation (Games, code setting, test; 28180174, paired CIs 28180175) finished 2026-12-28:
+test HR@10 / NDCG@10 0.0636 / 0.0338; − MQL4GRec HR@10 −0.0380 [−0.0405, −0.0353], − MD-MFD −0.0443 [−0.0471, −0.0415], − paper setting −0.0146 [−0.0165, −0.0126]. Not run (closed 2026-12-26): the remaining validation cross-checks (our rule, every 4th epoch from 40: Arts, Games and the rest of Instruments, both settings; test of the
 Instruments alpha 0 pick at epoch 112), Games code-setting validation, T2 (fusion), seeds 43 / 44. 76 waiting evaluations and 4 stage jobs were cancelled (IDs in `round26_jobs.txt`). All checkpoints, snapshots and
 result files are kept.
 
@@ -4794,7 +4794,7 @@ evaluation + T3 first (Slurm refuses `scontrol top`, so the queue order itself c
 - **2026-12-24, Instruments code setting (seed 42, own rule; evaluation 27485818, paired CIs from CPU job 27908505, `syngr_var.py report paper447+code447`).** Best epoch 195 / 197:
   valid 0.1396 / 0.1079; test HR@1 / 5 / 10 0.0712 / 0.0922 / 0.1111, NDCG@5 / 10 0.0817 / 0.0878. Test HR@10 differences: vs MD-MFD -0.0244 [-0.0279, -0.0210], vs MQL4GRec
   -0.0191 [-0.0223, -0.0156], code - paper -0.0136 [-0.0164, -0.0108]; NDCG@10 -0.0167, -0.0120, -0.0099 (every CI excludes 0). The paper setting is better on both datasets so far.
-  Games: both settings trained (code 27607399); paper setting evaluated 2026-12-26 (§26.6), code setting: test queued (28180174), validation not run (closed 2026-12-26).
+  Games: both settings trained (code 27607399); paper setting evaluated 2026-12-26 (§26.6), code setting: test done 2026-12-28 (0.0636 / 0.0338, see the top of §26), validation not run (closed 2026-12-26).
 
 ### 26.3 T3 FP32 / FP16 latency (main latency result: H200, done 2026-12-19, all three datasets; SynGR on an A100, done 2026-12-24)
 
@@ -5159,7 +5159,7 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 
 | part | what | jobs | status |
 |---|---|---|---|
-| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | gate passed; rest queued |
+| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | noinit done 2026-12-28 (Games valid 0.0888 / 0.0459, test 0.0782 / 0.0401); noitem and nomv training |
 | P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | done 2026-12-27 (§28.2) |
 | P3 | granularity of the first code on MD-MFD | 28288096 (CPU) | done 2026-12-27 (§28.3) |
 | P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | queued |
@@ -5175,8 +5175,8 @@ Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py
 
 | removed component | lr | metric | Arts | Instruments | Games |
 |---|---|---|---|---|---|
-| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | running |
-| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | running |
+| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | +0.0297 [+0.0272, +0.0323] |
+| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
 | w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
 | w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
 | w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |

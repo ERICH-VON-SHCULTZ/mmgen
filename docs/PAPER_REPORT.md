@@ -23,7 +23,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | TIGER (text) | baseline | 3 | 0.0986 / 0.0661 | 0.1154 / 0.0876 | 0.0885 / 0.0471 | — | done | MFD §25.8 |
 | TIGER (image) | baseline | 3 | 0.0957 / 0.0657 | 0.1139 / 0.0883 | 0.0782 / 0.0415 | — | done | MFD §25.8 |
 | BERT4Rec, SASRec, FDSA, S3-Rec, MISSRec, P5-CID, VIP5 (reported in MACRec, not reproduced) | baseline (reported) | as reported | §4.4 | §4.4 | §4.4 | — (no per-user ranks) | done (copied; † in §4.1; MISSRec provenance §4.4) | BASELINE §13 (MACRec arXiv:2511.15122v2, Table 2) |
-| SynGR (target domain only, official code) | baseline | s42 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | paper setting 0.0782 / 0.0424 (code setting: test queued) | — | closed 2026-12-26: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); Games code-setting test queued (28180174); seeds 43/44, fusion with MD-MFD and the remaining validation cross-checks: not run (closed 2026-12-26) | MFD §26 |
+| SynGR (target domain only, official code) | baseline | s42 | paper setting 0.1153 / 0.0818 (code setting 0.0887 / 0.0575) | paper setting 0.1247 / 0.0977 (code setting 0.1111 / 0.0878) | paper setting 0.0782 / 0.0424 (code setting 0.0636 / 0.0338) | — | closed 2026-12-26: s42, SynGR's own checkpoint rule (lowest validation loss; the primary number, our validation HR@10 rule on every 4th epoch from 40 is a cross-check), below MD-MFD, MQL4GRec and MACRec with every CI excluding 0 (MFD §26.2); SynGR ablation, transformers 4.45.0 instead of 4.47.0: Arts 0.1177 / 0.0856, Instruments 0.1263 / 0.0991, synergy weight 0: Arts 0.1161 / 0.0829, Instruments 0.1269 / 0.0983; HR@10 not significantly different from the existing runs, below MD-MFD everywhere and below MQL4GRec (Instruments weight 0 borderline) (§4.5; MFD §26.6); seeds 43/44, fusion with MD-MFD and the remaining validation cross-checks: not run (closed 2026-12-26) | MFD §26 |
 | MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | MusicRec-style 0.1122 / 0.0796; plug-in 0.1172 / 0.0826 | MusicRec-style 0.1241 / 0.0965; plug-in 0.1246 / 0.0975 | MusicRec-style 0.0852 / 0.0459; plug-in 0.0932 / 0.0490 | per dataset in §9.x (all CIs < 0) | done | MFD §27 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
@@ -34,7 +34,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Ladder 4: + item-level encoder (= MD-MFD w/o training recipe) | ablation (ladder) | 3 | 0.1233 / 0.0909 | 0.1294 / 0.1010 | 0.1004 / 0.0531 | — | done | MFD §25.8 |
 | Ladder 5: + lr 2e-3 (= MD-MFD w/o EMA) | ablation (ladder) | 3 | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 | +0.0019 [+0.0007, +0.0030] | done | MFD §24.7.5, §25.8 |
 | Ladder 6: + EMA + checkpoint by validation HR@10 (= MD-MFD) | main | 3 | 0.1329 / 0.0970 | 0.1359 / 0.1048 | 0.1067 / 0.0562 | +0.0060 [+0.0048, +0.0072] | done | MFD §25.8 |
-| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
+| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | — | done at lr 2e-3 | MFD §25.7 |
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
@@ -421,7 +421,7 @@ rows change one thing in the paper setting. All rows use transformers 4.47.0 exc
 | | paper setting, synergy weight 0 | 0.1540 / 0.1181 | 0.0777 | 0.1049 | 0.1269 | 0.0913 | 0.0983 |
 | | MQL4GRec | 0.1598 / 0.1206 | | | 0.1301 | | 0.0998 |
 | | MD-MFD | 0.1658 / 0.1248 | | | **0.1355** | | **0.1045** |
-| Games | SynGR, code setting | not run (closed 2026-12-26) | | | test queued (28180174) | | |
+| Games | SynGR, code setting | not run (closed 2026-12-26) | 0.0128 | 0.0385 | 0.0636 | 0.0258 | 0.0338 |
 | | SynGR, paper setting | 0.0879 / 0.0479 | 0.0172 | 0.0489 | 0.0782 | 0.0330 | 0.0424 |
 | | paper setting, transformers 4.45.0 | 0.0883 / 0.0484 | 0.0179 | 0.0514 | 0.0792 | 0.0347 | 0.0436 |
 | | paper setting, synergy weight 0 | 0.0872 / 0.0474 | 0.0170 | 0.0483 | 0.0790 | 0.0327 | 0.0425 |
@@ -440,15 +440,16 @@ Paired test HR@10 differences (95% CI, same users):
 | Instruments, paper setting | −0.0108 [−0.0139, −0.0076] | −0.0054 [−0.0085, −0.0023] | — |
 | Instruments, transformers 4.45.0 | −0.0092 [−0.0124, −0.0060] | −0.0039 [−0.0070, −0.0007] | +0.0016 [−0.0010, +0.0042] |
 | Instruments, synergy weight 0 | −0.0086 [−0.0118, −0.0053] | −0.0033 [−0.0062, +0.0000] | +0.0022 [−0.0002, +0.0047] |
+| Games, code setting | −0.0443 [−0.0471, −0.0415] | −0.0380 [−0.0405, −0.0353] | −0.0146 [−0.0165, −0.0126] |
 | Games, paper setting | −0.0297 [−0.0324, −0.0271] | −0.0234 [−0.0260, −0.0209] | — |
 | Games, transformers 4.45.0 | −0.0287 [−0.0314, −0.0260] | −0.0223 [−0.0250, −0.0198] | +0.0010 [−0.0007, +0.0029] |
 | Games, synergy weight 0 | −0.0289 [−0.0317, −0.0262] | −0.0226 [−0.0252, −0.0200] | +0.0008 [−0.0010, +0.0026] |
 
-- Every SynGR run so far is below MD-MFD on test HR@10 and NDCG@10, with CIs excluding 0. All are also below MQL4GRec on HR@10, but the
+- Every SynGR run is below MD-MFD on test HR@10 and NDCG@10, with CIs excluding 0. All are also below MQL4GRec on HR@10, but the
   Instruments run with synergy weight 0 only borderline (CI reaches 0). On NDCG@10 two Instruments runs tie with MQL4GRec: 4.45.0 (−0.0007
   [−0.0025, +0.0011]) and synergy weight 0 (−0.0015 [−0.0031, +0.0002]).
 - The gap is largest on Games (paper setting 23% below MQL4GRec in HR@10; Arts 9%, Instruments 4%); the cause is not known.
-- The paper setting is clearly better than the code setting on Arts and Instruments.
+- The paper setting is clearly better than the code setting on all three datasets.
 - Neither the library version nor removing the synergy loss changes HR@10 significantly on any dataset. With 4.45.0, Games NDCG@10 rises slightly (+0.0011 [+0.0002, +0.0021]). On Arts NDCG@10 rises slightly with 4.45.0 (+0.0038
   [+0.0025, +0.0051]) and is borderline with synergy weight 0 (+0.0011 [+0.0000, +0.0022]). One seed: the CIs cover users, not training noise.
 - The Instruments and Games 4.45.0 runs were each interrupted and resumed once; under 4.45.0 a resume is close but not exact.
@@ -485,7 +486,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | model | lr | Arts | Instruments | Games | Δ HR@10 vs MD-MFD (Arts / Instruments) |
 |---|---|---|---|---|---|
 | MD-MFD | 2e-3 | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 | — |
-| w/o codebook-initialized embeddings | 2e-3 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | unfinished | −0.0155 / −0.0214 |
+| w/o codebook-initialized embeddings | 2e-3 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | −0.0155 / −0.0214 |
 | | 5e-4 | unfinished | **0.1304 / 0.1008** | unfinished | — / **−0.0051** |
 | w/o item-level encoder | 2e-3 | **0.1278 / 0.0898** | 0.1138 / 0.0864 | unfinished | **−0.0065** / −0.0217 |
 | | 5e-4 | 0.1214 / 0.0860 | **0.1277 / 0.0990** | unfinished | −0.0129 / **−0.0078** |
@@ -496,7 +497,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 
 Bold = the lr that validation HR@10 picks for that model and dataset, where both lrs finished; that is the fair row. On Arts, only w/o item-level and sequential decoding have both lrs.
 
-- **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433, w/o item-level 0.1460 / 0.1466,
+- **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433 (Games 0.0888, MD-MFD 0.1210), w/o item-level 0.1460 / 0.1466,
   w/o multi-view 0.1453 / 0.1636, sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init — / 0.1587, w/o item-level 0.1414 / 0.1586,
   w/o multi-view — / 0.1505, sequential 0.1313 / 0.1500 (Games 0.1063). Every ablation is below MD-MFD on validation too.
 - **The lr 2e-3 rows alone overstate two components.** On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder, and
@@ -508,8 +509,8 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 
 | removed component | lr | metric | Arts | Instruments | Games |
 |---|---|---|---|---|---|
-| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | running |
-| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | running |
+| w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | +0.0297 [+0.0272, +0.0323] |
+| w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
 | w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
 | w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
 | w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |

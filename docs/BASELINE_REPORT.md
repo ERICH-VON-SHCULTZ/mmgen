@@ -482,7 +482,7 @@ SynGR (arXiv:2605.18920), official code, no pre-training, SynGR's own checkpoint
 
 | run | Arts | Instruments | Games |
 |---|---|---|---|
-| code setting (batch 8,192, synergy weight 0.1) | 0.0887 / 0.0575 | 0.1111 / 0.0878 | test queued (28180174) |
+| code setting (batch 8,192, synergy weight 0.1) | 0.0887 / 0.0575 | 0.1111 / 0.0878 | 0.0636 / 0.0338 |
 | paper setting (batch 1,024, synergy weight 0.003) | 0.1153 / 0.0818 | 0.1247 / 0.0977 | 0.0782 / 0.0424 |
 | paper setting, transformers 4.45.0 | 0.1177 / 0.0856 | 0.1263 / 0.0991 | 0.0792 / 0.0436 |
 | paper setting, synergy weight 0 | 0.1161 / 0.0829 | 0.1269 / 0.0983 | 0.0790 / 0.0425 |
