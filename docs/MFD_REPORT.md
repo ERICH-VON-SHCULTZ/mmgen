@@ -4333,7 +4333,23 @@ data, loss, optimiser, schedule): EMA 0.999 (fp32 shadow, same warm-up formula a
   `geo/r25_main.json` → `appendix_cema` (§25.8). EMA moves C's validation HR@10 up (pooled +0.0017; Arts +0.0041) but not its test HR@10
   (no variant's CI excludes 0); it gives C a small NDCG gain (+0.0012). **Fairness log:** C's pipeline can use EMA + validation-HR
   checkpointing and gains ≈ 0 on test HR@10, while ours gains +0.0041 over M (§25.8); F beats C + EMA on every dataset (CI > 0). The lead
-  over C is not a pipeline artefact. D + EMA (lower priority) not run yet.
+  over C is not a pipeline artefact. D + EMA: next bullet.
+- **D (MACRec) + EMA, final (2026-12-28; training 26695491, last tests 27485887 / 88 / 94, report 27485895 → `geo/r25_cema_macrecpaper.json`).**
+  Same protocol. The loss-rule checkpoint of the new run has the same weights (sha256) as the published seed-42 run on all three datasets. HR rule: best epoch
+  Arts 116, Instruments 116, Games 96; none truncated.
+
+  | test, seed 42 | Arts | Instruments | Games | pooled |
+  |---|---|---|---|---|
+  | MACRec (main-table run), HR@10 | 0.1277 | 0.1321 | 0.1019 | 0.1152 |
+  | MACRec + EMA by validation HR@10, HR@10 | 0.1282 | 0.1326 | 0.1007 | 0.1149 |
+  | MACRec + EMA − MACRec, HR@10 | +0.0005 [−0.0012, +0.0023] | +0.0005 [−0.0016, +0.0026] | −0.0012 [−0.0028, +0.0003] | −0.0004 [−0.0014, +0.0006] |
+  | MACRec + EMA − MACRec, NDCG@10 | +0.0005 [−0.0003, +0.0013] | +0.0000 [−0.0010, +0.0010] | −0.0004 [−0.0011, +0.0003] | −0.0001 [−0.0005, +0.0004] |
+  | MD-MFD − (MACRec + EMA), HR@10 | +0.0061 [+0.0032, +0.0091] | +0.0029 [−0.0003, +0.0060] | +0.0072 [+0.0048, +0.0096] | +0.0060 [+0.0044, +0.0077] |
+  | MD-MFD − (MACRec + EMA), NDCG@10 | +0.0062 [+0.0044, +0.0079] | +0.0023 [+0.0005, +0.0042] | +0.0033 [+0.0019, +0.0045] | +0.0039 [+0.0029, +0.0048] |
+
+  Validation HR@10 pooled: MACRec 0.1333, MACRec + EMA 0.1344, F 0.1386. avg5 − MACRec pooled test HR@10 +0.0009 [−0.0001, +0.0019]; EMA by validation loss −0.0001
+  [−0.0011, +0.0008]. **Reading:** EMA gives MACRec no pooled test gain, as for C. F beats MACRec + EMA pooled and on Arts and Games; on Instruments the HR@10 lead
+  is +0.0029 with a CI that includes 0, while the NDCG@10 CI excludes 0 (seed 42 only).
 
 ### 25.7 Ablations under the final recipe F (seed 42, 3 datasets) — running
 
@@ -5159,7 +5175,7 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 
 | part | what | jobs | status |
 |---|---|---|---|
-| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | noinit done 2026-12-28 (Games valid 0.0888 / 0.0459, test 0.0782 / 0.0401); nomv done 2026-12-28 (valid HR@10 0.1168, test 0.1020 / 0.0544); noitem training |
+| P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | noinit done 2026-12-28 (Games valid 0.0888 / 0.0459, test 0.0782 / 0.0401); nomv done 2026-12-28 (valid HR@10 0.1168, test 0.1020 / 0.0544); noitem done 2026-12-28 (valid HR@10 0.1197, test 0.1034 / 0.0542). **P1 done** |
 | P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | done 2026-12-27 (§28.2) |
 | P3 | granularity of the first code on MD-MFD | 28288096 (CPU) | done 2026-12-27 (§28.3) |
 | P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | queued |
@@ -5171,7 +5187,7 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 
 ### 28.1 Paired CIs of the component ablations (Table 6), MD-MFD minus ablation
 
-Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py` -> `geo/r28/ablation.json` (latest: 28410083). "running" = not trained or evaluated yet.
+Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py` -> `geo/r28/ablation.json` (latest: 28288288). "running" = not trained or evaluated yet.
 
 | removed component | lr | metric | Arts | Instruments | Games |
 |---|---|---|---|---|---|
@@ -5179,8 +5195,8 @@ Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py
 | w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
 | w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
 | w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
-| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |
-| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | running |
+| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | +0.0046 [+0.0024, +0.0069] |
+| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | +0.0026 [+0.0015, +0.0038] |
 | w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
 | w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
 | w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | +0.0059 [+0.0037, +0.0082] |
@@ -5193,6 +5209,7 @@ Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py
 | sequential decoding | 5e-4 | NDCG@10 | +0.0215 [+0.0195, +0.0234] | +0.0092 [+0.0074, +0.0111] | +0.0088 [+0.0075, +0.0101] |
 
 Pooled over the three datasets (HR@10 unless marked): w/o codebook init, lr 2e-3 +0.0241 [+0.0223, +0.0258] (NDCG@10 +0.0159 [+0.0150, +0.0169]);
+w/o item-level encoder, lr 2e-3 +0.0087 [+0.0071, +0.0102] (NDCG@10 +0.0074 [+0.0066, +0.0082]);
 w/o multi-view history, lr 2e-3 +0.0053 [+0.0038, +0.0068] (NDCG@10 +0.0024 [+0.0016, +0.0032]); sequential decoding, lr 2e-3 +0.0532 [+0.0512, +0.0551] HR@10, lr 5e-4 +0.0176 [+0.0159, +0.0192].
 Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3, whose NDCG@10 CI includes 0.
 

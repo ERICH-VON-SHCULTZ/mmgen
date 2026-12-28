@@ -3,7 +3,7 @@
 Curated view of the main line for the KDD paper, under the names the paper will use. The full lab log is
 `docs/MFD_REPORT.md` (§1–§25); baselines `docs/BASELINE_REPORT.md`; tokenizer `docs/MDRQVAE_REPORT.md` / `docs/MDRQVAE.md`.
 Every table ends with "src:" (source section) and its seed count. Internal codes appear only in §10.
-Status as of 2026-12-19. **pending results** = trained or queued, not yet evaluated (job IDs given).
+Status as of 2026-12-28. **pending results** = trained or queued, not yet evaluated (job IDs given).
 
 Notation: an item's semantic ID is [*s* | *t₁ t₂* | *v₁ v₂*]: one shared code *s*, two text codes, two image codes (256 codes per
 level). *K* = number of shared codes kept at inference. "Pooled" = Arts + Instruments + Games (81,542 test users).
@@ -27,7 +27,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MusicRec-style tokenizer (content only, our reimplementation) in MQL4GRec's recipe; MD-RQ-VAE plug-in on Games | appendix | s42 | MusicRec-style 0.1122 / 0.0796; plug-in 0.1172 / 0.0826 | MusicRec-style 0.1241 / 0.0965; plug-in 0.1246 / 0.0975 | MusicRec-style 0.0852 / 0.0459; plug-in 0.0932 / 0.0490 | per dataset in §9.x (all CIs < 0) | done | MFD §27 |
 | TIGER (text), lr 1e-3 (side row) | baseline | 3 | 0.0961 / 0.0593 | 0.1120 / 0.0795 | 0.0629 / 0.0328 | — | done | MFD §25.8 |
 | MQL4GRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1284 / 0.0926 | 0.1307 / 0.1007 | 0.1012 / 0.0549 | +0.0004 [−0.0010, +0.0018] (vs MQL4GRec s42) | done | MFD §25.6 |
-| MACRec + EMA | baseline control | s42 | — | — | — | — | pending results (gates 26695486/87/89 → train 26695491 → stage 26695492) | MFD §25.6 |
+| MACRec + EMA (checkpoint by validation HR@10) | baseline control | s42 | 0.1282 / 0.0917 | 0.1326 / 0.1021 | 0.1007 / 0.0536 | −0.0004 [−0.0014, +0.0006] (vs MACRec s42) | done | MFD §25.6 |
 | Ladder 1: MD-RQ-VAE + sequential decoding | ablation (ladder) | s42 | 0.1059 / 0.0739 | 0.1181 / 0.0932 | 0.0885 / 0.0468 | — | done | MDRQVAE_REPORT §5, §5.1 |
 | Ladder 2: + MFD + multi-view history | ablation (ladder) | s42 | 0.1066 / 0.0729 | 0.1237 / 0.0959 | 0.0908 / 0.0478 | — | done (K = 100) | MFD §19.10, AGENTS §7 |
 | Ladder 3: + codebook-initialized embeddings (= MD-MFD w/o item-level encoder, lr 5e-4) | ablation (ladder) | s42 | 0.1177 / 0.0833 | 0.1268 / 0.0981 | 0.0938 / 0.0488 | — | done | MFD §24.6.1 (`geo/r24_lrspec.json`) |
@@ -35,7 +35,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Ladder 5: + lr 2e-3 (= MD-MFD w/o EMA) | ablation (ladder) | 3 | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 | +0.0019 [+0.0007, +0.0030] | done | MFD §24.7.5, §25.8 |
 | Ladder 6: + EMA + checkpoint by validation HR@10 (= MD-MFD) | main | 3 | 0.1329 / 0.0970 | 0.1359 / 0.1048 | 0.1067 / 0.0562 | +0.0060 [+0.0048, +0.0072] | done | MFD §25.8 |
 | MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | — | done | MFD §25.7, §28.1 |
-| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
+| MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | 0.1034 / 0.0542 | — | done | MFD §25.7, §28.1 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs since (SynGR closed 2026-12-26) | MFD §25.7 |
@@ -275,7 +275,20 @@ src: MFD §24.4, §24.5, §25.8; BASELINE §12.
   - NDCG@10 +0.0012 [+0.0005, +0.0020].
 - MD-MFD − (MQL4GRec + EMA): +0.0061 [+0.0044, +0.0079] HR@10 pooled; per dataset Arts +0.0059 / Instruments +0.0049 / Games
   +0.0067 (all CI > 0).
-- The recipe gain is not a generic pipeline effect. MACRec + EMA: pending results (gates 26695486/87/89 → 26695491 → 26695492).
+- The recipe gain is not a generic pipeline effect. The same holds for MACRec:
+
+**MACRec + EMA (fairness control).** Same protocol on MACRec's exact command.
+
+| test, seed 42 | Arts | Instruments | Games | pooled |
+|---|---|---|---|---|
+| MACRec (main-table run), HR@10 | 0.1277 | 0.1321 | 0.1019 | 0.1152 |
+| MACRec + EMA (by validation HR@10), HR@10 | 0.1282 | 0.1326 | 0.1007 | 0.1149 |
+| MACRec + EMA − MACRec, HR@10 | +0.0005 [−0.0012, +0.0023] | +0.0005 [−0.0016, +0.0026] | −0.0012 [−0.0028, +0.0003] | −0.0004 [−0.0014, +0.0006] |
+| MACRec + EMA − MACRec, NDCG@10 | +0.0005 [−0.0003, +0.0013] | +0.0000 [−0.0010, +0.0010] | −0.0004 [−0.0011, +0.0003] | −0.0001 [−0.0005, +0.0004] |
+| MD-MFD − (MACRec + EMA), HR@10 | +0.0061 [+0.0032, +0.0091] | +0.0029 [−0.0003, +0.0060] | +0.0072 [+0.0048, +0.0096] | +0.0060 [+0.0044, +0.0077] |
+| MD-MFD − (MACRec + EMA), NDCG@10 | +0.0062 [+0.0044, +0.0079] | +0.0023 [+0.0005, +0.0042] | +0.0033 [+0.0019, +0.0045] | +0.0039 [+0.0029, +0.0048] |
+
+- EMA gives MACRec no pooled test gain. MD-MFD leads MACRec + EMA pooled and on Arts and Games; on Instruments the HR@10 lead's CI includes 0, while its NDCG@10 CI excludes 0 (seed 42 only).
 - src: MFD §25.6; seed 42.
 
 ---
@@ -488,7 +501,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | MD-MFD | 2e-3 | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 | — |
 | w/o codebook-initialized embeddings | 2e-3 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | −0.0155 / −0.0214 |
 | | 5e-4 | unfinished | **0.1304 / 0.1008** | unfinished | — / **−0.0051** |
-| w/o item-level encoder | 2e-3 | **0.1278 / 0.0898** | 0.1138 / 0.0864 | unfinished | **−0.0065** / −0.0217 |
+| w/o item-level encoder | 2e-3 | **0.1278 / 0.0898** | 0.1138 / 0.0864 | 0.1034 / 0.0542 | **−0.0065** / −0.0217 (Games −0.0046) |
 | | 5e-4 | 0.1214 / 0.0860 | **0.1277 / 0.0990** | unfinished | −0.0129 / **−0.0078** |
 | w/o multi-view history | 2e-3 | 0.1285 / 0.0948 | **0.1323 / 0.1033** | 0.1020 / 0.0544 | −0.0058 / **−0.0032** (Games −0.0059) |
 | | 5e-4 | unfinished | 0.1197 / 0.0955 | unfinished | — / −0.0158 |
@@ -497,14 +510,14 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 
 Bold = the lr that validation HR@10 picks for that model and dataset, where both lrs finished; that is the fair row. On Arts, only w/o item-level and sequential decoding have both lrs.
 
-- **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433 (Games 0.0888, MD-MFD 0.1210), w/o item-level 0.1460 / 0.1466,
+- **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433 (Games 0.0888, MD-MFD 0.1210), w/o item-level 0.1460 / 0.1466 (Games 0.1197),
   w/o multi-view 0.1453 / 0.1636 (Games 0.1168), sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init — / 0.1587, w/o item-level 0.1414 / 0.1586,
   w/o multi-view — / 0.1505, sequential 0.1313 / 0.1500 (Games 0.1063). Every ablation is below MD-MFD on validation too.
 - **The lr 2e-3 rows alone overstate two components.** On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder, and
   there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). Validation picks lr 2e-3 for w/o multi-view, where the gap is 0.0032 (0.0158 at lr 5e-4).
 - **Sequential decoding** does not tolerate lr 2e-3 (§5.3); validation picks lr 5e-4 on all three datasets, and MD-MFD still leads it on every dataset.
-- **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18; Games lr 2e-3: time limit / launch crash; Arts lr 5e-4 for w/o init and
-  w/o multi-view, Games lr 5e-4: cancelled for SynGR). All of them are queued again in round 28 (MFD §28).
+- **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18; Arts lr 5e-4 for w/o init and
+  w/o multi-view, Games lr 5e-4: cancelled for SynGR). These five lr 5e-4 runs are queued in round 28 (P4, MFD §28); all lr 2e-3 runs are done.
 - **Paired 95% CIs, MD-MFD minus ablation** (rows marked "running" are in round 28):
 
 | removed component | lr | metric | Arts | Instruments | Games |
@@ -513,8 +526,8 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 | w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
 | w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
 | w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
-| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | running |
-| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | running |
+| w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | +0.0046 [+0.0024, +0.0069] |
+| w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | +0.0026 [+0.0015, +0.0038] |
 | w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
 | w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
 | w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | +0.0059 [+0.0037, +0.0082] |
@@ -528,6 +541,7 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 
   Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3 (NDCG@10 CI includes 0).
   Pooled over the three datasets at lr 2e-3 (HR@10 / NDCG@10): w/o codebook init +0.0241 [+0.0223, +0.0258] / +0.0159 [+0.0150, +0.0169];
+  w/o item-level encoder +0.0087 [+0.0071, +0.0102] / +0.0074 [+0.0066, +0.0082];
   w/o multi-view history +0.0053 [+0.0038, +0.0068] / +0.0024 [+0.0016, +0.0032]. No gradient-norm statistics yet.
 
 src: CIs MFD §28.1; MFD §25.7 (interim 2026-12-17, lr 5e-4 update 2026-12-18, sequential decoding 2026-12-19); seed 42.
@@ -791,7 +805,7 @@ src: `mmgen_runs/geo/r25_report.json` → `r25_sel__ema999hr/datasets/<D>/e6` (d
   - MD-MFD + ensemble − MD-MFD: +0.0007 [+0.0003, +0.0010] HR@10, +0.0004 NDCG@10 (3 × 3);
   - means: Arts 0.1336 / 0.0975, Instruments 0.1363 / 0.1050, Games 0.1075 / 0.0566.
   - Not part of the main method. src: MFD §25.9.
-- **MACRec + EMA:** pending results (26695486/87/89 → 26695491 → 26695492). src: MFD §25.6.
+- **MACRec + EMA:** done; no pooled test gain over MACRec (§3, after MQL4GRec + EMA). src: MFD §25.6.
 - **Early-fusion details:**
   - concat = raw LLaMA ‖ CLIP;
   - normalized concat = each half L2-normalized, joint vector scaled to TIGER (text)'s mean norm;
