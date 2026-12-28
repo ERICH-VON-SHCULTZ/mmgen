@@ -34,9 +34,9 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | Ladder 4: + item-level encoder (= MD-MFD w/o training recipe) | ablation (ladder) | 3 | 0.1233 / 0.0909 | 0.1294 / 0.1010 | 0.1004 / 0.0531 | — | done | MFD §25.8 |
 | Ladder 5: + lr 2e-3 (= MD-MFD w/o EMA) | ablation (ladder) | 3 | 0.1289 / 0.0937 | 0.1325 / 0.1020 | 0.1023 / 0.0538 | +0.0019 [+0.0007, +0.0030] | done | MFD §24.7.5, §25.8 |
 | Ladder 6: + EMA + checkpoint by validation HR@10 (= MD-MFD) | main | 3 | 0.1329 / 0.0970 | 0.1359 / 0.1048 | 0.1067 / 0.0562 | +0.0060 [+0.0048, +0.0072] | done | MFD §25.8 |
-| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | — | done at lr 2e-3 | MFD §25.7 |
+| MD-MFD w/o codebook-initialized embeddings (final recipe) | ablation (component) | s42 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | — | done | MFD §25.7, §28.1 |
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
-| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | — | — | Arts / Instruments done; Games running (round 28) | MFD §25.7 |
+| MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done, paused (Instruments 26710518 done; Arts 26710517 and Games 26710520 cancelled; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); no new ablation runs since (SynGR closed 2026-12-26) | MFD §25.7 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
@@ -490,7 +490,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | | 5e-4 | unfinished | **0.1304 / 0.1008** | unfinished | — / **−0.0051** |
 | w/o item-level encoder | 2e-3 | **0.1278 / 0.0898** | 0.1138 / 0.0864 | unfinished | **−0.0065** / −0.0217 |
 | | 5e-4 | 0.1214 / 0.0860 | **0.1277 / 0.0990** | unfinished | −0.0129 / **−0.0078** |
-| w/o multi-view history | 2e-3 | 0.1285 / 0.0948 | **0.1323 / 0.1033** | unfinished | −0.0058 / **−0.0032** |
+| w/o multi-view history | 2e-3 | 0.1285 / 0.0948 | **0.1323 / 0.1033** | 0.1020 / 0.0544 | −0.0058 / **−0.0032** (Games −0.0059) |
 | | 5e-4 | unfinished | 0.1197 / 0.0955 | unfinished | — / −0.0158 |
 | MD-RQ-VAE + sequential decoding | 2e-3 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | −0.0597 / −0.0266 |
 | | 5e-4 | **0.1089 / 0.0764** | **0.1225 / 0.0953** | **0.0926 / 0.0481** | **−0.0254 / −0.0130** (Games −0.0153) |
@@ -498,7 +498,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 Bold = the lr that validation HR@10 picks for that model and dataset, where both lrs finished; that is the fair row. On Arts, only w/o item-level and sequential decoding have both lrs.
 
 - **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433 (Games 0.0888, MD-MFD 0.1210), w/o item-level 0.1460 / 0.1466,
-  w/o multi-view 0.1453 / 0.1636, sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init — / 0.1587, w/o item-level 0.1414 / 0.1586,
+  w/o multi-view 0.1453 / 0.1636 (Games 0.1168), sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init — / 0.1587, w/o item-level 0.1414 / 0.1586,
   w/o multi-view — / 0.1505, sequential 0.1313 / 0.1500 (Games 0.1063). Every ablation is below MD-MFD on validation too.
 - **The lr 2e-3 rows alone overstate two components.** On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder, and
   there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). Validation picks lr 2e-3 for w/o multi-view, where the gap is 0.0032 (0.0158 at lr 5e-4).
@@ -517,8 +517,8 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 | w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | running |
 | w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
 | w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
-| w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | running |
-| w/o multi-view history | 2e-3 | NDCG@10 | +0.0031 [+0.0015, +0.0047] | +0.0012 [−0.0001, +0.0026] | running |
+| w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | +0.0059 [+0.0037, +0.0082] |
+| w/o multi-view history | 2e-3 | NDCG@10 | +0.0031 [+0.0015, +0.0047] | +0.0012 [−0.0001, +0.0026] | +0.0025 [+0.0013, +0.0036] |
 | w/o multi-view history | 5e-4 | HR@10 | running | +0.0158 [+0.0128, +0.0190] | running |
 | w/o multi-view history | 5e-4 | NDCG@10 | running | +0.0090 [+0.0074, +0.0107] | running |
 | sequential decoding | 2e-3 | HR@10 | +0.0598 [+0.0559, +0.0635] | +0.0266 [+0.0232, +0.0302] | +0.0606 [+0.0576, +0.0635] |
@@ -526,7 +526,9 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 | sequential decoding | 5e-4 | HR@10 | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] |
 | sequential decoding | 5e-4 | NDCG@10 | +0.0215 [+0.0195, +0.0234] | +0.0092 [+0.0074, +0.0111] | +0.0088 [+0.0075, +0.0101] |
 
-  Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3 (NDCG@10 CI includes 0). No gradient-norm statistics yet.
+  Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3 (NDCG@10 CI includes 0).
+  Pooled over the three datasets at lr 2e-3 (HR@10 / NDCG@10): w/o codebook init +0.0241 [+0.0223, +0.0258] / +0.0159 [+0.0150, +0.0169];
+  w/o multi-view history +0.0053 [+0.0038, +0.0068] / +0.0024 [+0.0016, +0.0032]. No gradient-norm statistics yet.
 
 src: CIs MFD §28.1; MFD §25.7 (interim 2026-12-17, lr 5e-4 update 2026-12-18, sequential decoding 2026-12-19); seed 42.
 
