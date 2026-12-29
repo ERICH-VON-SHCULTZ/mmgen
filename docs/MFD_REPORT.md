@@ -5178,7 +5178,7 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 | P1 | component ablations on Games, lr 2e-3 (+ paired CIs of every row) | noinit evaluation 28288277; gate 28288278 -> noitem 28288280, nomv 28288287; CIs 28288288 | noinit done 2026-12-28 (Games valid 0.0888 / 0.0459, test 0.0782 / 0.0401); nomv done 2026-12-28 (valid HR@10 0.1168, test 0.1020 / 0.0544); noitem done 2026-12-28 (valid HR@10 0.1197, test 0.1034 / 0.0542). **P1 done** |
 | P2 | MD-MFD at *K* = 20 / 50 / 100, 3 datasets x 3 seeds, test | 28288289 -> report 28288291 | done 2026-12-27 (§28.2) |
 | P3 | granularity of the first code on MD-MFD | 28288096 (CPU) | done 2026-12-27 (§28.3) |
-| P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | queued |
+| P4 | component ablations at lr 5e-4 (nice 100) | gates 28288293 (Games), 28288295 (Arts) -> Games noinit / noitem / nomv 28288297 / 98 / 345, Arts noinit / nomv 28288346 / 47; CIs 28288348 | Arts done 2026-12-29 (noinit valid HR@10 0.1393, test 0.1207 / 0.0879; nomv valid 0.1329, test 0.1143 / 0.0864); Games noinit running, noitem / nomv queued |
 
 - **One job per run**, time limit 30 h (P1) / 40 h (P4). Evaluation-only job: 6 h.
 - **Restarts, not resumes:** `sel_nomv` on Games and the five lr 5e-4 runs were cut off in December. Their checkpoints do not hold the EMA weights or the selection
@@ -5187,22 +5187,22 @@ F = MD-MFD = `r25_sel__ema999hr`. Submission `sbatch/r28/submit.sh`; job IDs `lo
 
 ### 28.1 Paired CIs of the component ablations (Table 6), MD-MFD minus ablation
 
-Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py` -> `geo/r28/ablation.json` (latest: 28288288). "running" = not trained or evaluated yet.
+Test, seed 42, paired bootstrap 95% CI (2,000 resamples); `tools/r28_ablation.py` -> `geo/r28/ablation.json` (latest: 28516972). "running" = not trained or evaluated yet.
 
 | removed component | lr | metric | Arts | Instruments | Games |
 |---|---|---|---|---|---|
 | w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | +0.0297 [+0.0272, +0.0323] |
 | w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
-| w/o codebook init | 5e-4 | HR@10 | running | +0.0051 [+0.0023, +0.0081] | running |
-| w/o codebook init | 5e-4 | NDCG@10 | running | +0.0037 [+0.0022, +0.0053] | running |
+| w/o codebook init | 5e-4 | HR@10 | +0.0136 [+0.0106, +0.0165] | +0.0051 [+0.0023, +0.0081] | running |
+| w/o codebook init | 5e-4 | NDCG@10 | +0.0100 [+0.0083, +0.0118] | +0.0037 [+0.0022, +0.0053] | running |
 | w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | +0.0046 [+0.0024, +0.0069] |
 | w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | +0.0026 [+0.0015, +0.0038] |
 | w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
 | w/o item-level encoder | 5e-4 | NDCG@10 | +0.0119 [+0.0101, +0.0136] | +0.0055 [+0.0039, +0.0071] | running |
 | w/o multi-view history | 2e-3 | HR@10 | +0.0058 [+0.0028, +0.0085] | +0.0032 [+0.0005, +0.0058] | +0.0059 [+0.0037, +0.0082] |
 | w/o multi-view history | 2e-3 | NDCG@10 | +0.0031 [+0.0015, +0.0047] | +0.0012 [−0.0001, +0.0026] | +0.0025 [+0.0013, +0.0036] |
-| w/o multi-view history | 5e-4 | HR@10 | running | +0.0158 [+0.0128, +0.0190] | running |
-| w/o multi-view history | 5e-4 | NDCG@10 | running | +0.0090 [+0.0074, +0.0107] | running |
+| w/o multi-view history | 5e-4 | HR@10 | +0.0200 [+0.0168, +0.0230] | +0.0158 [+0.0128, +0.0190] | running |
+| w/o multi-view history | 5e-4 | NDCG@10 | +0.0115 [+0.0097, +0.0133] | +0.0090 [+0.0074, +0.0107] | running |
 | sequential decoding | 2e-3 | HR@10 | +0.0598 [+0.0559, +0.0635] | +0.0266 [+0.0232, +0.0302] | +0.0606 [+0.0576, +0.0635] |
 | sequential decoding | 2e-3 | NDCG@10 | +0.0564 [+0.0535, +0.0591] | +0.0210 [+0.0188, +0.0231] | +0.0326 [+0.0309, +0.0342] |
 | sequential decoding | 5e-4 | HR@10 | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] |
@@ -5212,6 +5212,7 @@ Pooled over the three datasets (HR@10 unless marked): w/o codebook init, lr 2e-3
 w/o item-level encoder, lr 2e-3 +0.0087 [+0.0071, +0.0102] (NDCG@10 +0.0074 [+0.0066, +0.0082]);
 w/o multi-view history, lr 2e-3 +0.0053 [+0.0038, +0.0068] (NDCG@10 +0.0024 [+0.0016, +0.0032]); sequential decoding, lr 2e-3 +0.0532 [+0.0512, +0.0551] HR@10, lr 5e-4 +0.0176 [+0.0159, +0.0192].
 Every finished row is significantly below MD-MFD on both metrics, except w/o multi-view history on Instruments at lr 2e-3, whose NDCG@10 CI includes 0.
+On Arts, validation HR@10 picks lr 5e-4 for w/o codebook init (0.1393 vs 0.1380) and lr 2e-3 for w/o item-level encoder (0.1460 vs 0.1414) and w/o multi-view history (0.1453 vs 0.1329).
 
 ### 28.2 *K* = 20 / 50 / 100 on MD-MFD (P2; done 2026-12-27)
 
