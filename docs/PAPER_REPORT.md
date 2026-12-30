@@ -38,7 +38,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o item-level encoder (final recipe) | ablation (component) | s42 | 0.1278 / 0.0898 | 0.1138 / 0.0864 | 0.1034 / 0.0542 | — | done | MFD §25.7, §28.1 |
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
-| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done (Instruments 26710518 and Arts 28288346 / 47 done; Games running or queued in round 28; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); Arts done 2026-12-29 (MFD §28.1) | MFD §25.7, §28.1 |
+| the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | partly done (Instruments 26710518 and Arts 28288346 / 47 done; Games running or queued in round 28; w/o codebook init done on all 3 datasets, Games test HR@10 0.1018; sequential decoding done on all 3 datasets: test HR@10 0.1089 / 0.1225 / 0.0926); Instruments landed and shows much smaller gaps at lr 5e-4 for two components (MFD §25.7 update); Arts done 2026-12-29 (MFD §28.1) | MFD §25.7, §28.1 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -500,7 +500,7 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 |---|---|---|---|---|---|
 | MD-MFD | 2e-3 | 0.1343 / 0.0979 | 0.1355 / 0.1045 | 0.1079 / 0.0569 | — |
 | w/o codebook-initialized embeddings | 2e-3 | 0.1188 / 0.0833 | 0.1141 / 0.0887 | 0.0782 / 0.0401 | −0.0155 / −0.0214 |
-| | 5e-4 | **0.1207 / 0.0879** | **0.1304 / 0.1008** | unfinished | **−0.0136 / −0.0051** |
+| | 5e-4 | **0.1207 / 0.0879** | **0.1304 / 0.1008** | **0.1018 / 0.0543** | **−0.0136 / −0.0051** (Games −0.0061) |
 | w/o item-level encoder | 2e-3 | **0.1278 / 0.0898** | 0.1138 / 0.0864 | 0.1034 / 0.0542 | **−0.0065** / −0.0217 (Games −0.0046) |
 | | 5e-4 | 0.1214 / 0.0860 | **0.1277 / 0.0990** | unfinished | −0.0129 / **−0.0078** |
 | w/o multi-view history | 2e-3 | **0.1285 / 0.0948** | **0.1323 / 0.1033** | 0.1020 / 0.0544 | **−0.0058 / −0.0032** (Games −0.0059) |
@@ -508,16 +508,18 @@ Each row removes one component of MD-MFD and keeps the rest of the recipe. Test 
 | MD-RQ-VAE + sequential decoding | 2e-3 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | −0.0597 / −0.0266 |
 | | 5e-4 | **0.1089 / 0.0764** | **0.1225 / 0.0953** | **0.0926 / 0.0481** | **−0.0254 / −0.0130** (Games −0.0153) |
 
-Bold = the lr that validation HR@10 picks for that model and dataset, where both lrs finished; that is the fair row. On Games, only sequential decoding has both lrs so far.
+Bold = the lr that validation HR@10 picks for that model and dataset, where both lrs finished; that is the fair row. On Games, only w/o codebook init and sequential decoding have both lrs so far.
 
 - **Validation HR@10** (Arts / Instruments): MD-MFD 0.1511 / 0.1658. At lr 2e-3: w/o init 0.1380 / 0.1433 (Games 0.0888, MD-MFD 0.1210), w/o item-level 0.1460 / 0.1466 (Games 0.1197),
-  w/o multi-view 0.1453 / 0.1636 (Games 0.1168), sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init 0.1393 / 0.1587, w/o item-level 0.1414 / 0.1586,
+  w/o multi-view 0.1453 / 0.1636 (Games 0.1168), sequential 0.0935 / 0.1370 (Games 0.0526). At lr 5e-4: w/o init 0.1393 / 0.1587 (Games 0.1165), w/o item-level 0.1414 / 0.1586,
   w/o multi-view 0.1329 / 0.1505, sequential 0.1313 / 0.1500 (Games 0.1063). Every ablation is below MD-MFD on validation too.
 - **The lr 2e-3 rows alone overstate two components.** On Instruments, validation picks lr 5e-4 for w/o codebook init and w/o item-level encoder, and
   there MD-MFD leads by only 0.0051 / 0.0078 test HR@10 (0.0214 / 0.0217 at lr 2e-3). Validation picks lr 2e-3 for w/o multi-view, where the gap is 0.0032 (0.0158 at lr 5e-4).
   On Arts the choice of lr changes little for w/o codebook init: validation picks lr 5e-4, narrowly (0.1393 vs 0.1380), and the gap is 0.0136 (0.0155 at lr 2e-3).
+  On Games it matters most: validation picks lr 5e-4 for w/o codebook init (0.1165 vs 0.0888), and the gap is 0.0061 (0.0297 at lr 2e-3). Report this component at
+  lr 5e-4, which validation picks on all three datasets: pooled +0.0079 [+0.0064, +0.0095] HR@10, +0.0048 [+0.0040, +0.0056] NDCG@10.
 - **Sequential decoding** does not tolerate lr 2e-3 (§5.3); validation picks lr 5e-4 on all three datasets, and MD-MFD still leads it on every dataset.
-- **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18). The three Games lr 5e-4 runs are running or queued in round 28
+- **Unfinished** = cancelled or cut off when the ablations were paused (user, 2026-12-18). The two remaining Games lr 5e-4 runs (w/o item-level encoder, w/o multi-view history) are queued in round 28
   (P4, MFD §28); all lr 2e-3 runs and all Arts and Instruments runs are done.
 - **Paired 95% CIs, MD-MFD minus ablation** (rows marked "running" are in round 28):
 
@@ -525,8 +527,8 @@ Bold = the lr that validation HR@10 picks for that model and dataset, where both
 |---|---|---|---|---|---|
 | w/o codebook init | 2e-3 | HR@10 | +0.0155 [+0.0125, +0.0184] | +0.0214 [+0.0180, +0.0248] | +0.0297 [+0.0272, +0.0323] |
 | w/o codebook init | 2e-3 | NDCG@10 | +0.0146 [+0.0127, +0.0164] | +0.0158 [+0.0138, +0.0179] | +0.0167 [+0.0154, +0.0182] |
-| w/o codebook init | 5e-4 | HR@10 | +0.0136 [+0.0106, +0.0165] | +0.0051 [+0.0023, +0.0081] | running |
-| w/o codebook init | 5e-4 | NDCG@10 | +0.0100 [+0.0083, +0.0118] | +0.0037 [+0.0022, +0.0053] | running |
+| w/o codebook init | 5e-4 | HR@10 | +0.0136 [+0.0106, +0.0165] | +0.0051 [+0.0023, +0.0081] | +0.0061 [+0.0039, +0.0084] |
+| w/o codebook init | 5e-4 | NDCG@10 | +0.0100 [+0.0083, +0.0118] | +0.0037 [+0.0022, +0.0053] | +0.0025 [+0.0014, +0.0038] |
 | w/o item-level encoder | 2e-3 | HR@10 | +0.0065 [+0.0037, +0.0092] | +0.0217 [+0.0186, +0.0251] | +0.0046 [+0.0024, +0.0069] |
 | w/o item-level encoder | 2e-3 | NDCG@10 | +0.0081 [+0.0065, +0.0098] | +0.0181 [+0.0161, +0.0202] | +0.0026 [+0.0015, +0.0038] |
 | w/o item-level encoder | 5e-4 | HR@10 | +0.0129 [+0.0098, +0.0157] | +0.0078 [+0.0048, +0.0109] | running |
