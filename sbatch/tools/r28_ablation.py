@@ -34,7 +34,8 @@ def ranks(D, v, sp):
 
 
 def main():
-    out, missing = {"F": {}, "rows": {}, "lr_picked": {}}, []
+    out, missing = {"F": {}, "rows": {}, "lr_picked": {}, "picked_pooled": {}}, []
+    difs = {}
     FT = {D: mfd(D, F, "test") for D in DS}
     for D in DS:
         v = mfd(D, F, "valid")
@@ -43,6 +44,7 @@ def main():
     for name, vs in ROWS.items():
         for lr, v in zip(("2e-3", "5e-4"), vs):
             x, dif = {}, {"hr10": {}, "ndcg10": {}}
+            difs[name, lr] = dif
             for D in DS:
                 rv, rt = ranks(D, v, "valid"), ranks(D, v, "test")
                 if rv is None or rt is None:
@@ -58,6 +60,9 @@ def main():
             out["rows"][f"{name} | {lr}"] = x
         a, b = (out["rows"][f"{name} | {lr}"] for lr in ("2e-3", "5e-4"))
         out["lr_picked"][name] = {D: ("2e-3" if tuple(a[D]["valid"]) >= tuple(b[D]["valid"]) else "5e-4") for D in DS if D in a and D in b}
+        pk = out["lr_picked"][name]                                           # pooled over the datasets, each at its validation-picked lr
+        if len(pk) == len(DS):
+            out["picked_pooled"][name] = {m: E.strat_boot({D: difs[name, pk[D]][m][D] for D in DS}, np.random.default_rng(0)) for m in ("hr10", "ndcg10")}
     out["missing"] = missing
     for k, x in out["rows"].items():
         for D in DS + ("pooled",):
@@ -65,6 +70,8 @@ def main():
                 t = f"{x[D]['test'][0]:.4f} / {x[D]['test'][1]:.4f} (valid {x[D]['valid'][0]:.4f})" if D != "pooled" else ""
                 print(f"{k:32s} {D:12s} {t:36s} F - row: HR@10 {E.fmt(x[D]['hr10'])}  NDCG@10 {E.fmt(x[D]['ndcg10'])}")
     print("lr picked on validation:", json.dumps(out["lr_picked"]))
+    for k, z in out["picked_pooled"].items():
+        print(f"{k:32s} pooled, picked lr per dataset: F - row: HR@10 {E.fmt(z['hr10'])}  NDCG@10 {E.fmt(z['ndcg10'])}")
     print("missing:", missing or "none")
     os.makedirs(f"{R}/geo/r28", exist_ok=True)
     json.dump(out, open(f"{R}/geo/r28/ablation.json", "w"), indent=1)
