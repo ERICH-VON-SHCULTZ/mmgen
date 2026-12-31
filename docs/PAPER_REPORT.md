@@ -39,6 +39,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | done 2026-12-31 (all four rows, both lrs, 3 datasets). At the validation-picked lr, pooled HR@10 gap to MD-MFD: w/o codebook init +0.0079, w/o item-level encoder +0.0058, w/o multi-view history +0.0053, sequential decoding +0.0176, all CIs above 0 | MFD §25.7, §28.1 |
+| exact scoring vs beam search (MD-MFD, 3 seeds; sequential decoder, s42) | ablation (search) | 3 / 1 | — | — | — | — | done 2026-12-31: MD-MFD exact − beam 20 pooled HR@10 +0.0033 [+0.0027, +0.0040], − beam 50 +0.0003 [+0.0001, +0.0004]; sequential decoder − beam 20 +0.0012 [+0.0008, +0.0017]; latency of a real beam search queued (§5.5) | MFD §29 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -594,6 +595,66 @@ src: MFD §24.6, §24.6.1 (`geo/r24_lrspec.json`); seed 42.
 - MQL4GRec with the same treatment gains ≈ 0 on test (§3).
 
 src: MFD §25.2, §25.8; seed 42 (3 × 3 line: 3 seeds).
+
+### 5.5 Exact scoring vs beam search
+
+Same checkpoints, same scores; only the search changes. Beam = catalog-constrained over [*s*, *t*1, *t*2, *v*1, *v*2], pruned by the cumulative weighted score. Width 20 = the setting of all baselines (main comparison).
+
+**MD-MFD, test, 3 seeds (HR@10 / NDCG@10)**
+
+| dataset | exact, *K* = 50 (reported) | beam 10 | beam 20 | beam 50 |
+|---|---|---|---|---|
+| Arts | 0.1329 / 0.0970 | 0.1239 / 0.0938 | 0.1292 / 0.0957 | 0.1321 / 0.0967 |
+| Instruments | 0.1359 / 0.1048 | 0.1238 / 0.1006 | 0.1323 / 0.1036 | 0.1358 / 0.1048 |
+| Games | 0.1067 / 0.0562 | 0.0949 / 0.0521 | 0.1037 / 0.0552 | 0.1067 / 0.0562 |
+| pooled | 0.1200 / 0.0775 | 0.1088 / 0.0736 | 0.1166 / 0.0764 | 0.1197 / 0.0774 |
+
+**Exact minus beam, test (paired 95% CI; shares of all users)**
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | 10 | +0.0090 [+0.0070, +0.0108] | +0.0032 [+0.0025, +0.0039] | 2.30% (1.10 / 1.05 / 0.15 / 0.00 / 0.00) | 1.41% |
+| Arts | 20 | +0.0037 [+0.0025, +0.0050] | +0.0013 [+0.0009, +0.0017] | 1.09% (0.26 / 0.74 / 0.09 / 0.00 / 0.00) | 0.73% |
+| Arts | 50 | +0.0008 [+0.0003, +0.0012] | +0.0003 [+0.0001, +0.0004] | 0.19% (0.00 / 0.15 / 0.03 / 0.00 / 0.00) | 0.11% |
+| Instruments | 10 | +0.0121 [+0.0099, +0.0143] | +0.0042 [+0.0034, +0.0050] | 2.39% (1.71 / 0.62 / 0.06 / 0.00 / 0.00) | 1.18% |
+| Instruments | 20 | +0.0036 [+0.0023, +0.0050] | +0.0012 [+0.0007, +0.0017] | 1.01% (0.57 / 0.38 / 0.06 / 0.00 / 0.00) | 0.65% |
+| Instruments | 50 | +0.0001 [−0.0001, +0.0003] | +0.0000 [−0.0000, +0.0001] | 0.04% (0.00 / 0.03 / 0.01 / 0.00 / 0.00) | 0.02% |
+| Games | 10 | +0.0118 [+0.0103, +0.0134] | +0.0042 [+0.0036, +0.0047] | 2.97% (1.32 / 1.43 / 0.21 / 0.01 / 0.00) | 1.78% |
+| Games | 20 | +0.0030 [+0.0022, +0.0039] | +0.0010 [+0.0007, +0.0013] | 1.07% (0.22 / 0.72 / 0.13 / 0.00 / 0.00) | 0.77% |
+| Games | 50 | +0.0000 [−0.0002, +0.0003] | +0.0000 [−0.0001, +0.0001] | 0.07% (0.00 / 0.04 / 0.03 / 0.00 / 0.00) | 0.07% |
+| pooled | 10 | +0.0111 [+0.0100, +0.0122] | +0.0039 [+0.0035, +0.0043] | 2.66% (1.34 / 1.16 / 0.16 / 0.00 / 0.00) | 1.55% |
+| pooled | 20 | +0.0033 [+0.0027, +0.0040] | +0.0011 [+0.0009, +0.0014] | 1.06% (0.30 / 0.65 / 0.11 / 0.00 / 0.00) | 0.73% |
+| pooled | 50 | +0.0003 [+0.0001, +0.0004] | +0.0001 [+0.0000, +0.0001] | 0.10% (0.00 / 0.07 / 0.03 / 0.00 / 0.00) | 0.07% |
+
+- Exact scoring is better than the width-20 beam on every dataset, by a small margin: pooled +0.0033 [+0.0027, +0.0040] HR@10 (validation +0.0037 [+0.0030, +0.0043]).
+- **Do not claim more than that:** at width 50 the pooled gap is +0.0003 [+0.0001, +0.0004]. A wider beam nearly matches exact scoring.
+- The order of the modalities does not matter: image-first at width 20 +0.0034 [+0.0027, +0.0040]. Exact scoring over all 256 shared codes equals *K* = 50 within 0.0001.
+- About 1% of users lose their target at width 20, all by early pruning (shared code or first two codes of the first modality); 0.7% gain it because a competitor was pruned.
+
+**Sequential decoder (MD-RQ-VAE IDs, lr 5e-4, seed 42), exact under its top-50 shared codes minus its beam search, width 20, test**
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | 20 | +0.0019 [+0.0010, +0.0029] | +0.0007 [+0.0004, +0.0010] | 0.35% (0.35 / 0.00 / 0.00 / 0.00 / 0.00) | 0.16% |
+| Instruments | 20 | +0.0022 [+0.0008, +0.0036] | +0.0008 [+0.0003, +0.0013] | 0.53% (0.53 / 0.00 / 0.00 / 0.00 / 0.00) | 0.31% |
+| Games | 20 | +0.0005 [−0.0000, +0.0010] | +0.0002 [−0.0000, +0.0003] | 0.17% (0.17 / 0.00 / 0.00 / 0.00 / 0.00) | 0.12% |
+| pooled | 20 | +0.0012 [+0.0008, +0.0017] | +0.0004 [+0.0003, +0.0006] | 0.30% (0.30 / 0.00 / 0.00 / 0.00 / 0.00) | 0.17% |
+
+Its beam search at width 50 gives the same metrics as exact scoring.
+
+**MD-MFD minus sequential decoder with matched search (seed 42, test, HR@10)**
+
+| search on both models | Arts | Instruments | Games | pooled | pooled NDCG@10 |
+|---|---|---|---|---|---|
+| exact vs beam 20 (= Table 6) | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] | +0.0176 [+0.0159, +0.0192] | +0.0123 [+0.0114, +0.0132] |
+| exact on both | +0.0235 [+0.0202, +0.0265] | +0.0108 [+0.0075, +0.0141] | +0.0149 [+0.0125, +0.0174] | +0.0163 [+0.0147, +0.0180] | +0.0119 [+0.0109, +0.0128] |
+| beam 20 on both | +0.0213 [+0.0180, +0.0243] | +0.0096 [+0.0062, +0.0128] | +0.0118 [+0.0096, +0.0142] | +0.0139 [+0.0123, +0.0156] | +0.0111 [+0.0101, +0.0120] |
+
+Most of the lead in §5.2 (79–93%) is therefore not due to exact scoring.
+
+Latency of a real beam search on MD-MFD: queued (MFD §29.4).
+
+src: MFD §29; per-user ranks and reports `docs/data/beam/`.
 
 ---
 

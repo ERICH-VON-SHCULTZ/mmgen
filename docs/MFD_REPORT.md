@@ -5292,3 +5292,150 @@ Share of users / HR@10 of the final list, by the rank of the true first code:
 - **Worth more when right, costs more when missed.** With the true code at rank 1, MD-MFD's HR@10 is 0.652 / 0.761 / 0.414, against 0.23–0.55 for MQL4GRec's single lists; but 50–61% of users have it beyond rank 20.
 - On Games the first codes of MQL4GRec are finer (101–103 codes), and the gap in granularity is the smallest.
 - **Plot data** (`tools/r28_gran_plot.py`): `geo/r28/granularity_by_rank.csv` (copy in `docs/data/`; one row per dataset, model and rank: users, share, cumulative share, hits, HR@10), `granularity_by_bucket.csv`, `granularity_summary.json`. Ranks there are 1-based.
+
+## 29. Task Beam: exact scoring vs beam search (user spec 2026-12-28 / 29) — parts A and B done 2026-12-31, latency queued
+
+Inference only, no training; widths and *K* fixed in advance; width 20 is the main comparison. Every number: HR@10 / NDCG@10, exact minus beam with a paired 95% bootstrap (users resampled within
+dataset, 2,000 resamples, seed 0; seeds averaged per user first). Jobs `logs/beam_jobs.txt`; reports `geo/beam/report_*.json`; per-user ranks and reports in the repo: `docs/data/beam/` (README there).
+
+### 29.1 Part A: MD-MFD (F, seeds 42 / 43 / 44)
+
+`macrec/beam_mfd.py` + `beam_tree.py`: one table with the cumulative weighted score (1, .5, .5) of every catalog prefix under all 256 shared codes, from the model's full log-probabilities (*v* from the image row, so it
+does not depend on *t*). Exact = all items under the top *K* shared codes; beam = catalog-constrained, pruned by the cumulative weighted score, order [*s*, *t*1, *t*2, *v*1, *v*2] (text-first, main) or
+[*s*, *v*1, *v*2, *t*1, *t*2] (image-first, sensitivity). It is a simulation: no latency is taken from it.
+
+**Test, mean over seeds**
+
+| dataset | exact *K* = 50 (reported) | exact *K* = 256 | beam 10 | **beam 20** | beam 50 |
+|---|---|---|---|---|---|
+| Arts | 0.1329 / 0.0970 | 0.1328 / 0.0969 | 0.1239 / 0.0938 | 0.1292 / 0.0957 | 0.1321 / 0.0967 |
+| Instruments | 0.1359 / 0.1048 | 0.1360 / 0.1048 | 0.1238 / 0.1006 | 0.1323 / 0.1036 | 0.1358 / 0.1048 |
+| Games | 0.1067 / 0.0562 | 0.1067 / 0.0562 | 0.0949 / 0.0521 | 0.1037 / 0.0552 | 0.1067 / 0.0562 |
+| pooled | 0.1200 / 0.0775 | 0.1199 / 0.0775 | 0.1088 / 0.0736 | 0.1166 / 0.0764 | 0.1197 / 0.0774 |
+
+Image-first:
+
+| dataset | beam 10 | beam 20 | beam 50 |
+|---|---|---|---|
+| Arts | 0.1222 / 0.0931 | 0.1289 / 0.0956 | 0.1320 / 0.0967 |
+| Instruments | 0.1233 / 0.1004 | 0.1326 / 0.1037 | 0.1359 / 0.1048 |
+| Games | 0.0934 / 0.0517 | 0.1037 / 0.0552 | 0.1066 / 0.0562 |
+| pooled | 0.1075 / 0.0732 | 0.1166 / 0.0764 | 0.1196 / 0.0774 |
+
+**Exact (*K* = 50) minus beam, test.** lost = target in the exact top 10 but not in the beam's; gained = the reverse; shares of all users; lost − gained = the HR@10 difference.
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | text-first, 10 | +0.0090 [+0.0070, +0.0108] | +0.0032 [+0.0025, +0.0039] | 2.30% (1.10 / 1.05 / 0.15 / 0.00 / 0.00) | 1.41% |
+| Arts | text-first, 20 | +0.0037 [+0.0025, +0.0050] | +0.0013 [+0.0009, +0.0017] | 1.09% (0.26 / 0.74 / 0.09 / 0.00 / 0.00) | 0.73% |
+| Arts | text-first, 50 | +0.0008 [+0.0003, +0.0012] | +0.0003 [+0.0001, +0.0004] | 0.19% (0.00 / 0.15 / 0.03 / 0.00 / 0.00) | 0.11% |
+| Arts | image-first, 10 | +0.0107 [+0.0089, +0.0125] | +0.0039 [+0.0032, +0.0045] | 2.26% (1.10 / 0.99 / 0.14 / 0.02 / 0.00) | 1.18% |
+| Arts | image-first, 20 | +0.0040 [+0.0028, +0.0052] | +0.0014 [+0.0010, +0.0018] | 1.04% (0.26 / 0.71 / 0.08 / 0.00 / 0.00) | 0.64% |
+| Arts | image-first, 50 | +0.0009 [+0.0004, +0.0014] | +0.0003 [+0.0001, +0.0005] | 0.20% (0.00 / 0.15 / 0.05 / 0.00 / 0.00) | 0.11% |
+| Instruments | text-first, 10 | +0.0121 [+0.0099, +0.0143] | +0.0042 [+0.0034, +0.0050] | 2.39% (1.71 / 0.62 / 0.06 / 0.00 / 0.00) | 1.18% |
+| Instruments | text-first, 20 | +0.0036 [+0.0023, +0.0050] | +0.0012 [+0.0007, +0.0017] | 1.01% (0.57 / 0.38 / 0.06 / 0.00 / 0.00) | 0.65% |
+| Instruments | text-first, 50 | +0.0001 [−0.0001, +0.0003] | +0.0000 [−0.0000, +0.0001] | 0.04% (0.00 / 0.03 / 0.01 / 0.00 / 0.00) | 0.02% |
+| Instruments | image-first, 10 | +0.0126 [+0.0105, +0.0148] | +0.0044 [+0.0036, +0.0053] | 2.43% (1.71 / 0.67 / 0.05 / 0.00 / 0.00) | 1.17% |
+| Instruments | image-first, 20 | +0.0033 [+0.0020, +0.0047] | +0.0011 [+0.0006, +0.0015] | 0.99% (0.57 / 0.36 / 0.06 / 0.00 / 0.00) | 0.66% |
+| Instruments | image-first, 50 | +0.0000 [−0.0002, +0.0002] | −0.0000 [−0.0001, +0.0001] | 0.03% (0.00 / 0.02 / 0.01 / 0.00 / 0.00) | 0.03% |
+| Games | text-first, 10 | +0.0118 [+0.0103, +0.0134] | +0.0042 [+0.0036, +0.0047] | 2.97% (1.32 / 1.43 / 0.21 / 0.01 / 0.00) | 1.78% |
+| Games | text-first, 20 | +0.0030 [+0.0022, +0.0039] | +0.0010 [+0.0007, +0.0013] | 1.07% (0.22 / 0.72 / 0.13 / 0.00 / 0.00) | 0.77% |
+| Games | text-first, 50 | +0.0000 [−0.0002, +0.0003] | +0.0000 [−0.0001, +0.0001] | 0.07% (0.00 / 0.04 / 0.03 / 0.00 / 0.00) | 0.07% |
+| Games | image-first, 10 | +0.0133 [+0.0117, +0.0148] | +0.0046 [+0.0040, +0.0052] | 2.91% (1.32 / 1.38 / 0.19 / 0.02 / 0.00) | 1.58% |
+| Games | image-first, 20 | +0.0031 [+0.0022, +0.0040] | +0.0010 [+0.0007, +0.0013] | 1.05% (0.22 / 0.70 / 0.13 / 0.00 / 0.00) | 0.75% |
+| Games | image-first, 50 | +0.0001 [−0.0001, +0.0004] | +0.0000 [−0.0000, +0.0001] | 0.08% (0.00 / 0.04 / 0.04 / 0.00 / 0.00) | 0.06% |
+| pooled | text-first, 10 | +0.0111 [+0.0100, +0.0122] | +0.0039 [+0.0035, +0.0043] | 2.66% (1.34 / 1.16 / 0.16 / 0.00 / 0.00) | 1.55% |
+| pooled | text-first, 20 | +0.0033 [+0.0027, +0.0040] | +0.0011 [+0.0009, +0.0014] | 1.06% (0.30 / 0.65 / 0.11 / 0.00 / 0.00) | 0.73% |
+| pooled | text-first, 50 | +0.0003 [+0.0001, +0.0004] | +0.0001 [+0.0000, +0.0001] | 0.10% (0.00 / 0.07 / 0.03 / 0.00 / 0.00) | 0.07% |
+| pooled | image-first, 10 | +0.0124 [+0.0114, +0.0135] | +0.0044 [+0.0040, +0.0047] | 2.63% (1.34 / 1.13 / 0.14 / 0.01 / 0.00) | 1.39% |
+| pooled | image-first, 20 | +0.0034 [+0.0027, +0.0040] | +0.0011 [+0.0009, +0.0013] | 1.04% (0.30 / 0.63 / 0.10 / 0.00 / 0.00) | 0.70% |
+| pooled | image-first, 50 | +0.0003 [+0.0001, +0.0005] | +0.0001 [+0.0000, +0.0002] | 0.10% (0.00 / 0.06 / 0.04 / 0.00 / 0.00) | 0.07% |
+
+**Validation, text-first**
+
+| dataset | exact *K* = 50 | beam 10 | beam 20 | beam 50 |
+|---|---|---|---|---|
+| Arts | 0.1505 / 0.1078 | 0.1402 / 0.1041 | 0.1469 / 0.1065 | 0.1498 / 0.1076 |
+| Instruments | 0.1667 / 0.1254 | 0.1527 / 0.1206 | 0.1625 / 0.1240 | 0.1665 / 0.1253 |
+| Games | 0.1210 / 0.0635 | 0.1068 / 0.0586 | 0.1175 / 0.0623 | 0.1206 / 0.0634 |
+| pooled | 0.1386 / 0.0885 | 0.1255 / 0.0840 | 0.1350 / 0.0873 | 0.1382 / 0.0884 |
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | 10 | +0.0104 [+0.0084, +0.0123] | +0.0037 [+0.0030, +0.0044] | 2.51% (1.08 / 1.26 / 0.17 / 0.00 / 0.00) | 1.47% |
+| Arts | 20 | +0.0036 [+0.0024, +0.0048] | +0.0013 [+0.0009, +0.0017] | 1.11% (0.23 / 0.79 / 0.10 / 0.00 / 0.00) | 0.75% |
+| Arts | 50 | +0.0008 [+0.0003, +0.0012] | +0.0002 [+0.0001, +0.0004] | 0.18% (0.00 / 0.13 / 0.05 / 0.00 / 0.00) | 0.11% |
+| Instruments | 10 | +0.0140 [+0.0117, +0.0163] | +0.0048 [+0.0039, +0.0057] | 2.69% (1.94 / 0.66 / 0.09 / 0.00 / 0.00) | 1.29% |
+| Instruments | 20 | +0.0042 [+0.0028, +0.0057] | +0.0014 [+0.0009, +0.0019] | 1.14% (0.66 / 0.44 / 0.04 / 0.00 / 0.00) | 0.71% |
+| Instruments | 50 | +0.0002 [−0.0000, +0.0005] | +0.0001 [−0.0000, +0.0002] | 0.05% (0.00 / 0.04 / 0.01 / 0.00 / 0.00) | 0.03% |
+| Games | 10 | +0.0142 [+0.0125, +0.0159] | +0.0049 [+0.0043, +0.0055] | 3.33% (1.46 / 1.67 / 0.19 / 0.01 / 0.00) | 1.91% |
+| Games | 20 | +0.0035 [+0.0025, +0.0044] | +0.0012 [+0.0008, +0.0015] | 1.15% (0.25 / 0.78 / 0.12 / 0.00 / 0.00) | 0.80% |
+| Games | 50 | +0.0004 [+0.0001, +0.0006] | +0.0001 [+0.0000, +0.0002] | 0.09% (0.00 / 0.06 / 0.03 / 0.00 / 0.00) | 0.06% |
+| pooled | 10 | +0.0131 [+0.0120, +0.0142] | +0.0045 [+0.0041, +0.0049] | 2.97% (1.45 / 1.34 / 0.16 / 0.01 / 0.00) | 1.66% |
+| pooled | 20 | +0.0037 [+0.0030, +0.0043] | +0.0012 [+0.0010, +0.0015] | 1.14% (0.33 / 0.71 / 0.10 / 0.00 / 0.00) | 0.77% |
+| pooled | 50 | +0.0004 [+0.0003, +0.0006] | +0.0001 [+0.0001, +0.0002] | 0.11% (0.00 / 0.08 / 0.03 / 0.00 / 0.00) | 0.06% |
+
+- **Exact scoring beats the width-20 beam by a small, significant margin on every dataset** (pooled +0.0033 [+0.0027, +0.0040] HR@10, about 3% relative; validation +0.0037 [+0.0030, +0.0043]). Image-first gives the same.
+- **At width 50 almost nothing is left:** pooled +0.0003 [+0.0001, +0.0004]; only Arts keeps a significant gap (+0.0008 [+0.0003, +0.0012]). So the advantage is over the usual width 20, not over beam search in general.
+- **Lost targets are pruned early:** at width 20 mostly at the first text code, then at the shared code (on Instruments the shared code comes first). No target survived the beam and ranked lower. "Gained" = a pruned
+  competitor had ranked above the target.
+- *K* = 256 equals *K* = 50 within 0.0001.
+- **Checks, all 9 runs:** unlimited beam == exact *K* = 256 for every user, both orders; exact *K* = 50 gives the saved top-10 rank of every user; independent *K* = 256 run on 1,280 users per split: 0 differences.
+
+### 29.2 Part B: sequential decoder (MD-RQ-VAE IDs, lr 5e-4, `mdmv122_f5e4_ema__emahr`, seed 42)
+
+`macrec/beam_seq.py`: score = the model's own chain log-probability, unweighted, plus the end-of-sequence step that the HF beam score contains. Beam 20 = the existing saved beam search.
+
+| dataset | exact, top-50 shared codes | exact, all shared codes | beam 20 (existing) | beam 50 |
+|---|---|---|---|---|
+| Arts | 0.1109 / 0.0771 | 0.1112 / 0.0772 | 0.1089 / 0.0764 | 0.1109 / 0.0771 |
+| Instruments | 0.1247 / 0.0961 | 0.1246 / 0.0960 | 0.1225 / 0.0953 | 0.1247 / 0.0961 |
+| Games | 0.0931 / 0.0482 | 0.0931 / 0.0483 | 0.0926 / 0.0481 | 0.0931 / 0.0482 |
+| pooled | 0.1045 / 0.0661 | 0.1046 / 0.0662 | 0.1033 / 0.0657 | 0.1045 / 0.0661 |
+
+Exact (top 50) minus beam 20, test:
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | 20 | +0.0019 [+0.0010, +0.0029] | +0.0007 [+0.0004, +0.0010] | 0.35% (0.35 / 0.00 / 0.00 / 0.00 / 0.00) | 0.16% |
+| Instruments | 20 | +0.0022 [+0.0008, +0.0036] | +0.0008 [+0.0003, +0.0013] | 0.53% (0.53 / 0.00 / 0.00 / 0.00 / 0.00) | 0.31% |
+| Games | 20 | +0.0005 [−0.0000, +0.0010] | +0.0002 [−0.0000, +0.0003] | 0.17% (0.17 / 0.00 / 0.00 / 0.00 / 0.00) | 0.12% |
+| pooled | 20 | +0.0012 [+0.0008, +0.0017] | +0.0004 [+0.0003, +0.0006] | 0.30% (0.30 / 0.00 / 0.00 / 0.00 / 0.00) | 0.17% |
+
+Validation:
+
+| dataset | beam | HR@10 | NDCG@10 | lost (at *s* / 1st / 2nd / 3rd / 4th code) | gained |
+|---|---|---|---|---|---|
+| Arts | 20 | +0.0011 [+0.0002, +0.0021] | +0.0004 [+0.0001, +0.0007] | 0.31% (0.31 / 0.00 / 0.00 / 0.00 / 0.00) | 0.19% |
+| Instruments | 20 | +0.0018 [+0.0003, +0.0032] | +0.0006 [+0.0001, +0.0011] | 0.56% (0.56 / 0.00 / 0.00 / 0.00 / 0.00) | 0.39% |
+| Games | 20 | +0.0007 [+0.0002, +0.0013] | +0.0003 [+0.0001, +0.0004] | 0.20% (0.20 / 0.00 / 0.00 / 0.00 / 0.00) | 0.12% |
+| pooled | 20 | +0.0011 [+0.0006, +0.0015] | +0.0004 [+0.0002, +0.0005] | 0.30% (0.30 / 0.00 / 0.00 / 0.00 / 0.00) | 0.20% |
+
+- **Smaller gain than for MD-MFD:** pooled +0.0012 [+0.0008, +0.0017]; not significant on Games test. Every loss is at the shared code. Beam 50 gives the same metrics as exact scoring on every dataset.
+- **Checks:** saved beam-20 lists reproduced from the table: at most 6 users per split with another item in the 20-item list, 1 user (Games validation) with another top-10 rank; scores agree within 3e-5, i.e. rounding ties.
+  HF generate at width 50 on 1,024 users per split: identical item sets. Unlimited beam == exact over all codes. Dropping the end-of-sequence term changes no top-10 rank.
+
+### 29.3 How much of MD-MFD's lead over the sequential decoder is the search?
+
+MD-MFD minus sequential decoder (seed 42, test, HR@10; `tools/beam_cross.py`). The first row reproduces §28.1 exactly (= the users are aligned).
+
+| search on both models | Arts | Instruments | Games | pooled | pooled NDCG@10 |
+|---|---|---|---|---|---|
+| exact vs beam 20 (= Table 6) | +0.0254 [+0.0222, +0.0284] | +0.0130 [+0.0096, +0.0165] | +0.0154 [+0.0130, +0.0179] | +0.0176 [+0.0159, +0.0192] | +0.0123 [+0.0114, +0.0132] |
+| exact on both | +0.0235 [+0.0202, +0.0265] | +0.0108 [+0.0075, +0.0141] | +0.0149 [+0.0125, +0.0174] | +0.0163 [+0.0147, +0.0180] | +0.0119 [+0.0109, +0.0128] |
+| beam 20 on both | +0.0213 [+0.0180, +0.0243] | +0.0096 [+0.0062, +0.0128] | +0.0118 [+0.0096, +0.0142] | +0.0139 [+0.0123, +0.0156] | +0.0111 [+0.0101, +0.0120] |
+
+Validation:
+
+| search on both models | Arts | Instruments | Games | pooled | pooled NDCG@10 |
+|---|---|---|---|---|---|
+| exact vs beam 20 (= Table 6) | +0.0199 [+0.0166, +0.0232] | +0.0159 [+0.0126, +0.0192] | +0.0146 [+0.0121, +0.0172] | +0.0163 [+0.0146, +0.0181] | +0.0110 [+0.0099, +0.0120] |
+| exact on both | +0.0188 [+0.0155, +0.0221] | +0.0141 [+0.0110, +0.0174] | +0.0139 [+0.0114, +0.0165] | +0.0153 [+0.0135, +0.0170] | +0.0106 [+0.0096, +0.0116] |
+| beam 20 on both | +0.0163 [+0.0129, +0.0196] | +0.0103 [+0.0071, +0.0137] | +0.0109 [+0.0084, +0.0134] | +0.0122 [+0.0105, +0.0140] | +0.0096 [+0.0086, +0.0106] |
+
+With the same search on both sides 79–93% of the test HR@10 lead remains, significant on every dataset. The two decoders also differ in how they combine text and image (weights 1, .5, .5 vs an unweighted sum) and in the training lr.
+
+### 29.4 Latency of a real beam search on MD-MFD — queued
+
+`macrec/beam_opt.py` (4 decoder steps, *v*1 in the same step as *t*1; KV cache, catalog constraint as tensors on the GPU, no HF generate) and `macrec/beam_latency.py`. 28525416 stopped in its smoke test (FP16 check that the
+forward-only replay equals the real run to 1e-4: too tight for FP16; it now reports the run-to-run difference and allows 0.1); 28643946 failed at launch on gh127 (exit 0:53, no log); 28752526 queued. No numbers yet.
