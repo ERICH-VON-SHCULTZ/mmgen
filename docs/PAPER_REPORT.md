@@ -39,7 +39,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | done 2026-12-31 (all four rows, both lrs, 3 datasets). At the validation-picked lr, pooled HR@10 gap to MD-MFD: w/o codebook init +0.0079, w/o item-level encoder +0.0058, w/o multi-view history +0.0053, sequential decoding +0.0176, all CIs above 0 | MFD §25.7, §28.1 |
-| exact scoring vs beam search (MD-MFD, 3 seeds; sequential decoder, s42) | ablation (search) | 3 / 1 | — | — | — | — | done 2026-12-31: MD-MFD exact − beam 20 pooled HR@10 +0.0033 [+0.0027, +0.0040], − beam 50 +0.0003 [+0.0001, +0.0004]; sequential decoder − beam 20 +0.0012 [+0.0008, +0.0017]; a real beam search on MD-MFD (one H200) costs the same as exact scoring at batch 1 (13.4 vs 13.8 ms/user) and is 8.6× faster at batch 64 (width 50, FP32) (§5.5, §7.6) | MFD §29 |
+| exact scoring vs beam search (MD-MFD, 3 seeds; sequential decoder, s42) | ablation (search) | 3 / 1 | — | — | — | — | done 2026-12-31: MD-MFD exact − beam 20 pooled HR@10 +0.0033 [+0.0027, +0.0040], − beam 50 +0.0003 [+0.0001, +0.0004]; sequential decoder − beam 20 +0.0012 [+0.0008, +0.0017]; MD-MFD beam 20 − MQL4GRec +0.0027 [+0.0014, +0.0039], − MACRec +0.0021 [+0.0009, +0.0034] (HR@10 n.s. on Instruments vs both, Games vs MACRec); a real beam search on MD-MFD (one H200) costs the same as exact scoring at batch 1 (13.4 vs 13.8 ms/user) and is 8.6× faster at batch 64 (width 50, FP32) (§5.5, §7.6) | MFD §29 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -652,9 +652,36 @@ Its beam search at width 50 gives the same metrics as exact scoring.
 
 Most of the lead in §5.2 (79–93%) is therefore not due to exact scoring.
 
+**MD-MFD with beam search vs the baselines**
+
+MD-MFD minus baseline, test, 3 seeds, paired 95% CI with the main table's bootstrap; n.s. = the CI includes 0. The baselines' ranks are those of the main table: each runs two beam searches of width 20 (text and image list) and merges them.
+
+| MD-MFD search | baseline | dataset | HR@10 | NDCG@10 |
+|---|---|---|---|---|
+| beam 20 | MQL4GRec | Arts | +0.0030 [+0.0006, +0.0053] | +0.0059 [+0.0044, +0.0073] |
+| beam 20 | MQL4GRec | Instruments | +0.0013 [−0.0013, +0.0038] (n.s.) | +0.0030 [+0.0015, +0.0044] |
+| beam 20 | MQL4GRec | Games | +0.0030 [+0.0012, +0.0048] | +0.0015 [+0.0005, +0.0025] |
+| beam 20 | MQL4GRec | pooled | +0.0027 [+0.0014, +0.0039] | +0.0030 [+0.0023, +0.0037] |
+| beam 20 | MACRec | Arts | +0.0037 [+0.0013, +0.0059] | +0.0064 [+0.0050, +0.0078] |
+| beam 20 | MACRec | Instruments | +0.0013 [−0.0013, +0.0037] (n.s.) | +0.0025 [+0.0009, +0.0040] |
+| beam 20 | MACRec | Games | +0.0017 [−0.0002, +0.0035] (n.s.) | +0.0013 [+0.0003, +0.0022] |
+| beam 20 | MACRec | pooled | +0.0021 [+0.0009, +0.0034] | +0.0029 [+0.0022, +0.0036] |
+| beam 50 | MQL4GRec | Arts | +0.0059 [+0.0037, +0.0082] | +0.0069 [+0.0055, +0.0084] |
+| beam 50 | MQL4GRec | Instruments | +0.0048 [+0.0026, +0.0071] | +0.0042 [+0.0027, +0.0055] |
+| beam 50 | MQL4GRec | Games | +0.0060 [+0.0042, +0.0077] | +0.0025 [+0.0016, +0.0035] |
+| beam 50 | MQL4GRec | pooled | +0.0057 [+0.0045, +0.0069] | +0.0041 [+0.0033, +0.0048] |
+| beam 50 | MACRec | Arts | +0.0066 [+0.0044, +0.0089] | +0.0074 [+0.0060, +0.0089] |
+| beam 50 | MACRec | Instruments | +0.0048 [+0.0024, +0.0071] | +0.0037 [+0.0022, +0.0051] |
+| beam 50 | MACRec | Games | +0.0047 [+0.0029, +0.0064] | +0.0023 [+0.0013, +0.0032] |
+| beam 50 | MACRec | pooled | +0.0052 [+0.0040, +0.0064] | +0.0040 [+0.0033, +0.0046] |
+
+- **Beam 20 (same width as the baselines):** the pooled lead stays significant on both metrics, NDCG@10 on every dataset. HR@10 is **not significant** on Instruments against either baseline, nor on Games against MACRec.
+- **Share of the reported pooled lead (exact, *K* = 50) left at beam 20:** HR@10 45% vs MQL4GRec and 39% vs MACRec; NDCG@10 73% and 72%. More than half of the HR@10 lead over the baselines therefore needs exact scoring or a wider beam.
+- **Beam 50:** significant on every dataset and metric against both. This is not a matched-width comparison: the baselines were run at width 20 only.
+
 **Latency:** a real beam search on MD-MFD is as fast as exact scoring at batch 1 and 7–10× faster at batch 64 (§7.6), so exact scoring is not a speed advantage.
 
-src: MFD §29; per-user ranks and reports `docs/data/beam/`.
+src: MFD §29 (baselines: §29.5); per-user ranks and reports `docs/data/beam/`.
 
 ---
 

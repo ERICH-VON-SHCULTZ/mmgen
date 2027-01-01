@@ -5500,3 +5500,33 @@ Beam minus exact, end to end, ms/user (paired 95% CI over the timed batches, one
 - **Earlier attempts:** 28525416 stopped in its smoke test (FP16 replay tolerance 1e-4 too tight); 28643946 and 28752526 failed at launch on the broken node gh127. 28758581 (h200_public) and 28759114 (A100) were cancelled before starting.
 
 Files: `timing/r29_beam/{latency,report}.json`; in the repo `docs/data/beam/report_latency_s42.json` and per-user ranks `latency_<D>_s42.npz`.
+
+### 29.5 MD-MFD with beam search minus MQL4GRec / MACRec (user request 2027-01-01; no model runs)
+
+MD-MFD minus baseline, test, 3 seeds, paired 95% CI with the main table's bootstrap; n.s. = the CI includes 0. The baselines' ranks are those of the main table: each runs two beam searches of width 20 (text and image list) and merges them.
+
+| MD-MFD search | baseline | dataset | HR@10 | NDCG@10 |
+|---|---|---|---|---|
+| beam 20 | MQL4GRec | Arts | +0.0030 [+0.0006, +0.0053] | +0.0059 [+0.0044, +0.0073] |
+| beam 20 | MQL4GRec | Instruments | +0.0013 [−0.0013, +0.0038] (n.s.) | +0.0030 [+0.0015, +0.0044] |
+| beam 20 | MQL4GRec | Games | +0.0030 [+0.0012, +0.0048] | +0.0015 [+0.0005, +0.0025] |
+| beam 20 | MQL4GRec | pooled | +0.0027 [+0.0014, +0.0039] | +0.0030 [+0.0023, +0.0037] |
+| beam 20 | MACRec | Arts | +0.0037 [+0.0013, +0.0059] | +0.0064 [+0.0050, +0.0078] |
+| beam 20 | MACRec | Instruments | +0.0013 [−0.0013, +0.0037] (n.s.) | +0.0025 [+0.0009, +0.0040] |
+| beam 20 | MACRec | Games | +0.0017 [−0.0002, +0.0035] (n.s.) | +0.0013 [+0.0003, +0.0022] |
+| beam 20 | MACRec | pooled | +0.0021 [+0.0009, +0.0034] | +0.0029 [+0.0022, +0.0036] |
+| beam 50 | MQL4GRec | Arts | +0.0059 [+0.0037, +0.0082] | +0.0069 [+0.0055, +0.0084] |
+| beam 50 | MQL4GRec | Instruments | +0.0048 [+0.0026, +0.0071] | +0.0042 [+0.0027, +0.0055] |
+| beam 50 | MQL4GRec | Games | +0.0060 [+0.0042, +0.0077] | +0.0025 [+0.0016, +0.0035] |
+| beam 50 | MQL4GRec | pooled | +0.0057 [+0.0045, +0.0069] | +0.0041 [+0.0033, +0.0048] |
+| beam 50 | MACRec | Arts | +0.0066 [+0.0044, +0.0089] | +0.0074 [+0.0060, +0.0089] |
+| beam 50 | MACRec | Instruments | +0.0048 [+0.0024, +0.0071] | +0.0037 [+0.0022, +0.0051] |
+| beam 50 | MACRec | Games | +0.0047 [+0.0029, +0.0064] | +0.0023 [+0.0013, +0.0032] |
+| beam 50 | MACRec | pooled | +0.0052 [+0.0040, +0.0064] | +0.0040 [+0.0033, +0.0046] |
+
+- **Beam 20 (same width as the baselines):** the pooled lead stays significant on both metrics, NDCG@10 on every dataset. HR@10 is **not significant** on Instruments against either baseline, nor on Games against MACRec.
+- **Share of the reported pooled lead (exact, *K* = 50) left at beam 20:** HR@10 45% vs MQL4GRec and 39% vs MACRec; NDCG@10 73% and 72%. More than half of the HR@10 lead over the baselines therefore needs exact scoring or a wider beam.
+- **Beam 50:** significant on every dataset and metric against both. This is not a matched-width comparison: the baselines were run at width 20 only.
+- **Checks:** saved exact-scoring ranks equal the main table's in the top 10 for every user and seed; exact minus baseline reproduces every difference of §25.8 (CI ends within 0.0002, other random draws).
+
+`sbatch/tools/beam_vs_baselines.py` (28866749) → `geo/beam/report_vs_baselines.json`, copy in `docs/data/beam/` (also per-seed differences).
