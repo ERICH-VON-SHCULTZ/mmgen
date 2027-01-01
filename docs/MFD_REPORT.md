@@ -5293,7 +5293,7 @@ Share of users / HR@10 of the final list, by the rank of the true first code:
 - On Games the first codes of MQL4GRec are finer (101–103 codes), and the gap in granularity is the smallest.
 - **Plot data** (`tools/r28_gran_plot.py`): `geo/r28/granularity_by_rank.csv` (copy in `docs/data/`; one row per dataset, model and rank: users, share, cumulative share, hits, HR@10), `granularity_by_bucket.csv`, `granularity_summary.json`. Ranks there are 1-based.
 
-## 29. Task Beam: exact scoring vs beam search (user spec 2026-12-28 / 29) — parts A and B done 2026-12-31, latency queued
+## 29. Task Beam: exact scoring vs beam search (user spec 2026-12-28 / 29) — done 2027-01-01 (A and B 2026-12-31, latency 2027-01-01)
 
 Inference only, no training; widths and *K* fixed in advance; width 20 is the main comparison. Every number: HR@10 / NDCG@10, exact minus beam with a paired 95% bootstrap (users resampled within
 dataset, 2,000 resamples, seed 0; seeds averaged per user first). Jobs `logs/beam_jobs.txt`; reports `geo/beam/report_*.json`; per-user ranks and reports in the repo: `docs/data/beam/` (README there).
@@ -5435,7 +5435,68 @@ Validation:
 
 With the same search on both sides 79–93% of the test HR@10 lead remains, significant on every dataset. The two decoders also differ in how they combine text and image (weights 1, .5, .5 vs an unweighted sum) and in the training lr.
 
-### 29.4 Latency of a real beam search on MD-MFD — queued
+### 29.4 Latency of a real beam search on MD-MFD (done 2027-01-01, job 28847004)
 
-`macrec/beam_opt.py` (4 decoder steps, *v*1 in the same step as *t*1; KV cache, catalog constraint as tensors on the GPU, no HF generate) and `macrec/beam_latency.py`. 28525416 stopped in its smoke test (FP16 check that the
-forward-only replay equals the real run to 1e-4: too tight for FP16; it now reports the run-to-run difference and allows 0.1); 28643946 failed at launch on gh127 (exit 0:53, no log); 28752526 queued. No numbers yet.
+`macrec/beam_opt.py`: text-first beam, **4 sequential decoder steps** (exact scoring: 3), *v*1 in the same step as *t*1, KV cache, catalog constraint as tensors on the GPU, no HF generate, no Python loop over users or
+beams. `macrec/beam_latency.py`: same checkpoint (F, seed 42) and encoder, all methods in one job on one H200 (gh121), batch 1 = 2,000 users, batch 64 = 6,400 users per dataset, warm-up, 3 passes. Forward alone =
+encoder + decoder calls + output projections, re-run on recorded inputs. Not comparable with timings of earlier rounds.
+
+FP32, ms/user, end to end / model forward passes alone (mean of 3 passes):
+
+| dataset | batch | exact, *K* = 20 | beam 20 | exact, *K* = 50 (reported) | beam 50 |
+|---|---|---|---|---|---|
+| Arts | 1 | 13.23 / 11.27 | 13.65 / 12.50 | 13.80 / 12.05 | 13.35 / 12.47 |
+| Instruments | 1 | 13.05 / 11.20 | 13.36 / 12.41 | 13.62 / 11.71 | 13.41 / 12.47 |
+| Games | 1 | 13.18 / 11.37 | 13.43 / 12.54 | 13.89 / 11.91 | 13.47 / 12.56 |
+| pooled | 1 | 13.15 / 11.28 | 13.48 / 12.48 | 13.77 / 11.89 | 13.41 / 12.50 |
+| Arts | 64 | 1.133 / 1.082 | 0.222 / 0.209 | 2.470 / 2.403 | 0.271 / 0.264 |
+| Instruments | 64 | 0.947 / 0.899 | 0.221 / 0.209 | 2.019 / 1.956 | 0.270 / 0.264 |
+| Games | 64 | 1.108 / 1.059 | 0.225 / 0.211 | 2.518 / 2.444 | 0.273 / 0.266 |
+| pooled | 64 | 1.063 / 1.013 | 0.223 / 0.209 | 2.336 / 2.268 | 0.271 / 0.265 |
+
+FP16, same layout:
+
+| dataset | batch | exact, *K* = 20 | beam 20 | exact, *K* = 50 (reported) | beam 50 |
+|---|---|---|---|---|---|
+| Arts | 1 | 14.82 / 12.87 | 15.57 / 14.59 | 15.42 / 13.37 | 15.72 / 14.58 |
+| Instruments | 1 | 14.82 / 12.76 | 15.83 / 14.60 | 15.22 / 13.28 | 15.68 / 14.74 |
+| Games | 1 | 15.04 / 13.07 | 15.70 / 14.69 | 15.67 / 13.51 | 15.69 / 14.70 |
+| pooled | 1 | 14.90 / 12.90 | 15.70 / 14.62 | 15.44 / 13.39 | 15.70 / 14.67 |
+| Arts | 64 | 0.905 / 0.861 | 0.257 / 0.242 | 1.880 / 1.808 | 0.261 / 0.247 |
+| Instruments | 64 | 0.785 / 0.736 | 0.258 / 0.245 | 1.553 / 1.488 | 0.264 / 0.249 |
+| Games | 64 | 0.936 / 0.884 | 0.268 / 0.248 | 2.028 / 1.953 | 0.286 / 0.250 |
+| pooled | 64 | 0.875 / 0.827 | 0.261 / 0.245 | 1.820 / 1.749 | 0.271 / 0.249 |
+
+Beam minus exact, end to end, ms/user (paired 95% CI over the timed batches, one GPU):
+
+| dataset | precision | batch | beam 20 − exact *K* = 20 | beam 20 − exact *K* = 50 | beam 50 − exact *K* = 50 | exact *K* = 50 / beam 50 |
+|---|---|---|---|---|---|---|
+| Arts | FP32 | 1 | +0.419 [+0.406, +0.433] | −0.151 [−0.164, −0.137] | −0.447 [−0.461, −0.433] | 1.03× |
+| Instruments | FP32 | 1 | +0.307 [+0.293, +0.321] | −0.263 [−0.277, −0.248] | −0.208 [−0.223, −0.194] | 1.02× |
+| Games | FP32 | 1 | +0.249 [+0.232, +0.266] | −0.460 [−0.475, −0.444] | −0.421 [−0.436, −0.407] | 1.03× |
+| pooled | FP32 | 1 | +0.325 [+0.317, +0.334] | −0.291 [−0.299, −0.283] | −0.359 [−0.367, −0.351] | 1.03× |
+| Arts | FP32 | 64 | −0.911 [−0.914, −0.908] | −2.248 [−2.252, −2.244] | −2.199 [−2.203, −2.195] | 9.11× |
+| Instruments | FP32 | 64 | −0.726 [−0.728, −0.724] | −1.798 [−1.802, −1.795] | −1.749 [−1.752, −1.746] | 7.48× |
+| Games | FP32 | 64 | −0.882 [−0.884, −0.881] | −2.293 [−2.296, −2.290] | −2.245 [−2.248, −2.243] | 9.23× |
+| pooled | FP32 | 64 | −0.840 [−0.841, −0.839] | −2.113 [−2.115, −2.111] | −2.064 [−2.066, −2.063] | 8.61× |
+| Arts | FP16 | 1 | +0.747 [+0.731, +0.763] | +0.146 [+0.129, +0.164] | +0.298 [+0.280, +0.314] | 0.98× |
+| Instruments | FP16 | 1 | +1.003 [+0.990, +1.017] | +0.611 [+0.596, +0.627] | +0.459 [+0.441, +0.476] | 0.97× |
+| Games | FP16 | 1 | +0.659 [+0.639, +0.679] | +0.031 [+0.013, +0.050] | +0.021 [+0.002, +0.040] | 1.00× |
+| pooled | FP16 | 1 | +0.803 [+0.794, +0.813] | +0.263 [+0.253, +0.273] | +0.259 [+0.249, +0.269] | 0.98× |
+| Arts | FP16 | 64 | −0.648 [−0.650, −0.646] | −1.623 [−1.626, −1.620] | −1.619 [−1.622, −1.616] | 7.19× |
+| Instruments | FP16 | 64 | −0.526 [−0.528, −0.524] | −1.295 [−1.297, −1.292] | −1.289 [−1.291, −1.287] | 5.89× |
+| Games | FP16 | 64 | −0.668 [−0.669, −0.666] | −1.760 [−1.763, −1.757] | −1.742 [−1.765, −1.698] | 7.08× |
+| pooled | FP16 | 64 | −0.614 [−0.615, −0.613] | −1.559 [−1.561, −1.558] | −1.550 [−1.558, −1.535] | 6.73× |
+
+- **Batch 1: no real difference.** Pooled FP32 exact *K* = 50 13.77, beam 50 13.41, beam 20 13.48 ms/user (beam 2–3% faster); in FP16 the beam is 2% slower. The CIs exclude 0, but cover users on one GPU only, not nodes or runs.
+- **Batch 64: the beam is much faster.** Against exact *K* = 50, pooled: beam 50 8.6× (FP32) / 6.7× (FP16), beam 20 10.5× / 7.0×. Against exact *K* = 20, beam 20 is 4.8× / 3.4× faster.
+- **Why:** nearly all batch-64 time is in the forward passes. Exact scoring runs every catalog prefix under the kept *s* (about 3,400 rows per user at *K* = 50 on Arts, §23), the beam 1 + 4*W* rows (201 at width 50). One step fewer does not make up for that.
+- **With §29.1:** beam 50 loses 0.0003 pooled HR@10 and is 8.6× faster at batch 64. Exact scoring is a simplicity / no-pruning choice, not a speed advantage.
+- **Lists vs the simulation (FP32).** 50,375 of 50,400 ranked lists (timed users × widths 20 / 50, both batch sizes) are identical; the other 25 are rounding ties (score gap ≤ 5.5e-6), none unexplained. The target's rank in the
+  top 10 is the same for every timed user (`beam_latency_export.py`), also for exact *K* = 50.
+- **FP16 vs the FP32 simulation:** top-10 overlap 0.995–0.997; at most 5 of 6,400 users change their HR@10 hit per run.
+- **Replay check:** passed everywhere (FP32 ≤ 1e-4, FP16 ≤ 0.1). Repeating a *real* run sometimes gives large position-wise differences in the last call's output, mostly in FP16; probably ties that swap rows or change their number (not
+  traced). It is a diagnostic, not a check, and the FP32 lists above are unaffected.
+- **Earlier attempts:** 28525416 stopped in its smoke test (FP16 replay tolerance 1e-4 too tight); 28643946 and 28752526 failed at launch on the broken node gh127. 28758581 (h200_public) and 28759114 (A100) were cancelled before starting.
+
+Files: `timing/r29_beam/{latency,report}.json`; in the repo `docs/data/beam/report_latency_s42.json` and per-user ranks `latency_<D>_s42.npz`.

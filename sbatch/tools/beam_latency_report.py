@@ -6,7 +6,8 @@ import json
 
 import numpy as np
 
-R = "/scratch/yw8866/mmgen_runs/timing/r29_beam"
+import os
+R = os.environ.get("LAT_OUT", "/scratch/yw8866/mmgen_runs/timing/r29_beam")  # one GPU type per folder
 DS = ("Arts", "Instruments", "Games")
 PAIRS = (("beam20", "exact20"), ("beam20", "exact50"), ("beam50", "exact50"))
 

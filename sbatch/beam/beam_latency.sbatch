@@ -19,7 +19,7 @@ OVERLAY=/scratch/yw8866/envs/macrec/overlay-25GB-500K.ext3   # always :ro in job
 export HF_HOME=/scratch/yw8866/hf_cache USE_TF=0 TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 TOKENIZERS_PARALLELISM=false
 export TMPDIR=/scratch/yw8866/tmp/slurm_$SLURM_JOB_ID; mkdir -p "$TMPDIR"; export TRITON_CACHE_DIR=$TMPDIR/triton
 M=$TMPDIR/macrec; mkdir -p $M; cp $REPO/macrec/*.py $M/; cp -r $REPO/macrec/config $M/
-O=$RUNS/timing/r29_beam; mkdir -p $O
+O=${LAT_OUT:-$RUNS/timing/r29_beam}; mkdir -p $O   # LAT_OUT: separate folder for another GPU type (never mix GPUs in one table)
 [ -f $O/latency_lists.pt ] && { echo "exists $O/latency_lists.pt"; exit 0; }
 echo "job $SLURM_JOB_ID on $(hostname) commit $(cd $REPO && git rev-parse --short HEAD)"
 nvidia-smi --query-gpu=name,driver_version,memory.used,utilization.gpu --format=csv

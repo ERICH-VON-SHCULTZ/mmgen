@@ -8,3 +8,6 @@ Every array has one entry per user, in dataset order (the same order in all file
 - `<order>/pruned<W>`: step at which the target was pruned, 0..4 in the order above; 5 = it survived.
 
 `report_*.json`: the summary (metrics, paired CIs, lost / gained). `report_cross_s42.json`: MD-MFD minus the sequential decoder with matched search.
+
+`latency_<dataset>_s42.npz` (written by `sbatch/tools/beam_latency_export.py`) = target ranks of the users timed in the latency job (real beam search and exact scoring, MFD_REPORT §29.4). Keys: `<batch>|users` = user index in
+dataset order; `<fp32|fp16>|<b1|b64>|<method>` = 0-based rank of that user's target in the top 10, 1000000 = not in it. `report_latency_s42.json`: ms/user and paired CIs.

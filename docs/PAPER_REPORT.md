@@ -3,7 +3,7 @@
 Curated view of the main line for the KDD paper, under the names the paper will use. The full lab log is
 `docs/MFD_REPORT.md` (§1–§25); baselines `docs/BASELINE_REPORT.md`; tokenizer `docs/MDRQVAE_REPORT.md` / `docs/MDRQVAE.md`.
 Every table ends with "src:" (source section) and its seed count. Internal codes appear only in §10.
-Status as of 2026-12-28. **pending results** = trained or queued, not yet evaluated (job IDs given).
+Status as of 2027-01-01. **pending results** = trained or queued, not yet evaluated (job IDs given).
 
 Notation: an item's semantic ID is [*s* | *t₁ t₂* | *v₁ v₂*]: one shared code *s*, two text codes, two image codes (256 codes per
 level). *K* = number of shared codes kept at inference. "Pooled" = Arts + Instruments + Games (81,542 test users).
@@ -39,7 +39,7 @@ difference [95% CI] (§1.3), over the same seeds as the row.
 | MD-MFD w/o multi-view history (final recipe) | ablation (component) | s42 | 0.1285 / 0.0948 | 0.1323 / 0.1033 | 0.1020 / 0.0544 | — | done | MFD §25.7, §28.1 |
 | MD-RQ-VAE + sequential decoding (final recipe, lr 2e-3) | ablation (component) | s42 | 0.0746 / 0.0415 | 0.1089 / 0.0835 | 0.0474 / 0.0243 | — | done | MFD §25.7 |
 | the three component ablations + sequential decoding at lr 5e-4 (+ EMA + HR checkpoint) | ablation (component) | s42 | — | — | — | — | done 2026-12-31 (all four rows, both lrs, 3 datasets). At the validation-picked lr, pooled HR@10 gap to MD-MFD: w/o codebook init +0.0079, w/o item-level encoder +0.0058, w/o multi-view history +0.0053, sequential decoding +0.0176, all CIs above 0 | MFD §25.7, §28.1 |
-| exact scoring vs beam search (MD-MFD, 3 seeds; sequential decoder, s42) | ablation (search) | 3 / 1 | — | — | — | — | done 2026-12-31: MD-MFD exact − beam 20 pooled HR@10 +0.0033 [+0.0027, +0.0040], − beam 50 +0.0003 [+0.0001, +0.0004]; sequential decoder − beam 20 +0.0012 [+0.0008, +0.0017]; latency of a real beam search queued (§5.5) | MFD §29 |
+| exact scoring vs beam search (MD-MFD, 3 seeds; sequential decoder, s42) | ablation (search) | 3 / 1 | — | — | — | — | done 2026-12-31: MD-MFD exact − beam 20 pooled HR@10 +0.0033 [+0.0027, +0.0040], − beam 50 +0.0003 [+0.0001, +0.0004]; sequential decoder − beam 20 +0.0012 [+0.0008, +0.0017]; a real beam search on MD-MFD (one H200) costs the same as exact scoring at batch 1 (13.4 vs 13.8 ms/user) and is 8.6× faster at batch 64 (width 50, FP32) (§5.5, §7.6) | MFD §29 |
 | lr specificity: MD-MFD w/o training recipe, lr 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1227 → 0.1307 | 0.1291 → 0.1327 | 0.1009 → 0.1019 | gain pooled +0.0034 [+0.0018, +0.0050] | done | MFD §24.6.1 |
 | lr specificity: w/o codebook-initialized embeddings, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1159 → 0.1176 | 0.1284 → 0.1131 | 0.0977 → 0.0703 | gain −0.0169 [−0.0186, −0.0153] | done | MFD §24.6.1 |
 | lr specificity: w/o item-level encoder, 5e-4 → 2e-3 | ablation (lr) | s42 | 0.1177 → 0.0995 | 0.1268 → 0.1085 | 0.0938 → 0.0983 | gain −0.0065 [−0.0082, −0.0049] | done | MFD §24.6.1 |
@@ -652,7 +652,7 @@ Its beam search at width 50 gives the same metrics as exact scoring.
 
 Most of the lead in §5.2 (79–93%) is therefore not due to exact scoring.
 
-Latency of a real beam search on MD-MFD: queued (MFD §29.4).
+**Latency:** a real beam search on MD-MFD is as fast as exact scoring at batch 1 and 7–10× faster at batch 64 (§7.6), so exact scoring is not a speed advantage.
 
 src: MFD §29; per-user ranks and reports `docs/data/beam/`.
 
@@ -745,6 +745,8 @@ src: MFD §23.4, §23.5, §24.7.5.
   - Batch 1: MD-MFD is 2.7–2.9× faster than this bound (the algorithmic part: 3 vs 10 sequential calls).
   - Batch 64: MD-MFD is 3.1–3.9× *slower* than the bound. The 21× there is against practical beam-search implementations (HF beam
     scorer + text decoding ≈ 47 of 52 ms).
+- **Not from exact scoring.** On the same MD-MFD checkpoint, a well-built beam search (4 steps) takes the same time as exact scoring (3 steps) at batch 1 and is 7–10× faster at batch 64 (§7.6). The lead over MQL4GRec must be credited to
+  the model (one short item-level encoder pass, one list, text and image decoded in parallel) and to the implementation, not to replacing beam search.
 - **The implementation-independent claim is the batch-1 latency.**
 
 src: MFD §23.7, §23.9, §23.10.
@@ -809,6 +811,64 @@ src: MFD §19.9, §23.11, §25.2.
   A100 numbers are not comparable with the H200 tables.
 
 src: MFD §26.3 (`timing/r26/<D>/time_mdmfd_cfast_{fp32,fp16}.json`, `timing/r26/fp_equal.json`; SynGR `timing/r26_syngr/<D>/time_mdmfd_cfast_syngrfast_{fp32,fp16}.json`).
+
+### 7.6 Exact scoring vs a real beam search on MD-MFD (one H200, one job, seed 42)
+
+Same checkpoint and encoder. Beam = text-first, GPU-side catalog constraint, KV cache, *v*₁ computed in the same step as *t*₁. Sequential decoder steps: exact 3, beam 4. Batch 1 on 2,000 users, batch 64 on 6,400 per dataset; compare within this section only.
+
+FP32, ms/user, end to end / model forward passes alone (mean of 3 passes):
+
+| dataset | batch | exact, *K* = 20 | beam 20 | exact, *K* = 50 (reported) | beam 50 |
+|---|---|---|---|---|---|
+| Arts | 1 | 13.23 / 11.27 | 13.65 / 12.50 | 13.80 / 12.05 | 13.35 / 12.47 |
+| Instruments | 1 | 13.05 / 11.20 | 13.36 / 12.41 | 13.62 / 11.71 | 13.41 / 12.47 |
+| Games | 1 | 13.18 / 11.37 | 13.43 / 12.54 | 13.89 / 11.91 | 13.47 / 12.56 |
+| pooled | 1 | 13.15 / 11.28 | 13.48 / 12.48 | 13.77 / 11.89 | 13.41 / 12.50 |
+| Arts | 64 | 1.133 / 1.082 | 0.222 / 0.209 | 2.470 / 2.403 | 0.271 / 0.264 |
+| Instruments | 64 | 0.947 / 0.899 | 0.221 / 0.209 | 2.019 / 1.956 | 0.270 / 0.264 |
+| Games | 64 | 1.108 / 1.059 | 0.225 / 0.211 | 2.518 / 2.444 | 0.273 / 0.266 |
+| pooled | 64 | 1.063 / 1.013 | 0.223 / 0.209 | 2.336 / 2.268 | 0.271 / 0.265 |
+
+FP16, same layout:
+
+| dataset | batch | exact, *K* = 20 | beam 20 | exact, *K* = 50 (reported) | beam 50 |
+|---|---|---|---|---|---|
+| Arts | 1 | 14.82 / 12.87 | 15.57 / 14.59 | 15.42 / 13.37 | 15.72 / 14.58 |
+| Instruments | 1 | 14.82 / 12.76 | 15.83 / 14.60 | 15.22 / 13.28 | 15.68 / 14.74 |
+| Games | 1 | 15.04 / 13.07 | 15.70 / 14.69 | 15.67 / 13.51 | 15.69 / 14.70 |
+| pooled | 1 | 14.90 / 12.90 | 15.70 / 14.62 | 15.44 / 13.39 | 15.70 / 14.67 |
+| Arts | 64 | 0.905 / 0.861 | 0.257 / 0.242 | 1.880 / 1.808 | 0.261 / 0.247 |
+| Instruments | 64 | 0.785 / 0.736 | 0.258 / 0.245 | 1.553 / 1.488 | 0.264 / 0.249 |
+| Games | 64 | 0.936 / 0.884 | 0.268 / 0.248 | 2.028 / 1.953 | 0.286 / 0.250 |
+| pooled | 64 | 0.875 / 0.827 | 0.261 / 0.245 | 1.820 / 1.749 | 0.271 / 0.249 |
+
+Beam minus exact, end to end, ms/user (paired 95% CI over the timed batches, one GPU):
+
+| dataset | precision | batch | beam 20 − exact *K* = 20 | beam 20 − exact *K* = 50 | beam 50 − exact *K* = 50 | exact *K* = 50 / beam 50 |
+|---|---|---|---|---|---|---|
+| Arts | FP32 | 1 | +0.419 [+0.406, +0.433] | −0.151 [−0.164, −0.137] | −0.447 [−0.461, −0.433] | 1.03× |
+| Instruments | FP32 | 1 | +0.307 [+0.293, +0.321] | −0.263 [−0.277, −0.248] | −0.208 [−0.223, −0.194] | 1.02× |
+| Games | FP32 | 1 | +0.249 [+0.232, +0.266] | −0.460 [−0.475, −0.444] | −0.421 [−0.436, −0.407] | 1.03× |
+| pooled | FP32 | 1 | +0.325 [+0.317, +0.334] | −0.291 [−0.299, −0.283] | −0.359 [−0.367, −0.351] | 1.03× |
+| Arts | FP32 | 64 | −0.911 [−0.914, −0.908] | −2.248 [−2.252, −2.244] | −2.199 [−2.203, −2.195] | 9.11× |
+| Instruments | FP32 | 64 | −0.726 [−0.728, −0.724] | −1.798 [−1.802, −1.795] | −1.749 [−1.752, −1.746] | 7.48× |
+| Games | FP32 | 64 | −0.882 [−0.884, −0.881] | −2.293 [−2.296, −2.290] | −2.245 [−2.248, −2.243] | 9.23× |
+| pooled | FP32 | 64 | −0.840 [−0.841, −0.839] | −2.113 [−2.115, −2.111] | −2.064 [−2.066, −2.063] | 8.61× |
+| Arts | FP16 | 1 | +0.747 [+0.731, +0.763] | +0.146 [+0.129, +0.164] | +0.298 [+0.280, +0.314] | 0.98× |
+| Instruments | FP16 | 1 | +1.003 [+0.990, +1.017] | +0.611 [+0.596, +0.627] | +0.459 [+0.441, +0.476] | 0.97× |
+| Games | FP16 | 1 | +0.659 [+0.639, +0.679] | +0.031 [+0.013, +0.050] | +0.021 [+0.002, +0.040] | 1.00× |
+| pooled | FP16 | 1 | +0.803 [+0.794, +0.813] | +0.263 [+0.253, +0.273] | +0.259 [+0.249, +0.269] | 0.98× |
+| Arts | FP16 | 64 | −0.648 [−0.650, −0.646] | −1.623 [−1.626, −1.620] | −1.619 [−1.622, −1.616] | 7.19× |
+| Instruments | FP16 | 64 | −0.526 [−0.528, −0.524] | −1.295 [−1.297, −1.292] | −1.289 [−1.291, −1.287] | 5.89× |
+| Games | FP16 | 64 | −0.668 [−0.669, −0.666] | −1.760 [−1.763, −1.757] | −1.742 [−1.765, −1.698] | 7.08× |
+| pooled | FP16 | 64 | −0.614 [−0.615, −0.613] | −1.559 [−1.561, −1.558] | −1.550 [−1.558, −1.535] | 6.73× |
+
+- **Batch 1:** equal for practical purposes (within 3% of exact *K* = 50, sign depends on the precision).
+- **Batch 64:** beam 50 is 8.6× (FP32) / 6.7× (FP16) faster than exact *K* = 50, beam 20 10.5× / 7.0×. Exact scoring evaluates about 3,400 prefix rows per user (Arts), a width-50 beam 201.
+- **Do not claim that exact scoring is faster than beam search.** With width 50 the beam loses only 0.0003 pooled HR@10 (§5.5).
+- **Check:** in FP32 the target's top-10 rank equals the simulation's (§5.5) for every timed user; 25 of 50,400 full ranked lists differ, all by rounding ties.
+
+src: MFD §29.4; `docs/data/beam/report_latency_s42.json`.
 
 ---
 
